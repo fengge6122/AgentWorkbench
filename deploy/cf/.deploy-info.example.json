@@ -1,0 +1,10 @@
+{
+  "url": "https://ky2-review.pages.dev",
+  "project": "ky2-review",
+  "database": "ky2",
+  "database_id": "<wrangler d1 create ky2 返回的 uuid>",
+  "account_id": "<Cloudflare account id>",
+  "SESSION_SECRET": "<48 位随机串，勿外传>",
+  "ADMIN_SECRET": "<32 位随机串，用于生成邀请码>",
+  "PASSWORD_PEPPER": "<48 位随机串，换掉等于全员密码失效>"
+}

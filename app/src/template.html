@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英语二 · 做题复盘</title>
+<style>__CSS__</style>
+</head>
+<body>
+<header>
+  <div class="brand">英语二 · 做题复盘<small id="ptitle"></small></div>
+  <div id="modes">
+    <button data-mode="do">做题</button>
+    <button data-mode="check">订正</button>
+    <button data-mode="review">复盘</button>
+  </div>
+  <div id="hstat"></div>
+  <div class="tools">
+    <select id="scope" title="练习范围"></select>
+    <button id="btn-hist">记录</button>
+    <button id="btn-srs">背单词<i id="srs-badge"></i></button>
+    <button id="btn-syn">同义</button>
+    <button id="btn-submit">交卷</button>
+    <button id="btn-again">二刷</button>
+    <button id="btn-upload">换卷</button>
+    <button id="btn-data" title="数据文件（本地 study.json）"><i id="store-dot" class="dot off"></i>数据</button>
+    <button id="btn-settings" title="设置（API Key）">⚙</button>
+  </div>
+</header>
+
+<div id="storebar" hidden></div>
+
+<main id="main">
+  <nav id="nav"></nav>
+  <div id="annot" hidden></div>
+  <div id="paper"></div>
+  <aside id="side"></aside>
+</main>
+
+<div id="wrq" hidden></div>
+<div id="toolbar"></div>
+<!-- 对比面板：原文与题干/选项同屏对照（点定位句或选项打开） -->
+<aside id="cmp" hidden aria-hidden="true"></aside>
+<div id="locbar" hidden></div>
+<div id="pop" hidden></div>
+<div id="modal"></div>
+
+<!-- 标注仪表盘：可拖动 · 加粗/下划线/自由画笔/橡皮/颜色/粗细/撤销/还原/清空 -->
+<div id="dash" hidden>
+  <span class="dash-grip" data-dash="drag" title="拖动">⣿</span>
+  <button class="dash-open" data-dash="open" title="展开仪表盘">✎</button>
+  <div class="dash-body">
+    <button class="dash-btn" data-dash="min" title="收起为小圆钮">⇤</button>
+    <span class="dash-sep"></span>
+    <button class="dash-btn on" data-dash="tool:select" title="选择 / 浏览（Alt+V）">选择</button>
+    <button class="dash-btn" data-dash="tool:bold" title="加粗工具：点单词即加粗（Alt+B）"><b>B</b></button>
+    <button class="dash-btn" data-dash="tool:ul" title="下划线工具：点单词即划线（Alt+U）"><u>U</u></button>
+    <button class="dash-btn" data-dash="tool:pen" title="自由画笔（Alt+P）">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+    </button>
+    <button class="dash-btn" data-dash="tool:eraser" title="橡皮擦：划到哪一笔就擦掉（Alt+R）">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H7L3 16a2 2 0 0 1 0-2.8l9-9a2 2 0 0 1 2.8 0l5 5a2 2 0 0 1 0 2.8L11 20"/></svg>
+    </button>
+    <span class="dash-sep"></span>
+    <div class="dash-colors">
+      <button class="dash-dot on" data-dash="color:#d0493f" style="background:#d0493f" title="红色"></button>
+      <button class="dash-dot" data-dash="color:#2f3337" style="background:#2f3337" title="黑色"></button>
+      <button class="dash-dot" data-dash="color:#2c8a63" style="background:#2c8a63" title="绿色"></button>
+      <button class="dash-dot" data-dash="color:#3f6fb0" style="background:#3f6fb0" title="蓝色"></button>
+    </div>
+    <label class="dash-width" title="画笔粗细">粗细
+      <input type="range" min="1" max="8" step="1" value="3" data-dash="width">
+    </label>
+    <span class="dash-sep"></span>
+    <button class="dash-btn" data-dash="undo" title="撤销上一步（Ctrl+Z）">↶ 撤销</button>
+    <button class="dash-btn" data-dash="redo" title="还原（Ctrl+Shift+Z）">↷ 还原</button>
+    <button class="dash-btn" data-dash="clear" title="清空画笔">清空</button>
+    <button class="dash-btn" data-dash="close" title="退出仪表盘（Alt+Z）">退出</button>
+  </div>
+</div>
+<button id="dash-fab" hidden title="标注仪表盘（Alt+Z）">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+</button>
+
+<div id="srs" hidden>
+  <div class="srs-head">
+    <button class="mini" data-srs="close">← 返回</button>
+    <div class="srs-title">间隔背诵</div>
+    <div class="srs-cfg">
+      <span>新词</span>
+      <button data-srs="new-">−</button><b id="srs-new-limit">20</b><button data-srs="new+">+</button>
+      <span class="sep"></span>
+      <span>复习</span>
+      <button data-srs="rev-">−</button><b id="srs-rev-limit">100</b><button data-srs="rev+">+</button>
+      <span class="srs-tmr">明日预计 <b id="srs-next">0</b> 张</span>
+    </div>
+    <button class="mini" data-srs="list">生词库</button>
+    <div class="srs-srch">
+      <input id="srs-q" type="text" placeholder="搜单词 / 中文 / 短语" autocomplete="off" spellcheck="false">
+      <kbd>Ctrl K</kbd>
+    </div>
+  </div>
+  <div id="srs-sr" hidden></div>
+  <div class="srs-prog"><i id="srs-prog"></i></div>
+  <div class="srs-body" id="srs-body"></div>
+</div>
+
+<div id="syn" hidden>
+  <div class="syn-head">
+    <button class="mini" data-syn="close">← 返回</button>
+    <div class="syn-title">阅读同义替换</div>
+    <div class="syn-tabs">
+      <button data-syn="tab:learn" class="on">同义词学习</button>
+      <button data-syn="tab:drill">同义词速记</button>
+    </div>
+    <div class="syn-stat" id="syn-stat"></div>
+  </div>
+  <div class="syn-body" id="syn-body"></div>
+</div>
+
+<div id="imp" hidden>
+  <div class="imp-head">
+    <b>导入 Word 标注</b>
+    <span id="imp-file" class="dim"></span>
+    <span class="dim">范围：Section II Part A（Text 1–4）</span>
+    <div class="imp-actions">
+      <button class="mini" id="imp-all">全选 / 全不选</button>
+      <button class="mini" id="imp-close">取消</button>
+      <button class="mini primary" id="imp-go">导入</button>
+    </div>
+  </div>
+  <div class="imp-body" id="imp-body"></div>
+</div>
+
+<div id="toast"></div>
+<input type="file" id="file" accept=".docx" hidden>
+<input type="file" id="afile" accept=".docx" hidden>
+<input type="file" id="jfile" accept=".json,application/json" hidden>
+
+<script>window.__KY__ = __DATA__;</script>
+<script>__PAPERJS__</script>
+<script>__DOCXJS__</script>
+<script>__WORKERJS__</script>
+<script>__PDFJS__</script>
+<script>__SRSJS__</script>
+<script>__TTSJS__</script>
+<script>__KEYSJS__</script>
+<script>__SENTJS__</script>
+<script>__SEARCHJS__</script>
+<script>__ANSWERBANK__</script>
+<script>__TEXTJS__</script>
+<script>__PDFTEXT__</script>
+<script>__ANNOTJS__</script>
+<script>__STOREJS__</script>
+<script>__DASHJS__</script>
+<script>__APPJS__</script>
+</body>
+</html>

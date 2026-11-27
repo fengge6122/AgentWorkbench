@@ -1,0 +1,7 @@
+<script>
+/* 测试前：禁掉 indexedDB（file:// 下会永久 pending）＋ 跳过「连目录」首启提示 */
+try { localStorage.setItem("ky2:askedDir", "1"); } catch (e) {}
+try { Object.defineProperty(window, "indexedDB", { value: undefined, configurable: true }); } catch (e) {}
+window.__ERRS = [];
+window.addEventListener("error", function (e) { window.__ERRS.push(String((e && e.message) || e)); });
+</script>

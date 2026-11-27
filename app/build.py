@@ -1,0 +1,206 @@
+# -*- coding: utf-8 -*-
+"""把 src/* + 多卷数据（答案库 + 真题 docx + 种子）打包成一个单文件 index.html"""
+import base64, json, os
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+BUILD = os.path.dirname(ROOT)          # 复盘系统/
+SRC_DIR = os.path.dirname(os.path.dirname(ROOT))   # D:\22408\英语2\
+
+
+def rj(p):
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def b64(p):
+    with open(p, "rb") as f:
+        return base64.b64encode(f.read()).decode("ascii")
+
+
+# 卷定义：id -> (真题 docx 相对 SRC_DIR, 答案库 json 相对 BUILD, 种子 json 相对 app)
+PAPERS = {
+    "2026-english-two": {
+        "docx": "考研英语二2026年真题（整卷）_clear.docx",
+        "answer": os.path.join(BUILD, "_build", "out", "answer_key.json"),
+        "seed": os.path.join(ROOT, "data", "seed.json"),
+    },
+    "2025-english-two": {
+        "docx": "考研英语二2025年真题（整卷）.docx",
+        "answer": os.path.join(BUILD, "_build", "out2025", "answer_key.json"),
+        "seed": None,   # 2025 无标注，无种子
+    },
+}
+
+# 追加：从 _build/papers 里自动收集下载来的年份（2016-2024）
+_PAPERS_DIR = os.path.join(BUILD, "_build", "papers")
+if os.path.isdir(_PAPERS_DIR):
+    for fn in sorted(os.listdir(_PAPERS_DIR)):
+        if not fn.endswith(".docx"):
+            continue
+        year = fn[:-5]
+        keyf = os.path.join(_PAPERS_DIR, year + ".key.json")
+        if not os.path.exists(keyf):
+            continue
+        PAPERS["%s-english-two" % year] = {
+            "docx": os.path.join(_PAPERS_DIR, fn),
+            "answer": keyf,
+            "seed": None,
+        }
+
+
+def safe_js(js):
+    r"""内联进 <script> 前把会打乱 HTML 解析器的序列转义掉。
+    实测 annot.js 里有 /^<!--\s*Page...-->/ 这种正则，会被 HTML 解析器当成注释起点，
+    导致后面的 app.js 被当成脚本外的文本，整页 JS 全废（控制台只报一行 Invalid token）。"""
+    return (js.replace("</script", "<\\/script")
+              .replace("<!--", "<\\!--"))
+
+
+def slim_lazy(d):
+    """懒笔记结构化数据 → 前端紧凑格式（键名缩写，省体积）"""
+    out = {"secs": {}, "q": {}}
+    for slug, s in (d.get("sections") or {}).items():
+        qs = s.get("questions") or []
+        out["secs"][slug] = {
+            "t": s.get("title", ""),
+            "n": [q["no"] for q in qs],
+            "p": [[p.get("en", ""), p.get("zh", "")] for p in (s.get("paras") or [])],
+        }
+        for q in qs:
+            out["q"][str(q["no"])] = {
+                "a": q.get("answer", ""),
+                "w": q.get("answerWord", ""),
+                "ty": q.get("type", ""),
+                "s": q.get("stem", ""),
+                "sz": q.get("stemZh", ""),
+                "o": [[o.get("key", ""), o.get("text", ""), o.get("zh", "")] for o in (q.get("options") or [])],
+                "r": q.get("rows") or [],
+            }
+    return out
+
+
+def load_lazy():
+    lz_dir = os.path.join(BUILD, "_build", "lazynote")
+    out = {}
+    if not os.path.isdir(lz_dir):
+        return out
+    for fn in sorted(os.listdir(lz_dir)):
+        if not fn.endswith(".json") or fn.startswith("_"):
+            continue
+        pid = fn[:-5]
+        if pid not in PAPERS:       # 只收可选的 11 套；旧真题 2010-2015 只进同义板块
+            continue
+        try:
+            out[pid] = slim_lazy(rj(os.path.join(lz_dir, fn)))
+        except Exception as e:      # noqa
+            print("! 懒笔记数据跳过", fn, e)
+    return out
+
+
+def main():
+    wb = rj(os.path.join(BUILD, "_build", "out", "wordbank.json"))
+    pw = rj(os.path.join(BUILD, "_build", "out", "paper_words.json"))
+    t46 = rj(os.path.join(BUILD, "_build", "out", "translation_46.json"))
+
+    answerKeys = {}
+    papers = {}
+    for pid, cfg in PAPERS.items():
+        ak = rj(cfg["answer"])
+        answerKeys[pid] = ak
+        entry = {
+            "title": "英语二 " + pid.split("-")[0],
+            "docxB64": b64(os.path.join(SRC_DIR, cfg["docx"])),
+            "seed": rj(cfg["seed"]) if cfg["seed"] else None,
+        }
+        papers[pid] = entry
+
+    data = {
+        "answerKeys": answerKeys,
+        "papers": papers,
+        "defaultPaper": "2026-english-two",
+        "wordbank": [[w["word"], w["cefr"], w["gloss"], w["freq"]] for w in wb],
+        "paperWords": [w["word"] for w in pw],
+        "t46": [{"en": t["en"], "chunks": t["chunks"], "translation": t["translation"]} for t in t46],
+    }
+
+    # 懒笔记解析（tools/fetch_lazynote.py 的产物）：逐题解析 + 逐段译文
+    lazy = load_lazy()
+    if lazy:
+        data["lazy"] = lazy
+        print("懒笔记:", len(lazy), "套", sum(len(v["q"]) for v in lazy.values()), "题")
+
+    # 真题例句库（tools/cluster_senses.py 的产物；没有就跳过，卡片退化为只有收藏句）
+    # 只保留英语二：库里有 940 句英语一 + 96 句未分卷，混进来会让"只背英语二"名不副实
+    es_path = os.path.join(BUILD, "_build", "out", "exam_sentences.json")
+    if os.path.exists(es_path):
+        raw = rj(es_path)
+        es = {}
+        for w, arr in raw.items():
+            keep = [s for s in arr if s.get("p") == "英语二"]
+            if keep:
+                es[w] = keep
+        data["examSentences"] = es
+        print("例句库（英语二）:", len(es), "词",
+              sum(len(v) for v in es.values()), "句 / 原库", sum(len(v) for v in raw.values()))
+
+    # 词族数据（背单词卡片用）：w 词表 / b 释义 / r 四类关系 / f 考频
+    kv_path = os.path.join(BUILD, "_build", "out", "kaoyan_e2_vocab.json")
+    if os.path.exists(kv_path):
+        kv = rj(kv_path)["words"]
+        ws = list(kv)
+        data["lex"] = {
+            "w": ws,
+            "b": [kv[w].get("zh_brief", "") for w in ws],
+            "r": {w: [kv[w]["family"][:8], kv[w]["deriv"][:6],
+                      kv[w]["syn"][:6], kv[w]["alike"][:6]]
+                  for w in ws
+                  if any((kv[w]["family"], kv[w]["deriv"], kv[w]["syn"], kv[w]["alike"]))},
+            "f": {w: kv[w]["freq"]["e2_read"] for w in ws if kv[w].get("freq")},
+        }
+        print("词族:", len(ws), "词，", len(data["lex"]["r"]), "词有关系")
+
+    # 真题同义替换（tools/extract_syn_v2.py 的产物）
+    syn_path = os.path.join(BUILD, "_build", "out", "syn_pairs.json")
+    if os.path.exists(syn_path):
+        data["syn"] = rj(syn_path)
+        print("同义替换:", len(data["syn"]["pairs"]), "对")
+
+    tpl = open(os.path.join(ROOT, "src", "template.html"), encoding="utf-8").read()
+    css = open(os.path.join(ROOT, "src", "style.css"), encoding="utf-8").read()
+    js = {}
+    for name in ("paper", "docx", "srs", "tts", "keys", "sent", "search", "text", "pdftext", "annot", "answerbank", "store", "dash", "app"):
+        js[name] = safe_js(open(os.path.join(ROOT, "src", name + ".js"), encoding="utf-8").read())
+
+    pdfjs = open(os.path.join(ROOT, "src", "vendor", "pdf.min.js"), encoding="utf-8").read()
+    workerSrc = open(os.path.join(ROOT, "src", "vendor", "pdf.worker.min.js"), encoding="utf-8").read()
+    workerJs = "window.__PDF_WORKER_SRC__=" + safe_js(json.dumps(workerSrc).replace("</", "<\\/")) + ";"
+    pdfjs = safe_js(pdfjs)
+
+    blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    html = (tpl.replace("__CSS__", css)
+               .replace("__DATA__", blob)
+               .replace("__PAPERJS__", js["paper"])
+               .replace("__DOCXJS__", js["docx"])
+               .replace("__SRSJS__", js["srs"])
+               .replace("__TTSJS__", js["tts"])
+               .replace("__KEYSJS__", js["keys"])
+               .replace("__SENTJS__", js["sent"])
+               .replace("__SEARCHJS__", js["search"])
+               .replace("__TEXTJS__", js["text"])
+               .replace("__PDFTEXT__", js["pdftext"])
+               .replace("__ANNOTJS__", js["annot"])
+               .replace("__ANSWERBANK__", js["answerbank"])
+               .replace("__WORKERJS__", workerJs)
+               .replace("__PDFJS__", pdfjs)
+               .replace("__STOREJS__", js["store"])
+               .replace("__DASHJS__", js["dash"])
+               .replace("__APPJS__", js["app"]))
+    out = os.path.join(ROOT, "index.html")
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(html)
+    print("生成", out, round(len(html.encode("utf-8")) / 1024), "KB")
+    print("卷:", list(papers.keys()))
+
+
+if __name__ == "__main__":
+    main()
