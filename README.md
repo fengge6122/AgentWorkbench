@@ -29,7 +29,10 @@ python app/test_ui.py          # UI 验收（37 项）
 
 # 发到线上（会先重新构建，再注入 cloud-sync.js）
 cd deploy/cf
-python scripts/deploy_all.py   # 或: npx wrangler pages deploy public --project-name ky2-review
+python scripts/deploy_all.py --skip-secrets   # 日常发版务必带 --skip-secrets，原因见手册 5.3
+
+# 全量备份（源码 + 数据 + 产物，约 100 MB）
+python tools/snapshot.py --label 说明文字
 ```
 
 ---
