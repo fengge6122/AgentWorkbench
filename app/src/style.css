@@ -742,6 +742,7 @@ textarea.paste { min-height: 90px; margin-top: 6px; font-size: 12.5px; line-heig
 .sx-en { margin: 0; font-size: 14px; line-height: 1.75; color: #33302a; overflow-wrap: anywhere; }
 .sx-en mark { background: #ffe9a8; color: inherit; padding: 0 2px; border-radius: 3px; }
 .sx-zh { margin: 5px 0 0; font-size: 12.5px; line-height: 1.7; color: #6b6459; }
+.sx-zh .lb { color: #a8a196; font-size: 11px; margin-right: 6px; border: 1px solid #e8e2d6; border-radius: 5px; padding: 0 4px; }
 .srs-pager {
   display: flex; justify-content: space-between; align-items: center;
   font-size: 12px; color: var(--sub); margin: 2px 0 0; padding: 4px 2px;
@@ -1074,8 +1075,7 @@ sup.an-n {
 }
 .wc-chip:hover { border-color: var(--accent); color: var(--accent); }
 .wc-chip b { color: var(--bad); }
-.wc-chip .wc-pick { margin-left: 5px; }
-.wc-why { font-size: 11px; color: #a8a196; margin-left: 4px; }
+.wc-why { font-size: 11px; color: #a8a196; margin-left: 6px; }
 
 /* 错题顺序刷 */
 #wrq {
@@ -1245,10 +1245,18 @@ sup.an-n {
 
 /* 对比面板打开：正文让出右侧空间，原文与题目同屏可见 */
 body.cmp-on main,
-body.cmp-on main.review,
-body.cmp-on main.review.an,
-body.cmp-on main.review.an.min {
+body.cmp-on main.review {
   grid-template-columns: 68px minmax(0, 1fr) 0;
+  padding-right: 416px;
+}
+/* 有批注时 main 里是四个子元素（导航/批注/正文/解析），必须给四列——
+   只写三列会让批注列吃掉 1fr、正文被压成 0 宽，整页看着一片空白。 */
+body.cmp-on main.review.an {
+  grid-template-columns: 68px 236px minmax(0, 1fr) 0;
+  padding-right: 416px;
+}
+body.cmp-on main.review.an.min {
+  grid-template-columns: 68px 30px minmax(0, 1fr) 0;
   padding-right: 416px;
 }
 body.cmp-on #side { display: none !important; }
@@ -1370,3 +1378,73 @@ body.cmp-on #locbar { left: calc(50% - 208px); }
   .dash-grip { display: none; }
   #paper { padding-bottom: 76px; }
 }
+
+/* ---------- 错因自定义（错题聚类） ---------- */
+.wc-item { display: inline-flex; align-items: stretch; gap: 0; }
+.wc-item .wc-chip { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.wc-ed {
+  border: 1px solid var(--line); border-left: 0; background: #f6f2e9;
+  border-radius: 0 7px 7px 0; font-size: 10.5px; padding: 0 6px; color: #8d8577;
+}
+.wc-ed:hover { border-color: var(--accent); color: var(--accent); background: #eef7f4; }
+.wc-why.mine { color: #6b4fa8; }
+.wc-why.mine::after { content: "·我改"; font-size: 9.5px; color: #b3a8d0; margin-left: 3px; }
+.et h3 { margin: 2px 0 6px; font-size: 16px; }
+.et-sub { font-size: 12px; color: var(--sub); line-height: 1.7; margin: 0 0 12px; }
+.et-in {
+  width: 100%; padding: 8px 10px; font-size: 14px; font-family: inherit;
+  border: 1px solid var(--line); border-radius: 8px; background: #fff;
+}
+.et-in:focus { outline: 2px solid rgba(44,110,99,.2); border-color: var(--accent); }
+.et-sug { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+.et-tag {
+  border: 1px solid var(--line); background: #fbf8f1; border-radius: 7px;
+  font-size: 12px; padding: 3px 9px; color: #55504a;
+}
+.et-tag:hover { border-color: var(--accent); color: var(--accent); }
+.et-tag.on { border-color: var(--accent); background: #eef7f4; color: var(--accent); }
+.et .af { display: flex; gap: 8px; align-items: center; }
+
+/* ---------- 我的同义生词本 ---------- */
+.mine-add {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  border: 1px dashed #cfc7b6; background: #fdfbf6; border-radius: 10px;
+  padding: 10px 12px; margin: 4px 0 14px;
+}
+.mine-add input {
+  flex: 1 1 160px; min-width: 120px; padding: 6px 9px; font-size: 13px; font-family: inherit;
+  border: 1px solid var(--line); border-radius: 7px; background: #fff;
+}
+.mine-add input:focus { outline: 2px solid rgba(44,110,99,.18); border-color: var(--accent); }
+.mine-add .eq { color: #b6afa2; }
+.mine-tip { flex: 1 1 100%; font-size: 11px; color: #a8a196; }
+.syn-badge.mine { background: #f1edf8; color: #6b4fa8; }
+.syn-msave, .syn-mdel {
+  margin-left: auto; border: 1px solid var(--line); background: #fff; border-radius: 6px;
+  font-size: 10.5px; padding: 1px 7px; color: var(--sub);
+}
+.syn-msave:hover { border-color: var(--accent); color: var(--accent); background: #eef7f4; }
+.syn-mdel { color: #a8a196; }
+.syn-mdel:hover { border-color: var(--bad); color: var(--bad); background: #fdeeec; }
+
+/* 解析里的同义替换行：右侧 ＋ 收进生词本 */
+.syn-add {
+  margin-left: auto; border: 1px solid var(--line); background: #fff; border-radius: 6px;
+  width: 20px; height: 20px; line-height: 1; font-size: 13px; color: var(--accent); padding: 0;
+}
+.syn-add:hover { background: #eef7f4; border-color: var(--accent); }
+.syn-add.done { color: #2c6e63; background: #eef7f4; border-color: #cfe3dd; }
+.pop-eq { color: #b6afa2; font-size: 14px; }
+
+/* ---------- 复盘「只背生词」模式 ---------- */
+#btn-wdonly.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+main.wdonly .para-zh, main.wdonly .stem-zh, main.wdonly .opt-zh,
+main.wdonly .qfoot, main.wdonly .mk-syn { display: none !important; }
+main.wdonly #paper { max-width: 860px; margin: 0 auto; }
+body.wdonly #annot { display: none !important; }
+
+/* ---------- 背单词：点词查词库 ---------- */
+/* 浮层要盖在 #srs（z-index 60）之上 */
+#pop.top { z-index: 66; }
+#srs .sx-en, #srs .srs-g, #srs .srs-word { cursor: pointer; }
+#srs .sx-en:hover { background: rgba(230,180,34,.12); border-radius: 3px; }

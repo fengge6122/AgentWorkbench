@@ -75,17 +75,56 @@
     return [x.y, p, shortModule(x.m)].filter(Boolean).join(" ");
   }
 
-  /* 把句子里的目标词标出来（含 -s/-ed/-ing 屈折） */
+  /* 把句子里的目标词标出来（含 -s/-ed/-ing 屈折）
+   * 旧版只拼 "stem + (s|es|ed|d|ing|ly)"，authority→authorities、cite→citing
+   * 这类词形变化根本匹配不到，例句里就等于「这个词没出现」。现在按词形规则列候选。 */
+  function forms(w) {
+    var k = String(w || "").toLowerCase().trim().replace(/[^a-z'\-]/g, "");
+    if (!k) return [];
+    var out = [k], st;
+    if (/y$/.test(k)) {                       /* study -> studies / studied / studying */
+      st = k.slice(0, -1);
+      out.push(st + "ies", st + "ied", st + "ying", st + "ily");
+    } else if (/e$/.test(k)) {                /* cite -> cites / cited / citing */
+      st = k.slice(0, -1);
+      out.push(k + "s", k + "d", st + "ing", k + "ly");
+    } else if (/(s|x|z|ch|sh)$/.test(k)) {    /* watch -> watches / watched */
+      out.push(k + "es", k + "ed", k + "ing");
+    } else {                                  /* stop -> stops / stopped / stopping */
+      out.push(k + "s", k + "ed", k + "ing", k + "ly");
+      if (/[b-df-hj-np-tv-z]$/.test(k)) out.push(k + k.slice(-1) + "ed", k + k.slice(-1) + "ing");
+    }
+    return out;
+  }
+
+  function headRe(w) {
+    var list = forms(w).concat(forms(base(w)));
+    var seen = {}, parts = [];
+    list.forEach(function (x) {
+      if (!x || seen[x]) return;
+      seen[x] = 1;
+      parts.push(x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    });
+    if (!parts.length) return null;
+    parts.sort(function (a, b) { return b.length - a.length; });
+    return new RegExp("\\b(?:" + parts.join("|") + ")\\b", "gi");
+  }
+
+  /* 这句里到底有没有这个词（例句回填时用来判断句子取对没） */
+  function hasWord(text, w) {
+    var re = headRe(w);
+    if (!re) return false;
+    return re.test(String(text || ""));
+  }
+
   function mark(en, word) {
     var t = String(en || "");
-    var w = String(word || "").replace(/[^A-Za-z'\- ]/g, "").trim();
-    if (!w) return escHTML(t);
-    var stem = base(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    var re = new RegExp("\\b(" + stem + "(?:s|es|ed|d|ing|ly)?)\\b", "gi");
+    var re = headRe(word);
+    if (!re) return escHTML(t);
     var out = "", last = 0, m;
     while ((m = re.exec(t))) {
-      out += escHTML(t.slice(last, m.index)) + "<mark>" + escHTML(m[1]) + "</mark>";
-      last = m.index + m[1].length;
+      out += escHTML(t.slice(last, m.index)) + "<mark>" + escHTML(m[0]) + "</mark>";
+      last = m.index + m[0].length;
       if (m.index === re.lastIndex) re.lastIndex++;
     }
     return out + escHTML(t.slice(last));
@@ -104,7 +143,7 @@
     var mine = String(card.ex || "").trim();
     if (mine) {
       out.push({
-        mine: true, en: mine, zh: card.exZh || "",
+        mine: true, en: mine, zh: card.exZh || "", allZh: !!card.exZhAll,
         tag: "我收藏它时的那一句", src: card.exSrc || ""
       });
     }
@@ -114,6 +153,8 @@
       for (var i = 0; i < hit.list.length; i++) {
         var x = hit.list[i] || {};
         if (!x.en) continue;
+        /* 例句里连这个词都没有（有些标题句 / 词形没对上）就别拿来当例句 */
+        if (!hasWord(x.en, card.w)) continue;
         if (nk && normKey(x.en) === nk) {
           if (out[0]) {
             if (!out[0].zh && x.zh) out[0].zh = x.zh;
@@ -135,6 +176,9 @@
   root.KY.sent = {
     PAGE: PAGE,
     base: base,
+    forms: forms,
+    headRe: headRe,
+    hasWord: hasWord,
     lookup: lookup,
     pick: pick,
     pages: pages,

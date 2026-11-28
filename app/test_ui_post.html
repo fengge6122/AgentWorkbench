@@ -115,8 +115,10 @@
     click($("#btn-wrong"));
     await sleep(250);
     var sheet = $("#modal .sheet");
-    t(!!sheet && /我选/.test(sheet.textContent), "错题条显示「我选 X」");
+    t(!!sheet && !/我选/.test(sheet.textContent), "错题条不显示「我选 X」");
     t(!!sheet && !/→/.test(sheet.textContent), "错题条不含「→ 正确答案」");
+    var c0 = (($("#modal .wc-chips .wc-chip") || {}).textContent || "").trim();
+    t(c0.length > 0 && /^\d+/.test(c0) && !/[A-D]/.test(c0), "错题条只有题号 + 错因：[" + c0 + "]");
     t(!!sheet && /过度推断|未归类|无中生有|正解|未作答|曲解|偷换|范围/.test(sheet.textContent), "错因仍在");
 
     /* 顺序刷条：默认不显示答案，点「看答案」才给 */
@@ -132,6 +134,94 @@
     click($('#wrq [data-wc="next"]'));
     await sleep(200);
     t(!/答案\s*[A-D]/.test($("#wrq").textContent), "下一题自动收回答案");
+
+    /* ---------- E. 错因：可改、可自定义 ---------- */
+    click($('#wrq [data-wc="exit"]'));
+    await sleep(150);
+    click($("#btn-wrong"));
+    await sleep(250);
+    var ed = document.querySelector("#modal .wc-ed");
+    t(!!ed, "每个错题条上有「改」按钮");
+    click(ed);
+    await sleep(200);
+    var eti = $("#et-in");
+    t(!!eti, "打开错因编辑框");
+    if (eti) {
+      t(!!$('#modal [data-wc^="eclear:"]'), "编辑页有「恢复自动判定」");
+      eti.value = "没定位到";
+      click($('#modal [data-wc^="esave:"]'));
+      await sleep(300);
+    }
+    var sheet2 = $("#modal .sheet");
+    t(!!sheet2 && /没定位到/.test(sheet2.textContent), "自定义错因出现在聚类里");
+    t(!!document.querySelector("#modal .wc-why.mine"), "改过的错因带「我改」标记");
+
+    /* 恢复自动判定，别影响后面的断言 */
+    var ed2 = document.querySelector("#modal .wc-ed");
+    click(ed2);
+    await sleep(200);
+    click($('#modal [data-wc^="eclear:"]'));
+    await sleep(300);
+    t(!!$("#modal .sheet") && !/我改/.test($("#modal .sheet").textContent), "恢复后不再带「我改」");
+
+    /* ---------- F. 同义替换：从正文收进「我的生词本」 ---------- */
+    click($('#modal [data-close="1"]'));
+    await sleep(200);
+    var synSp = document.querySelector("#paper [data-synpair]");
+    t(!!synSp, "正文里有可点的同义替换高亮");
+    try { getSelection().removeAllRanges(); } catch (e) {}   /* 真实点击会清掉旧选区 */
+    if (synSp) {
+      click(synSp);
+      await sleep(200);
+      t($("#pop").hidden === false && /收入同义生词本/.test($("#pop").textContent), "点高亮弹出「收入同义生词本」");
+      click($('#pop [data-pop="synadd"]'));
+      await sleep(250);
+    }
+    var mp = [];
+    try { mp = JSON.parse(localStorage.getItem("ky2:mypairs") || "[]"); } catch (e) {}
+    t(mp.length >= 1, "同义生词本已存 " + mp.length + " 对" + (mp[0] ? "：" + mp[0].a + "↔" + mp[0].b : ""));
+
+    click($("#btn-syn"));
+    await sleep(350);
+    t($("#syn").hidden === false, "同义板块打开");
+    t(!!$('[data-syn="b:mine"]'), "有「我的生词本」板块");
+    click($('[data-syn="b:mine"]'));
+    await sleep(250);
+    var mineCards = document.querySelectorAll("#syn-body .syn-card").length;
+    t(mineCards >= 1, "我的生词本里有 " + mineCards + " 张卡");
+    t(!!$('[data-syn="madd"]'), "我的生词本支持手动添加");
+    var ai = $("#mine-a"), bi = $("#mine-b");
+    if (ai && bi) {
+      ai.value = "testworda"; bi.value = "testwordb";
+      click($('[data-syn="madd"]'));
+      await sleep(250);
+      var n2 = document.querySelectorAll("#syn-body .syn-card").length;
+      t(n2 > mineCards, "手动添加后卡片 " + mineCards + " → " + n2);
+      t(!!document.querySelector('#syn-body [data-syn^="mdel:"]'), "自建条目可移除");
+    }
+    click($('[data-syn="close"]'));
+    await sleep(200);
+
+    /* ---------- G. 复盘「只背生词」 ---------- */
+    var zh0 = document.querySelectorAll("#paper .para-zh").length;
+    var foot0 = document.querySelectorAll("#paper .qfoot").length;
+    var voc0 = document.querySelectorAll("#paper [data-vocab]").length;
+    t(zh0 > 0, "复盘有段落译文 " + zh0 + " 段");
+    t(foot0 > 0, "复盘有解析入口 " + foot0 + " 个");
+    t(!!$("#btn-wdonly") && $("#btn-wdonly").style.display !== "none", "复盘顶栏出现「只背生词」");
+    click($("#btn-wdonly"));
+    await sleep(300);
+    t($("#main").classList.contains("wdonly"), "进入只背生词模式");
+    t(document.querySelectorAll("#paper .para-zh").length === 0, "译文已隐藏");
+    t(document.querySelectorAll("#paper .qfoot").length === 0, "解析入口已隐藏");
+    t(document.querySelectorAll("#paper .stem-zh, #paper .opt-zh").length === 0, "题干/选项译文已隐藏");
+    t($("#annot").hidden === true, "批注栏已隐藏");
+    t(document.querySelectorAll("#paper [data-vocab]").length === voc0, "生词高亮仍在（" + voc0 + " 处）");
+    t(/退出背词/.test($("#btn-wdonly").textContent), "按钮变成「退出背词」");
+    click($("#btn-wdonly"));
+    await sleep(300);
+    t(document.querySelectorAll("#paper .para-zh").length === zh0, "退出后译文恢复");
+    t(document.querySelectorAll("#paper .qfoot").length === foot0, "退出后解析入口恢复");
   } catch (e) {
     T.push("NG  测试抛错：" + (e && e.stack ? e.stack.split("\n")[0] : e));
   }

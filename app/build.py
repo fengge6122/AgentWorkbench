@@ -79,6 +79,76 @@ def slim_lazy(d):
     return out
 
 
+SENT_END = ".!?"
+CLOSERS = "\"'”’)]"
+
+
+def split_en(t):
+    """英文分句（保留标点）"""
+    s = t or ""
+    out, start, i = [], 0, 0
+    while i < len(s):
+        if s[i] in SENT_END:
+            j = i + 1
+            while j < len(s) and s[j] in CLOSERS:
+                j += 1
+            if j >= len(s) or s[j].isspace():
+                out.append(s[start:j].strip())
+                start = i = j
+                continue
+        i += 1
+    if s[start:].strip():
+        out.append(s[start:].strip())
+    return out
+
+
+def split_zh(t):
+    s = t or ""
+    out, start, i = [], 0, 0
+    while i < len(s):
+        if s[i] in "。！？":
+            j = i + 1
+            while j < len(s) and s[j] in "”’）】」』":
+                j += 1
+            out.append(s[start:j].strip())
+            start = i = j
+            continue
+        i += 1
+    if s[start:].strip():
+        out.append(s[start:].strip())
+    return out
+
+
+def norm_key(s):
+    """和前端 cmpKey / SENT.normKey 同一口径：只留字母数字，取前 80 个"""
+    return "".join(ch for ch in (s or "").lower() if ch.isalnum())[:80]
+
+
+def build_sent_zh(lazy):
+    """[完整英文句, 中文句] 列表。只有中英句数相等的段才收（对不齐宁可不给）。"""
+    out, seen = [], set()
+    for pid in lazy:
+        secs = (lazy[pid] or {}).get("secs") or {}
+        for slug in secs:
+            for pr in (secs[slug] or {}).get("p") or []:
+                en, zh = (pr[0] or ""), (pr[1] or "")
+                if not en or not zh:
+                    continue
+                es, zs = split_en(en), split_zh(zh)
+                if len(es) != len(zs):
+                    if len(es) == 1 and len(zs) >= 1:
+                        zs = ["".join(zs)]
+                    else:
+                        continue
+                for i, s in enumerate(es):
+                    k = norm_key(s)
+                    if len(k) < 8 or k in seen:
+                        continue
+                    seen.add(k)
+                    out.append([s, zs[i]])       # 键在运行期由英文句算出来，省掉重复的 key
+    return out
+
+
 def load_lazy():
     lz_dir = os.path.join(BUILD, "_build", "lazynote")
     out = {}
@@ -128,6 +198,13 @@ def main():
     if lazy:
         data["lazy"] = lazy
         print("懒笔记:", len(lazy), "套", sum(len(v["q"]) for v in lazy.values()), "题")
+
+    # 句 → 句译索引：懒笔记只有段译，这里按句切开、句数相等就一一对上，
+    # 前端给生词卡例句配译文时直接查，不用再解析 docx。
+    sent_zh = build_sent_zh(lazy)
+    if sent_zh:
+        data["sentZh"] = sent_zh
+        print("句译索引:", len(sent_zh), "句")
 
     # 真题例句库（tools/cluster_senses.py 的产物；没有就跳过，卡片退化为只有收藏句）
     # 只保留英语二：库里有 940 句英语一 + 96 句未分卷，混进来会让"只背英语二"名不副实

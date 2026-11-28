@@ -28,6 +28,15 @@
       byW[rec.w] = rec;
     }
 
+    /* 高频词库（1199 词，带完整中文释义）：考研词库的 brief 只有两三个字，
+       「高温」这种常见说法搜不到 heat，必须把这份释义也算进来。 */
+    var wbByW = {};
+    (D.wordbank || []).forEach(function (r) {
+      if (!r || !r[0]) return;
+      var k = low(r[0]);
+      wbByW[k] = { w: k, gloss: String(r[2] || ""), cefr: r[1] || "", freq: r[3] || 0 };
+    });
+
     var pairs = (D.syn && D.syn.pairs) || [];
     var synBy = {};
     pairs.forEach(function (p) {
@@ -51,6 +60,7 @@
 
     IDX = {
       words: words, byW: byW, pairs: pairs, synBy: synBy, paras: paras,
+      wb: D.wordbank || [], wbByW: wbByW,
       ex: D.examSentences || {},
       sentKeys: Object.keys(D.examSentences || {})
     };
@@ -109,6 +119,13 @@
 
     /* ---- 1) 词库 / 生词本：都按「词」这一层聚合 ---- */
     var bag = {}, i;
+    function zhScore(hay, q) {
+      var s = String(hay || ""), k = s.indexOf(q);
+      if (k < 0) return 0;
+      if (k === 0) return 60;
+      /* 释义用 ；，/ 空格 分词，命中在词首比命中在半个词里更可信 */
+      return /[；;，,、|\s（(]/.test(s.charAt(k - 1)) ? 54 : 44;
+    }
     if (src.lex) {
       for (i = 0; i < IDX.words.length; i++) {
         var w = IDX.words[i];
@@ -120,10 +137,21 @@
             if (d <= (qq.length >= 8 ? 2 : 1)) { sc = 34 - d * 8; why = "形近"; }
           }
         }
-        if (!sc && w.b && raw && w.b.indexOf(raw) >= 0) { sc = 48; why = "释义"; }
+        if (!sc && cjk) { var z1 = zhScore(w.b, raw); if (z1) { sc = z1; why = "释义"; } }
         if (!sc) continue;
-        bag[w.w] = { w: w.w, zh: w.b, freq: w.f, srcs: ["词库"], score: sc, why: why };
+        var wb = IDX.wbByW[w.w];
+        bag[w.w] = { w: w.w, zh: (wb && wb.gloss) || w.b, freq: w.f, srcs: ["词库"], score: sc, why: why };
       }
+    }
+    /* 高频词库补齐：中文释义更全（考研词库的 brief 往往只有两三个字） */
+    if (src.lex && cjk) {
+      Object.keys(IDX.wbByW).forEach(function (k) {
+        var r = IDX.wbByW[k], z = zhScore(r.gloss, raw);
+        if (!z) return;
+        var cur = bag[k];
+        if (cur) { cur.score = Math.max(cur.score, z); cur.zh = r.gloss || cur.zh; cur.srcs.push("高频词库"); return; }
+        bag[k] = { w: k, zh: r.gloss, freq: r.freq, srcs: ["高频词库"], score: z - 4, why: "释义", cefr: r.cefr };
+      });
     }
     if (src.srs && opts.srs) {
       opts.srs.forEach(function (c) {
@@ -132,7 +160,7 @@
           sc = tier(low(c.w), qq);
           if (!sc && qq.length >= 4 && lev(low(c.w), qq, 1) <= 1) { sc = 34; why = "形近"; }
         }
-        if (!sc && c.g && raw && String(c.g).indexOf(raw) >= 0) { sc = 46; why = "释义"; }
+        if (!sc && c.g && raw && String(c.g).indexOf(raw) >= 0) { sc = zhScore(c.g, raw) + 4; why = "释义"; }
         if (!sc && c.note && raw && String(c.note).indexOf(raw) >= 0) { sc = 44; why = "笔记"; }
         if (!sc) return;
         var cur = bag[c.w];
@@ -175,11 +203,13 @@
       };
       (IDX.ex[qq] || []).forEach(function (s) { push(s, qq); });
       if (ss.length < nS) {
+        /* 中文查询：命中例句译文；英文查询：命中英文句子 */
         IDX.sentKeys.forEach(function (k) {
           if (k === qq || ss.length >= nS * 3) return;
           var list = IDX.ex[k] || [];
           for (var j = 0; j < list.length; j++) {
-            if (low(list[j].en || "").indexOf(qq) >= 0) { push(list[j], k); break; }
+            var hay = cjk ? String(list[j].zh || "") : low(list[j].en || "");
+            if (hay.indexOf(raw) >= 0 || (!cjk && hay.indexOf(qq) >= 0)) { push(list[j], k); break; }
           }
         });
       }
@@ -216,15 +246,19 @@
     build();
     var k = low(w);
     var rec = IDX.byW[k] || null;
+    var wb = IDX.wbByW[k] || null;
     var L = D.lex || {};
     var r = (L.r && L.r[k]) || null;
     var sents = (IDX.ex[k] || []).slice(0, 8).map(function (s) {
       return { en: s.en, zh: s.zh || "", src: srcLabel(s) };
     });
+    /* 高频词库的释义比考研词库的 brief 完整，优先用它 */
+    var briefTxt = (wb && wb.gloss) ? String(wb.gloss).replace(/…$/, "") : (rec ? rec.b : "");
     return {
-      w: w, key: k, known: !!rec,
-      brief: rec ? rec.b : "",
-      freq: rec ? rec.f : 0,
+      w: w, key: k, known: !!(rec || wb),
+      brief: briefTxt,
+      cefr: wb ? wb.cefr : "",
+      freq: rec ? rec.f : (wb ? wb.freq : 0),
       fam: r ? (r[0] || []) : [], der: r ? (r[1] || []) : [],
       syn: r ? (r[2] || []) : [], ali: r ? (r[3] || []) : [],
       pairs: (IDX.synBy[k] || []).slice(0, 30),
@@ -232,10 +266,13 @@
     };
   }
 
-  /* 判断一个词在不在考研词库（生词本外也能给出释义） */
+  /* 判断一个词在不在考研词库 / 高频词库（生词本外也能给出释义） */
   function brief(w) {
     build();
-    var rec = IDX.byW[low(w)];
+    var k = low(w);
+    var wb = IDX.wbByW[k];
+    if (wb && wb.gloss) return String(wb.gloss).replace(/…$/, "");
+    var rec = IDX.byW[k];
     return rec ? rec.b : "";
   }
 
