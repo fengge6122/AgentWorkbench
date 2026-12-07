@@ -10,6 +10,8 @@ import os
 import subprocess
 import tempfile
 
+import tmpclean
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, "docs", "screenshots")
@@ -262,6 +264,46 @@ JS = {
       if (ck) ck.click();
       await sleep(450);
     """,
+    # 模板库 · 手机抽屉展开（R1）
+    "tpl2": """
+      document.getElementById('btn-comp').click();
+      await sleep(150);
+      document.querySelector('#comp [data-c="more"]').click();
+      await sleep(120);
+      document.querySelector('.cw-book-b[data-c="tpl"]').click();
+      await sleep(500);
+      var tb = document.querySelector('#comp [data-c="tree-open"]');
+      if (tb) tb.click();
+      await sleep(450);
+    """,
+    # 替换词组弹层（R3）：点第一条卡的「换 / DS / 自己加」
+    "vars": """
+      document.getElementById('btn-comp').click();
+      await sleep(150);
+      document.querySelector('#comp [data-c="more"]').click();
+      await sleep(120);
+      document.querySelector('.cw-book-b[data-c="tpl"]').click();
+      await sleep(500);
+      var q = document.querySelector('#cat-q') || document.querySelector('.cw-sb input');
+      var vb = document.querySelectorAll('#comp [data-c="var-open"]');
+      if (vb.length) vb[0].click();
+      await sleep(400);
+    """,
+    # 批改报告 · 人工编辑弹层（R6）
+    "edit": STATE_GRADE + """
+      var eb = document.querySelectorAll('#comp [data-c="err-edit"]');
+      if (eb[0]) eb[0].click();
+      await sleep(400);
+    """,
+    # 提示词中心（R7）
+    "prompt": """
+      document.getElementById('btn-comp').click();
+      await sleep(150);
+      document.querySelector('#comp [data-c="more"]').click();
+      await sleep(120);
+      document.querySelector('.cw-book-b[data-c="prompt-open"]').click();
+      await sleep(500);
+    """,
     # 错题本（先批改，再收 2 条）
     "err": STATE_GRADE + """
       /* 每次点击都会重渲染，节点会失效，所以每轮重新取 */
@@ -356,7 +398,7 @@ def shot(state, w, h, name, scale=1, mobile=False):
     if not exe:
         print("找不到 Chrome")
         return
-    tmp = tempfile.mkdtemp(prefix="ky2shot_")
+    tmp = tmpclean.mkdtemp("ky2shot")
     src = io.open(os.path.join(HERE, "index.html"), encoding="utf-8").read()
     body = src.replace("<body>", "<body>\n" + PRE + "\n" + GRADE_JS, 1).replace("</body>", page(state) + "\n</body>", 1)
     p = os.path.join(tmp, "s.html")
@@ -444,3 +486,15 @@ if __name__ == "__main__":
     if want("memo2"):
         shot("memo2", 1440, 950, "作文_默写错点_PC.png")
         shot("memo2", 390, 844, "作文_默写错点_手机.png", 2, mobile=True)
+    if want("tpl2"):
+        shot("tpl2", 390, 844, "作文_模板库_手机_目录.png", 2, mobile=True)
+        shot("tpl2", 1440, 900, "作文_模板库_收起目录.png")
+    if want("vars"):
+        shot("vars", 1440, 900, "作文_替换词组_PC.png")
+        shot("vars", 390, 844, "作文_替换词组_手机.png", 2, mobile=True)
+    if want("edit"):
+        shot("edit", 1440, 900, "作文_报告编辑_PC.png")
+        shot("edit", 390, 844, "作文_报告编辑_手机.png", 2, mobile=True)
+    if want("prompt"):
+        shot("prompt", 1440, 1000, "作文_提示词中心_PC.png")
+        shot("prompt", 390, 844, "作文_提示词中心_手机.png", 2, mobile=True)

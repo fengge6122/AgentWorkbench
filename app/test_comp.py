@@ -7,6 +7,7 @@
     python app/test_comp.py           # V1.0 断言（56 项）
     python app/test_comp.py --ai      # V1.1 AI 批改断言（用 fetch 桩，不联网）
     python app/test_comp.py --tpl     # V1.2 模板库与默写断言
+    python app/test_comp.py --v4      # V1.7 目录树 / 返回栈 / 缩进 / 搜索中文
     python app/test_comp.py --keep     # 保留临时 html 便于手动看
 """
 import html as H
@@ -17,6 +18,8 @@ import re
 import subprocess
 import sys
 import tempfile
+
+import tmpclean
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHROME = [
@@ -42,7 +45,7 @@ def main():
         print("没有 index.html，先跑 python app/build.py")
         return 2
 
-    tmp = tempfile.mkdtemp(prefix="ky2comp_")
+    tmp = tmpclean.mkdtemp("ky2comp")
     page = os.path.join(tmp, "t.html")
     prof = os.path.join(tmp, "prof")
     dom = os.path.join(tmp, "dom.html")
@@ -60,6 +63,10 @@ def main():
         post_name = "test_comp_v2_post.html"
     elif "--v3" in sys.argv:
         post_name = "test_comp_v3_post.html"
+    elif "--v4" in sys.argv:
+        post_name = "test_comp_v4_post.html"
+    elif "--v5" in sys.argv:
+        post_name = "test_comp_v5_post.html"
     else:
         post_name = "test_comp_post.html"
     io.open(page, "w", encoding="utf-8").write(build_html(post_name))

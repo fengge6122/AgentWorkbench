@@ -196,12 +196,24 @@
     "- diffs 只列真正的差异点，没有就给空数组；kind 取 spelling / form / missing / extra / order / punct。"
   ].join("\n");
 
+  var VAR = [
+    "你是英语二作文模板的编辑。用户给你一条模板句和一个可替换位置，请给出 3 个可直接替换进原句的候选。",
+    "",
+    "只输出 JSON：{\"alts\":[\"...\",\"...\",\"...\"]}",
+    "要求：",
+    "- 每个候选都是完整可代入的片段，语法正确、搭配自然，难度与原句相当。",
+    "- 不改变原句的时态、人称、语气；不新增事实信息。",
+    "- 候选之间要有实质差别（同义替换 / 不同搭配 / 不同句式），不要只改冠词或单复数。",
+    "- 不要重复已有候选。"
+  ].join("\n");
+
   root.KY = root.KY || {};
   root.KY.compPrompt = {
     version: VERSION,
     grade: GRADE,
     review: REVIEW,
     tplcheck: TPLCHECK,
-    memochk: MEMOCHK
+    memochk: MEMOCHK,
+    var: VAR
   };
 })(typeof window !== "undefined" ? window : globalThis);

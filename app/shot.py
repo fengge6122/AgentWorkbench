@@ -6,6 +6,8 @@ import subprocess
 import sys
 import tempfile
 
+import tmpclean
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHROME = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -78,7 +80,7 @@ def run(mode, out):
     html = src.replace("<body>", "<body>\n" + PRE, 1).replace("</body>", post + "\n</body>", 1)
     if mode == "review":
         html = html.replace("</head>", "<style>#paper .sec:first-child{display:none!important}</style></head>", 1)
-    tmp = tempfile.mkdtemp(prefix="ky2shot_")
+    tmp = tmpclean.mkdtemp("ky2shot")
     page = os.path.join(tmp, "s.html")
     io.open(page, "w", encoding="utf-8").write(html)
     exe = next((p for p in CHROME if os.path.exists(p)), None)

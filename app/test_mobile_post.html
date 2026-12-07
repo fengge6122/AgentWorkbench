@@ -71,7 +71,7 @@
     await sleep(350);
     t(!!q("#cw-text"), "进入写作页");
     chk("写作页");
-    t(qa("#comp .cw-aln-b").length === 3, "写作页有对齐条（3 个键）");
+    t(qa("#comp .cw-aln-b").length === 4, "写作页有对齐条（4 个键）");
     var alnb = qa("#comp .cw-aln-b").map(function (b) { return b.getBoundingClientRect().height; });
     t(Math.min.apply(null, alnb) >= 28, "对齐键高度 " + alnb.map(Math.round).join("/") + "px");
     t(q(".cw-aln-hint").getBoundingClientRect().height === 0, "手机上省掉了对齐提示文字（不挤行）");
@@ -105,6 +105,20 @@
     var wide = chips.filter(function (b) { return b.getBoundingClientRect().right > 392; });
     t(wide.length === 0, "模板库筛选条没有跑出屏幕（" + chips.length + " 个 chip）");
     touch("模板库按钮", "#comp .cw-filters .cw-chip");
+
+    /* 目录抽屉：点「目录」滑出，点遮罩收回 */
+    t(!q("#comp .cw-tree") || q("#comp .cw-tree").getBoundingClientRect().right <= 1,
+      "目录默认收在屏幕外（不占正文宽度）");
+    click(q('#comp [data-c="tree-open"]'));
+    await sleep(350);
+    var tr = q("#comp .cw-tree").getBoundingClientRect();
+    t(tr.left >= -1 && tr.width > 200, "点「目录」滑出抽屉（宽 " + Math.round(tr.width) + "px）");
+    t(qa("#comp .cw-tn").length >= 8, "抽屉里列出目录节点（" + qa("#comp .cw-tn").length + " 个）");
+    var tnh = qa("#comp .cw-tn").map(function (b) { return b.getBoundingClientRect().height; });
+    t(Math.min.apply(null, tnh) >= 28, "目录项高度 " + Math.round(Math.min.apply(null, tnh)) + "px（好点）");
+    click(q('#comp [data-c="tree-close"]'));
+    await sleep(350);
+    t(q("#comp .cw-tree").getBoundingClientRect().right <= 4, "点遮罩收回抽屉");
 
     /* ---------- 分类选择器 ---------- */
     click(q('#comp [data-c="tpl-new"]'));

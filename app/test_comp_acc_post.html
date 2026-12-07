@@ -185,7 +185,7 @@
     /* ---------- 6. 四本账入口 ---------- */
     click($('#comp [data-c="more"]'));
     await sleep(150);
-    t($$('.cw-book-b').length === 4, "积累面板列出四本账");
+    t($$('.cw-book-b').length >= 4, "积累面板列出四本账（+ 提示词入口，共 " + $$('.cw-book-b').length + " 个）");
     t($$('.cw-book-b').map(function (b) { return b.textContent; }).join(" ").indexOf("错题本") >= 0, "错题本入口存在");
 
     /* ---------- 7. 错题本浏览 ---------- */
@@ -222,7 +222,13 @@
     click($('#comp [data-c="memo-check"]'));
     await sleep(200);
     t(/正确/.test($("#comp .cw-memo-res").textContent), "写对判对");
-    t(KY.comp.state().errors[0].right === 1, "错题本记了复习对次");
+    /* V1.7：连续 2 次全对才记分 */
+    click($('#comp [data-c="memo-retry"]'));
+    await sleep(120);
+    type($("#memo-in"), "people like");
+    click($('#comp [data-c="memo-check"]'));
+    await sleep(200);
+    t(KY.comp.state().errors[0].right === 1, "连续两次写对 → 错题本记对次");
     click($('#comp [data-c="memo-next"]'));
     await sleep(150);
     t(/这一组练完了/.test($("#comp").textContent), "一组练完有收尾");
@@ -274,7 +280,12 @@
     click($('#comp [data-c="memo-check"]'));
     await sleep(200);
     t(/正确/.test($("#comp .cw-memo-res").textContent), "词汇写对判对");
-    t(KY.comp.state().vocab[0].right === 1, "词汇本记了复习对次");
+    click($('#comp [data-c="memo-retry"]'));
+    await sleep(120);
+    type($("#memo-in"), "gain popularity");
+    click($('#comp [data-c="memo-check"]'));
+    await sleep(200);
+    t(KY.comp.state().vocab[0].right === 1, "连续两次写对 → 词汇本记对次");
 
     /* ---------- 12. 落盘 ---------- */
     var raw = JSON.parse(localStorage.getItem("ky2:comp") || "{}");

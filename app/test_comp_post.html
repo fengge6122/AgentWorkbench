@@ -171,7 +171,10 @@
     t(/未超时|超时/.test($("#comp").textContent), "历史里显示超时与否");
 
     /* ---------- 10. 小作文：无配图 / 词数缺省 ---------- */
-    click($('#comp [data-c="back"]'));
+    click($('#comp [data-c="back"]'));   /* 报告 → 历史（返回栈） */
+    await sleep(100);
+    t(/历史作答/.test($("#comp").textContent), "从报告返回落在历史作答，而不是直接回列表");
+    click($('#comp [data-c="back"]'));   /* 历史 → 列表 */
     await sleep(100);
     click($('#comp [data-c="pick"][data-qid="2020-english-two-a"]'));
     await sleep(180);

@@ -147,7 +147,7 @@
     t(calls[0] && calls[0].rf === true, "批改请求带 response_format=json_object");
     t(calls[0] && calls[0].model === "deepseek-chat", "使用的模型来自现有设置：" + (calls[0] && calls[0].model));
     t(!!a.grade, "批改结果已落库");
-    t(a.grade && /grade-v1\.0/.test(a.grade.ver), "记录里带提示词版本");
+    t(a.grade && /v1\.0/.test(a.grade.ver), "记录里带提示词版本（" + (a.grade && a.grade.ver) + "）");
 
     /* ---------- 2. 复核裁决真的生效 ---------- */
     var ids = (a.grade.corrections || []).map(function (c) { return c.id; });

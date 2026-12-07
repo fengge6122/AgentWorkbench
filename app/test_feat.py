@@ -9,6 +9,8 @@ import sys
 import tempfile
 import html as H
 
+import tmpclean
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHROME = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -28,7 +30,7 @@ def main():
     if not exe:
         print("找不到 Chrome，跳过验收")
         return 2
-    tmp = tempfile.mkdtemp(prefix="ky2feat_")
+    tmp = tmpclean.mkdtemp("ky2feat")
     page = os.path.join(tmp, "t.html")
     prof = os.path.join(tmp, "prof")
     dom = os.path.join(tmp, "dom.html")

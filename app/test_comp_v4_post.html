@@ -1,0 +1,362 @@
+<script>
+/* 真浏览器验收：V1.7 批次 A + B
+ *  R8 搜索中文（输入法组合不被打断，只换列表不换 input）
+ *  R5 返回栈（报告 → 账本 → 返回回到报告；关面板重开回报告；列表「继续上次」）
+ *  R4 Tab 缩进 / 空 2 格 / 计时校准
+ *  R1 目录树（顺序、折叠、跳转、组内加句、上移下移）
+ */
+(async function () {
+  var T = [];
+  function t(ok, m) { T.push((ok ? "OK  " : "NG  ") + m); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function $(s) { return document.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function click(el) { if (el) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window })); }
+  function type(el, v) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }
+  function key(el, k, mod) {
+    var e = new KeyboardEvent("keydown", {
+      key: k, bubbles: true, cancelable: true,
+      altKey: !!(mod && mod.alt), ctrlKey: !!(mod && mod.ctrl), shiftKey: !!(mod && mod.shift)
+    });
+    el.dispatchEvent(e);
+    return e;
+  }
+  function waitFor(fn, n) {
+    return (async function () {
+      for (var i = 0; i < (n || 200); i++) { if (fn()) return true; await sleep(50); }
+      return false;
+    })();
+  }
+  function done() {
+    var bad = T.filter(function (x) { return x.indexOf("NG") === 0; }).length;
+    document.documentElement.setAttribute("data-result",
+      JSON.stringify({ t: T, errs: window.__ERRS || [], fails: bad }));
+    document.title = "DONE fails=" + bad;
+  }
+  window.confirm = function () { return true; };
+  window.fetch = function () {
+    return Promise.resolve({
+      ok: true, status: 200,
+      json: function () { return Promise.resolve({ choices: [{ message: { content: "{}" } }], usage: {} }); },
+      text: function () { return Promise.resolve(""); }
+    });
+  };
+
+  try {
+    await waitFor(function () { return !!window.__booted; });
+    localStorage.setItem("ky2:settings", JSON.stringify({
+      apiKey: "sk-test-only", baseUrl: "https://api.deepseek.com", modelWord: "deepseek-chat"
+    }));
+    var C = window.KY.comp;
+
+    /* ================= R1 目录树 ================= */
+    C.open();
+    await sleep(200);
+    click($('#comp [data-c="more"]'));
+    await sleep(120);
+    click($('#comp [data-c="tpl"]'));
+    await sleep(300);
+    t(!!$("#tpl-tree"), "模板库有左侧目录树");
+    var tree = C._tree();
+    t(tree.length >= 20, "目录树节点 " + tree.length + " 个（含用户路径）");
+    t(tree.some(function (x) { return x.lv >= 3; }), "树有 3 层以上的节点（最深 " + Math.max.apply(null, tree.map(function (x) { return x.lv; })) + " 层）");
+
+    var g1 = C._groups();
+    t(g1.length > 3, "主区按分类分组（" + g1.length + " 组）");
+    var gaps = g1.slice(0, 6).map(function (x) { return x.path; });
+    var treePaths = tree.map(function (x) { return x.path; });
+    var orderOk = gaps.every(function (p, i) {
+      if (i === 0) return true;
+      return treePaths.indexOf(p) > treePaths.indexOf(gaps[i - 1]);
+    });
+    t(orderOk, "主区分组顺序与目录树一致（不是按添加时间）");
+
+    /* 组内顺序 = seq 递增 */
+    var first = g1[0];
+    var seqs = first.ids.map(function (id) { return C._seq(id); });
+    var inc = seqs.every(function (v, i) { return i === 0 || v >= seqs[i - 1]; });
+    t(inc, "组内按原文顺序排（seq " + seqs.slice(0, 4).join(",") + " …）");
+    t(first.ids.length >= 2, "第一组至少有 2 条可操作");
+
+    /* 上移：把组内第二条往上挪，前两条应交换 */
+    var beforeIds = first.ids.slice(0, 2);
+    var dn = document.querySelector('#comp .cw-tpl-g[data-path="' + first.path.replace(/"/g, '\\"') + '"] [data-c="tpl-dn"][data-id="' + beforeIds[0] + '"]');
+    click(dn);
+    await sleep(250);
+    var g2 = C._groups();
+    var afterIds = g2[0].ids.slice(0, 2);
+    t(afterIds[0] === beforeIds[1] && afterIds[1] === beforeIds[0], "组内 ↓ 能换位（" + beforeIds.join(",") + " → " + afterIds.join(",") + "）");
+    /* 换回来，别把数据集弄歪 */
+    var up = document.querySelector('#comp .cw-tpl-g[data-path="' + first.path.replace(/"/g, '\\"') + '"] [data-c="tpl-up"][data-id="' + beforeIds[0] + '"]');
+    click(up);
+    await sleep(200);
+
+    /* 折叠：点箭头后子节点消失 */
+    var par = tree.filter(function (x) { return x.lv === 1; })[0];
+    var kidN0 = C._tree().length;
+    var arrow = document.querySelector('#comp .cw-tn-ar[data-path="' + par.path.replace(/"/g, '\\"') + '"]');
+    click(arrow);
+    await sleep(200);
+    var kidN1 = C._tree().length;
+    t(kidN1 === kidN0, "折叠只改显示，不动数据（节点仍 " + kidN1 + " 个）");
+    t(!document.querySelector('#comp .cw-tn[data-path^="' + par.path.replace(/"/g, '\\"') + ' /"]'),
+      "折叠后子节点不在目录里显示");
+    click(document.querySelector('#comp .cw-tn-ar[data-path="' + par.path.replace(/"/g, '\\"') + '"]'));
+    await sleep(200);
+
+    /* 点节点：高亮 + 记录当前节点 */
+    var gpNow = C._groups()[0].path;
+    C._tplExpand(gpNow);
+    await sleep(250);
+    var target = document.querySelector('#comp .cw-tn[data-path="' + gpNow.replace(/"/g, '\\"') + '"]');
+    t(!!target, "目录里能找到这一组的节点（可见 " + $$("#comp .cw-tn").length + " 个，末三 " +
+      $$("#comp .cw-tn").slice(-3).map(function (x) { return x.dataset.path; }).join(" | ") + "）");
+    click(target);
+    await sleep(300);
+    var gEls = $$("#comp .cw-tpl-g");
+    t(!!document.querySelector("#comp .cw-tpl-g.hit"), "点目录节点会高亮对应分组（路径 " + gpNow + " / 组 " +
+      (gEls[0] && gEls[0].dataset.path) + " / 点数 " + gEls.length +
+      " / 直接调用 " + C._tplScroll(gpNow) + "）");
+
+    /* 组内 ＋：表单分类预填该组 */
+    var plus = document.querySelector('#comp .cw-tpl-plus[data-cat="' + first.path.replace(/"/g, '\\"') + '"]');
+    click(plus);
+    await sleep(200);
+    var catIn = $("#tf-cat");
+    t(catIn && catIn.value === first.path, "组内「＋」预填该组分类（" + (catIn && catIn.value) + "）");
+    type($("#tf-cue"), "这一组新增的测试句");
+    type($("#tf-en"), "This sentence belongs to the group.");
+    click($('#comp [data-c="tpl-save"]'));
+    await sleep(300);
+    var g3 = C._groups();
+    var gp = g3.filter(function (x) { return x.path === first.path; })[0];
+    t(gp && gp.ids.length === first.ids.length + 1, "新增的句子落在该组里（该组 " + (gp && gp.ids.length) + " 条）");
+    t(gp && gp.ids[gp.ids.length - 1] === C._groups()[0].ids.slice(-1)[0], "新句排在组内末尾");
+
+    /* ================= R8 搜索中文 ================= */
+    var q = $("#tpl-q");
+    var allN = $$("#comp .cw-tpl-i").length;
+    /* 模拟输入法：compositionstart → 拼音阶段 input（不该筛）→ compositionend（该筛） */
+    q.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    q.value = "图表";
+    q.dispatchEvent(new Event("input", { bubbles: true }));
+    await sleep(200);
+    var midN = $$("#comp .cw-tpl-i").length;
+    t(q === $("#tpl-q"), "输入法组合期间输入框没有被重建（还是同一个节点）");
+    t(midN === allN, "拼音阶段不筛（列表 " + midN + " 条不变）");
+    q.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "图表" }));
+    await sleep(300);
+    var hitN = $$("#comp .cw-tpl-i").length;
+    t(hitN > 0 && hitN < allN, "中文「图表」能搜到（" + hitN + " / " + allN + " 条）");
+    t($("#tpl-q") === q, "搜索完输入框还是同一个节点");
+    t(!!$("#tpl-n") && /找到/.test($("#tpl-n").textContent), "显示「找到 N 条」");
+    /* Esc 清空 */
+    key(q, "Escape");
+    await sleep(250);
+    t($$("#comp .cw-tpl-i").length === allN, "Esc 清空后回到全部（" + $$("#comp .cw-tpl-i").length + " 条）");
+
+    /* 词汇本 / 错题本的搜索框同样是「只换列表」的绑定 */
+    click($('#comp [data-c="back"]'));
+    await sleep(150);
+    click($('#comp [data-c="more"]'));
+    await sleep(120);
+    click($('#comp [data-c="vocab"]'));
+    await sleep(200);
+    t(!!$("#vb-q"), "词汇本有搜索框");
+    var vb = $("#vb-q");
+    vb.value = "测试";
+    vb.dispatchEvent(new Event("input", { bubbles: true }));
+    await sleep(250);
+    t(vb === $("#vb-q") && $("#comp").contains(vb), "搜索时词汇本输入框没被重建");
+
+    /* ================= R4 缩进 + 计时校准 ================= */
+    C.open();
+    await sleep(200);
+    if (!$("#cw-text")) { click($('#comp [data-c="pick"]')); await sleep(250); }
+    var ta = $("#cw-text");
+    t(!!ta, "进写作页");
+    type(ta, "First paragraph.\nYours sincerely,\nLi Ming");
+    await sleep(150);
+
+    /* Tab：行首插入 4 个空格 */
+    ta.focus();
+    ta.setSelectionRange(0, 0);
+    key(ta, "Tab");
+    await sleep(100);
+    t(/^ {4}First paragraph\./.test(ta.value), "Tab 在行首插 4 个空格（" + JSON.stringify(ta.value.split("\n")[0]) + "）");
+    t(document.activeElement === ta, "Tab 不会把焦点踢出输入框");
+
+    /* Shift+Tab 反缩进 */
+    ta.setSelectionRange(0, 0);
+    key(ta, "Tab", { shift: true });
+    await sleep(100);
+    t(/^First paragraph\./.test(ta.value), "Shift+Tab 退回顶格");
+
+    /* 空 2 格：所有非空段落，幂等 */
+    click($('#comp [data-c="indent"]'));
+    await sleep(150);
+    var v1 = ta.value;
+    t(/^ {4}First paragraph\./m.test(v1) && /^ {4}Li Ming/m.test(v1), "「空 2 格」给每段补缩进（" + JSON.stringify(v1) + "）");
+    click($('#comp [data-c="indent"]'));
+    await sleep(150);
+    t(ta.value === v1, "再点一次「空 2 格」结果一样（幂等）");
+    t(v1.indexOf("Li Ming") > 0, "落款行也缩进了（再靠右会重新排）");
+
+    /* 靠右会吃掉段首缩进（互不破坏） */
+    var at = ta.value.indexOf("Li Ming");
+    ta.setSelectionRange(at, at);
+    C._align("right");
+    await sleep(100);
+    var signLine = ta.value.split("\n")[2];
+    t(/^ {6,}Li Ming$/.test(signLine), "对齐不受段首缩进影响（" + JSON.stringify(signLine) + "）");
+
+    /* 计时校准 */
+    click($('#comp [data-c="startpause"]'));
+    await sleep(100);
+    click($('#comp [data-c="calib"]'));
+    await sleep(200);
+    t(!!$("#cal-used"), "校准弹层打开");
+    type($("#cal-used"), "12:30");
+    type($("#cal-limit"), "30");
+    var runBox = $("#cal-run");
+    if (runBox) runBox.checked = true;
+    click($('#comp [data-c="cal-ok"]'));
+    await sleep(250);
+    var tm = C._timeOf();
+    t(tm && Math.abs(tm.used - 12.5 * 60000) < 3000, "校准后已用 = 12:30（" + Math.round((tm && tm.used) / 1000) + " 秒）");
+    t(tm && tm.running, "校准后自动继续计时");
+    t(tm && tm.calibs === 1, "校准次数落库（" + (tm && tm.calibs) + " 次）");
+    t(/校准 1 次/.test($("#comp").textContent), "页脚显示「校准 1 次」");
+    t(/12:30/.test($("#comp").textContent), "页脚已用时间显示 12:30");
+
+    /* ================= R5 返回栈 ================= */
+    click($('#comp [data-c="submit"]'));
+    await sleep(400);
+    t(/批改|报告|估分/.test($("#comp").textContent), "交卷后进报告页（或批改中）");
+    var st1 = C._stack();
+    t(st1.view === "attempt", "当前视图是 attempt");
+
+    click($('#comp [data-c="more"]'));
+    await sleep(150);
+    click($('#comp [data-c="err"]'));
+    await sleep(250);
+    t(C._stack().view === "err", "从报告进错题本");
+    click($('#comp [data-c="back"]'));
+    await sleep(250);
+    t(C._stack().view === "attempt", "错题本返回落在批改报告（不是作文列表）");
+
+    /* 关面板再打开，回到报告 */
+    var v = C._openAgain();
+    await sleep(250);
+    t(v === "attempt", "关掉面板重开，回到上次的报告（" + v + "）");
+
+    /* 列表顶部的「继续上次批改」 */
+    click($('#comp [data-c="back"]'));
+    await sleep(250);
+    t(C._stack().view === "list", "报告 → 返回 → 列表");
+    t(!!$('#comp [data-c="resume"]'), "列表顶部有「继续上次批改」");
+    click($('#comp [data-c="resume"]'));
+    await sleep(250);
+    t(C._stack().view === "attempt", "点「继续上次批改」一步回到报告");
+
+    /* ================= R2 默写循环 ================= */
+    click($('#comp [data-c="back"]'));
+    await sleep(200);
+    click($('#comp [data-c="more"]'));
+    await sleep(120);
+    click($('#comp [data-c="tpl"]'));
+    await sleep(250);
+    click($('#comp [data-c="tpl-new"]'));
+    await sleep(200);
+    type($("#tf-cue"), "因此政府应当采取有效措施");
+    type($("#tf-en"), "Therefore the government should take effective measures.");
+    click($('#comp [data-c="tpl-save"]'));
+    await sleep(300);
+    var std = C.state().templates.filter(function (x) { return x.english.indexOf("effective measures") >= 0; })[0];
+    t(!!std, "造一条已确认模板用于默写");
+    click(document.querySelector('#comp [data-c="memo-one"][data-id="' + std.id + '"]'));
+    await sleep(300);
+    t(!!$("#memo-in"), "进入默写");
+
+    /* 偷看：显示答案、计数、再点收起 */
+    click($('#comp [data-c="memo-peek"]'));
+    await sleep(200);
+    t(!!$("#comp .cw-peek"), "偷看显示答案");
+    t(/effective measures/.test($("#comp .cw-peek").textContent), "偷看内容就是标准答案");
+    t(/偷看 1 次/.test($("#comp").textContent), "页脚记偷看次数");
+    click($('#comp [data-c="memo-peek"]'));
+    await sleep(150);
+    t(!$("#comp .cw-peek"), "再点一次收起答案");
+
+    /* 只写半句 → 偷看后半段 → 校对：偷看到的词应自动进专练清单 */
+    type($("#memo-in"), "Therefore the government should take");
+    click($('#comp [data-c="memo-peek"]'));
+    await sleep(200);
+    click($('#comp [data-c="memo-peek"]'));
+    await sleep(150);
+    click($('#comp [data-c="memo-check"]'));
+    await sleep(300);
+    t(/少写|有 \d+ 处不同/.test($("#comp").textContent), "少写被判出来");
+    t(!!$("#comp .cw-mdl"), "出现「继续练这几处」清单");
+    t(!!document.querySelector("#comp .cw-mdl-i.on"), "错点默认勾选");
+    var mm = C._memo();
+    t(mm && mm.peeks.length > 0, "偷看时看过的词被记下来（" + (mm && mm.peeks.join("/")) + "）");
+    t(mm && mm.drill && mm.drill.items.some(function (x) { return mm.peeks.indexOf(x.std) >= 0; }),
+      "偷看到的词进了专练清单（" + (mm && mm.drill && mm.drill.items.length) + " 处，已勾 " + (mm && mm.drill && mm.drill.picked) + "）");
+    t(mm && mm.drill && mm.drill.picked === mm.drill.items.length, "专练项默认全部勾选（小错误除外）");
+    t(!document.querySelector('#comp [data-c="memo-next"]'), "没过关时没有「下一句」");
+
+    /* 只练勾选的 */
+    click($('#comp [data-c="memo-drill"]'));
+    await sleep(250);
+    t(!!$("#drill-in"), "进入专练（只考这一处）");
+    t(/effective|e_+/.test($("#comp").textContent), "专练给出目标词位置/长度");
+    t(!$("#memo-in"), "专练时整句输入框收起（不判其他地方）");
+    type($("#drill-in"), "effective");
+    click($('#comp [data-c="drill-check"]'));
+    await sleep(250);
+    t(/对了/.test($("#comp .cw-memo-res").textContent), "专练词写对");
+    for (var di = 0; di < 8 && !$("#memo-in"); di++) {
+      if ($('#comp [data-c="drill-check"]') && $("#drill-in")) {
+        type($("#drill-in"), (C._memo().drill.items.filter(function (x, k) {
+          return C._memo().drill.items[k].kind !== "correct";
+        })[0] || {}).std || "");
+        click($('#comp [data-c="drill-check"]'));
+        await sleep(120);
+      }
+      click($('#comp [data-c="drill-next"]'));
+      await sleep(150);
+    }
+    t(!!$("#memo-in"), "练完回到整句默写（练了 " + (di) + " 轮）");
+
+    /* 连续 2 次全对才算过；中途错一次归零 */
+    type($("#memo-in"), "Therefore the government should take effective measures.");
+    click($('#comp [data-c="memo-check"]'));
+    await sleep(300);
+    t(/1\/2/.test($("#comp .cw-memo-res").textContent), "第一次全对记 1/2");
+    t(!document.querySelector('#comp [data-c="memo-next"]'), "1/2 时还不给下一句");
+    click($('#comp [data-c="memo-retry"]'));
+    await sleep(200);
+    type($("#memo-in"), "Therefore the government should take effect measures.");
+    click($('#comp [data-c="memo-check"]'));
+    await sleep(300);
+    t(!/1\/2/.test($("#comp .cw-memo-res").textContent), "中途错一次 → 连对归零");
+    click($('#comp [data-c="memo-retry"]'));
+    await sleep(200);
+    type($("#memo-in"), "Therefore the government should take effective measures.");
+    click($('#comp [data-c="memo-check"]'));
+    await sleep(300);
+    click($('#comp [data-c="memo-retry"]'));
+    await sleep(200);
+    type($("#memo-in"), "Therefore the government should take effective measures.");
+    click($('#comp [data-c="memo-check"]'));
+    await sleep(300);
+    t(/过了/.test($("#comp .cw-memo-res").textContent), "连续 2 次全对 → 过关");
+    t(!!document.querySelector('#comp [data-c="memo-next"]'), "过关后才出现「下一句」");
+
+  } catch (e) {
+    T.push("NG  测试脚本抛错：" + (e && e.message ? e.message : e));
+  }
+  done();
+})();
+</script>

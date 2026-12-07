@@ -95,9 +95,18 @@
     await sleep(200);
     t(/正确/.test($("#comp .cw-memo-res").textContent), "标点缺失也判对");
     var tpl = C.state().templates.filter(function (x) { return x.english.indexOf("effective measures") >= 0; })[0];
-    t(tpl.right === 1 && tpl.streak === 1, "复习记录：对 1 次，连对 1");
+    /* V1.7 起：连续 2 次全对才算过，第一次全对只累 pass，不记分 */
+    t(!tpl.right, "第一次全对还不记分（要连续 2 次）");
+    t(/1\/2/.test($("#comp .cw-memo-res").textContent), "显示本句 1/2");
+    click($('#comp [data-c="memo-retry"]'));
+    await sleep(150);
+    type($("#memo-in"), "therefore the government should take effective measures");
+    click($('#comp [data-c="memo-check"]'));
+    await sleep(200);
+    t(/过了/.test($("#comp .cw-memo-res").textContent), "连续 2 次全对 → 过关");
+    t(tpl.right === 1 && tpl.streak === 1, "过关记录：对 1 次，连对 1");
     var d1 = Math.round((tpl.nextReview - Date.now()) / 86400000);
-    t(d1 === 1, "第一次答对 → 1 天后复习（实际 " + d1 + "）");
+    t(d1 === 1, "过关 → 1 天后复习（实际 " + d1 + "）");
     click($('#comp [data-c="back"]'));
     await sleep(200);
     t(/我的模板库/.test($("#comp").textContent), "默写返回模板库");

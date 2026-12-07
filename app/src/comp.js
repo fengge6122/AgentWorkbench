@@ -111,6 +111,15 @@
     var p = function (n) { return (n < 10 ? "0" : "") + n; };
     return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
   }
+  /* 「2 分钟前」这种，列表顶部的「继续上次批改」用 */
+  function agoOf(ts) {
+    var d = Date.now() - (ts || 0);
+    if (!ts) return "";
+    if (d < 60000) return "刚刚";
+    if (d < 3600000) return Math.floor(d / 60000) + " 分钟前";
+    if (d < 86400000) return Math.floor(d / 3600000) + " 小时前";
+    return Math.floor(d / 86400000) + " 天前";
+  }
   function limitOf(q) {
     var wl = (q && q.word_limit) || {};
     var ms = wl.text ? 0 : 0;
@@ -129,6 +138,61 @@
    * Key 沿用阅读模块的设置（localStorage ky2:settings），与做题 AI 同一条通道。
    */
   var PROMPT = (root.KY && root.KY.compPrompt) || null;
+
+  /* ---------------- R7：提示词覆盖层 ----------------
+   * 内置提示词写死在 comp_prompts.js（改一个字就要重新构建 + 部署）。
+   * 这里只在本机 localStorage 存一份覆盖：没覆盖就用内置，随时可恢复、导出备份。
+   * 保存前有一道硬校验（关键字段/约束不能丢），免得把提示词改成模型看不懂的东西。 */
+  var POVR_KEY = "ky2:compPrompt";
+  var P_KINDS = [["grade", "批改"], ["review", "复核"], ["tplcheck", "模板校验"], ["memochk", "默写复核"], ["var", "替换词组"]];
+  function povr() {
+    try { return JSON.parse(localStorage.getItem(POVR_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function povrSave(o) {
+    try { localStorage.setItem(POVR_KEY, JSON.stringify(o)); } catch (e) {}
+  }
+  function promptOf(kind) {
+    var o = povr()[kind];
+    return (o && o.text) ? o.text : ((PROMPT && PROMPT[kind]) || "");
+  }
+  /* 内置版本串是「grade-v1.0 / review-v1.0 / …」，单份要拆出自己那一截 */
+  function baseVer(kind) {
+    var v = (PROMPT && PROMPT.version) || "v1.0";
+    var m = v.match(new RegExp(kind + "-(v[0-9.]+)"));
+    return m ? m[1] : "v1.0";
+  }
+  function promptVer(kind) {
+    var o = povr()[kind];
+    if (o && o.text) return baseVer(kind) + "-u" + (o.n || 1);
+    return baseVer(kind);
+  }
+  function promptSet(kind, text, why) {
+    var o = povr();
+    var n = (o[kind] && o[kind].n ? o[kind].n : 0) + 1;
+    o[kind] = { text: text, n: n, base: baseVer(kind), why: why || "", at: Date.now() };
+    povrSave(o);
+  }
+  function promptReset(kind) {
+    var o = povr();
+    delete o[kind];
+    povrSave(o);
+  }
+  /* 硬门槛：关键字段丢了就不许存（各提示词要求不同） */
+  function promptCheck(kind, text) {
+    var miss = [];
+    var t = String(text || "");
+    if (t.length < 80) miss.push("内容太短（< 80 字符）");
+    if (kind === "grade") {
+      if (t.indexOf("error_type") < 0) miss.push("缺 error_type 枚举");
+      if (!/只输出[^，。；\n]{0,8}(JSON|json)|仅输出[^，。；\n]{0,8}JSON/i.test(t)) miss.push("缺「只输出 JSON」约束");
+      if (t.indexOf("estimated_score") < 0) miss.push("缺 estimated_score");
+    }
+    if (kind === "review" && t.indexOf("verdict") < 0) miss.push("缺 verdict");
+    if (kind === "tplcheck" && t.indexOf("verdict") < 0) miss.push("缺 verdict");
+    if (kind === "memochk" && !/\bok\b/.test(t)) miss.push("缺 ok 字段");
+    if (kind === "var" && t.indexOf("alts") < 0) miss.push("缺 alts 字段");
+    return miss;
+  }
   var GRADING = {};        // attemptId -> "grade" | "review"
 
   function aiSettings() {
@@ -144,7 +208,7 @@
   async function dsCall(system, user, tag) {
     var cfg = aiSettings();
     if (!cfg.key) throw new Error("还没配置 DeepSeek API Key：点右上角 ⚙ 填入后重试");
-    if (!PROMPT || !PROMPT.grade) throw new Error("提示词模块没加载（comp_prompts.js）");
+    if (!promptOf("grade")) throw new Error("提示词模块没加载（comp_prompts.js）");
     var body = JSON.stringify({
       model: cfg.model,
       temperature: 0.2,
@@ -346,7 +410,7 @@
     a.gradeStatus = "grade";
     renderAttempt();
     try {
-      var r1 = await dsCall(PROMPT.grade, buildGradeUser(q, a), "grade");
+      var r1 = await dsCall(promptOf("grade"), buildGradeUser(q, a), "grade");
       var obj1 = parseJSON(r1.text);
       if (!obj1.estimated_score && !obj1.grammar_corrections) throw new Error("返回缺少必要字段（estimated_score / grammar_corrections）");
       obj1.__essay = String(a.text);
@@ -356,7 +420,7 @@
       renderAttempt();
       var r2 = null, revObj = null, revErr = "";
       try {
-        r2 = await dsCall(PROMPT.review, buildReviewUser(q, a, obj1), "review");
+        r2 = await dsCall(promptOf("review"), buildReviewUser(q, a, obj1), "review");
         revObj = parseJSON(r2.text);
       } catch (e2) {
         revErr = String((e2 && e2.message) || e2);   // 复核失败保留一轮结果，但明确标出来
@@ -367,7 +431,7 @@
 
       a.grade = {
         v: 1,
-        ver: PROMPT.version,
+        ver: promptVer("grade"),
         model: r1.model,
         at: Date.now(),
         result: {
@@ -384,7 +448,7 @@
         },
         corrections: checked.list,
         unlocated: checked.unlocated,
-        review: revObj ? { stats: merged.stats, notes: revObj.essay_notes || {}, summary: revObj.summary || "", ver: PROMPT.version } : null,
+        review: revObj ? { stats: merged.stats, notes: revObj.essay_notes || {}, summary: revObj.summary || "", ver: promptVer("review") } : null,
         reviewErr: revErr,
         usage: { grade: r1.usage || {}, review: (r2 && r2.usage) || {} }
       };
@@ -405,6 +469,28 @@
   function el() { return $("#comp"); }
   function isOpen() { var e = el(); return !!e && !e.hidden; }
 
+  /* ---------------- 视图栈（R5） ----------------
+   * 以前 back 一律回 list：从批改报告点进「积累 / 错题本」，再返回报告就没了，
+   * 只能「历史作答 → 找那一篇 → 点开」三步。现在进子视图时把当前视图压栈，
+   * 返回 = 弹栈；栈只存视图名和 id，刷新、关面板重开都能沿用。 */
+  function pushNav() {
+    var st = (C.ui.stack = C.ui.stack || []);
+    var x = {
+      v: VIEW,
+      aid: (VIEW === "attempt" && SHOW && SHOW.id) || (VIEW === "write" && CUR && CUR.aid) || ""
+    };
+    var last = st[st.length - 1];
+    if (last && last.v === x.v && last.aid === x.aid) return;
+    st.push(x);
+    if (st.length > 20) st.shift();
+    save();
+  }
+  function navTo(v) { pushNav(); VIEW = v; }
+  function popNav() {
+    var st = (C.ui.stack = C.ui.stack || []);
+    return st.length ? st.pop() : null;
+  }
+
   function open() {
     load();
     var e = el();
@@ -414,18 +500,26 @@
     document.body.classList.add("comp-open");
     e.classList.remove("w-fold");
     delete e.dataset.foldedOnce;
-    /* 回到上次没写完的那道题；没有就回列表 */
+    /* 回到上次的视图：优先「正在看的批改报告」，其次没写完的草稿，再次账本 */
     var last = C.ui && C.ui.lastQid;
     var dr = last ? draftOf(last) : null;
-    if (C.ui && C.ui.lastView === "write" && dr) {
+    var la = (C.ui && C.ui.lastView === "attempt" && C.ui.lastAttemptId)
+      ? load().attempts.filter(function (a) { return a.id === C.ui.lastAttemptId; })[0]
+      : null;
+    if (la) {
+      SHOW = la; CUR = null; VIEW = "attempt";
+    } else if (C.ui && C.ui.lastView === "write" && dr) {
       CUR = dr;
       VIEW = "write";
+    } else if (C.ui && ["tpl", "err", "imp", "vocab", "history"].indexOf(C.ui.lastView) >= 0) {
+      CUR = null; VIEW = C.ui.lastView;
     } else {
       CUR = null;
       VIEW = "list";
     }
     render();
     if (CUR && CUR.t && CUR.t.running) startTick();
+    restoreScroll();
   }
   function close() {
     stopTick();
@@ -434,8 +528,31 @@
     document.body.classList.remove("locked");
     document.body.classList.remove("comp-open");
     if (window.KY && KY.dict) { try { KY.dict.close(); } catch (err) {} }
-    if (C) { C.ui.lastView = ""; save(); }
+    /* 记住这次停在哪：报告页连 id 一起记，重开能直接回来（以前清空 → 一定回列表） */
+    if (C) {
+      C.ui.lastView = VIEW || "list";
+      if (VIEW === "attempt" && SHOW) C.ui.lastAttemptId = SHOW.id;
+      saveScroll();
+      save();
+    }
     renderHeaderBadge();
+  }
+  function scrollKey() { return VIEW + (VIEW === "attempt" && SHOW ? ":" + SHOW.id : ""); }
+  function saveScroll() {
+    var w = el() && el().querySelector(".cw-wrap");
+    if (!w || !C) return;
+    var m = (C.ui.scroll = C.ui.scroll || {});
+    m[scrollKey()] = w.scrollTop;
+    var keys = Object.keys(m);
+    if (keys.length > 20) delete m[keys[0]];
+  }
+  function restoreScroll() {
+    var y = (C.ui.scroll || {})[scrollKey()];
+    if (!y) return;
+    setTimeout(function () {
+      var w = el() && el().querySelector(".cw-wrap");
+      if (w) w.scrollTop = y;
+    }, 0);
   }
 
   /* 所有面板重绘都走这里。
@@ -459,6 +576,39 @@
     var nw = e.querySelector(".cw-wrap"); if (nw) nw.scrollTop = top;
     var np = e.querySelector(".cw-prompt"); if (np) np.scrollTop = ptop;
     var ne = e.querySelector(".cw-editor"); if (ne) ne.scrollTop = etop;
+  }
+
+  /* 搜索框统一绑定（R8）：输入只换列表容器，绝不重建输入框。
+     中文输入法在 composition 阶段若 input 的 DOM 被换掉，候选窗会消失、手机上键盘会收起，
+     表现就是「搜不了中文」。这里拼音阶段一律不筛，compositionend 补一次；
+     其余按键 120ms 防抖（147 条模板时不至于每键全量重排）。 */
+  function bindSearch(sel, state, key, rows, listId, nId) {
+    var box = $(sel);
+    if (!box) return;
+    var tm = null, comp = false;
+    function apply() {
+      state[key] = box.value;
+      var l = document.getElementById(listId);
+      if (l) l.innerHTML = rows();
+      var n = document.getElementById(nId);
+      if (n) {
+        var c = l ? l.querySelectorAll(".cw-bi, .cw-cat-li, .cw-tpl").length : 0;
+        var qq = box.value.trim();
+        n.textContent = qq ? ("找到 " + c + " 条") : "";
+        n.className = "cw-sn" + (qq && !c ? " none" : "");
+      }
+    }
+    box.addEventListener("compositionstart", function () { comp = true; });
+    box.addEventListener("compositionend", function () { comp = false; clearTimeout(tm); apply(); });
+    box.addEventListener("input", function () {
+      if (comp) return;                       // 拼音还没上屏，不筛
+      clearTimeout(tm);
+      tm = setTimeout(apply, 120);
+    });
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && box.value) { e.preventDefault(); box.value = ""; clearTimeout(tm); apply(); }
+    });
+    if (box.value.trim()) apply();
   }
 
   function render() {
@@ -509,6 +659,17 @@
       '<button class="mini" data-c="history">历史作答 <b>' + load().attempts.filter(function (a) { return a.status === "submitted"; }).length + "</b></button>" +
       '<button class="mini" data-c="more">积累</button>' +
       '</div>';
+    /* 误触回到列表时的补救入口：一步回上次的报告，不用去历史里翻 */
+    var la = C.ui.lastAttemptId
+      ? load().attempts.filter(function (a) { return a.id === C.ui.lastAttemptId && a.status === "submitted"; })[0]
+      : null;
+    if (la) {
+      var lq = qById(la.qid);
+      html += '<div class="cw-resume">' +
+        '<button class="mini primary" data-c="resume" data-id="' + esc(la.id) + '">↩ 继续上次批改 · ' +
+          esc((lq && lq.title) || la.qid) + "（" + esc(agoOf(la.submittedAt || la.updatedAt)) + '）</button>' +
+        "</div>";
+    }
     html += '<div class="cw-filters">' +
       '<div class="cw-years cw-years-x">' +
       '<button data-c="year" data-v="all" class="cw-chip' + (FIL.year === "all" ? " on" : "") + '">全部年份</button>' +
@@ -571,6 +732,7 @@
     if (!q) return;
     var a = draftOf(qid);
     if (!a) a = newAttempt(q);
+    pushNav();
     CUR = a;
     VIEW = "write";
     C.ui.lastView = "write";
@@ -603,6 +765,7 @@
         '<button class="mini" data-c="startpause">' + (a.t.running ? "暂停" : (elapsedOf(a) ? "继续" : "开始")) + "</button>" +
         '<button class="mini" data-c="reset">重置</button>' +
         '<button class="mini cw-cfg" data-c="clock-cfg" title="自定义本次倒计时分钟数">⏱ ' + Math.round((a.t.limit || 0) / 60000) + "′</button>" +
+        '<button class="mini cw-cfg" data-c="calib" title="校准「已用多久」和「总时长」">校准</button>' +
       "</div>" +
       "</div>";
 
@@ -632,7 +795,8 @@
         '<button class="mini cw-aln-b" data-c="aln-l" title="当前段落靠左（Alt+L）">靠左</button>' +
         '<button class="mini cw-aln-b" data-c="aln-c" title="当前段落居中（Alt+C）">居中</button>' +
         '<button class="mini cw-aln-b" data-c="aln-r" title="当前段落靠右（Alt+R）—— 署名用这个">靠右</button>' +
-        '<span class="cw-aln-hint">署名写完点「靠右」，或在行首写 <code>&gt;&gt;</code> 回车</span>' +
+        '<button class="mini cw-aln-b" data-c="indent" title="所有非空段落段首空 2 格（Tab 也可以）">空 2 格</button>' +
+        '<span class="cw-aln-hint">署名点「靠右」；Tab 缩进</span>' +
       "</div>" +
       '<textarea id="cw-text" class="cw-text" spellcheck="false" placeholder="在这里写英文作文。草稿会自动保存，刷新不会丢。">' + esc(a.text) + "</textarea>" +
       "</div>";
@@ -643,6 +807,7 @@
         (wl.min ? '<span class="cw-range">建议 ' + wl.min + "–" + wl.max + "</span>" : '<span class="cw-range">题干未标词数</span>') +
         '<span class="cw-used">已用 <b id="cw-used">' + mmss(elapsedOf(a)) + "</b></span>" +
         (a.t.resets ? '<span class="cw-used">重置 ' + a.t.resets + " 次</span>" : "") +
+        (a.t.calibs ? '<span class="cw-used">校准 ' + a.t.calibs + " 次</span>" : "") +
         (a.t.leaves ? '<span class="cw-used">离开 ' + a.t.leaves + " 次</span>" : "") +
       "</div>" +
       '<div class="cw-acts">' +
@@ -676,6 +841,13 @@
 
   function onEssayKey(e) {
     var ta = e.target;
+    /* Tab 插 4 个空格（≈ 2 个汉字宽），Shift+Tab 反缩进；不让焦点跳出输入框。
+       选中多行时整块缩进/反缩进。 */
+    if (e.key === "Tab" && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      indentSel(e.shiftKey ? -1 : 1);
+      return;
+    }
     if (e.altKey && !e.ctrlKey && !e.metaKey) {
       var k = String(e.key || "").toLowerCase();
       if (k === "l" || k === "c" || k === "r") {
@@ -779,6 +951,66 @@
     }
     /* 光标停在处理完这段的行尾，接着敲回车写下一段最顺 */
     ta.setSelectionRange(ls + out.length, ls + out.length);
+    return true;
+  }
+
+  /* ---------------- 段首缩进（Tab / 空 2 格） ----------------
+     英文作文的「空 2 格」实际是 4 个空格（≈ 2 个汉字宽），这也是 Word/WPS 的默认首行缩进。
+     全部幂等：已经缩过的不会再缩，靠右/居中推出来的大段空格不会被当成缩进。 */
+  var INDENT_UNIT = "    ";
+
+  function indentSel(dir) {
+    var ta = $("#cw-text");
+    if (!ta) return false;
+    var v = ta.value, s = ta.selectionStart, e = ta.selectionEnd;
+    var ls = s === e ? v.lastIndexOf("\n", s - 1) + 1 : v.lastIndexOf("\n", s - 1) + 1;
+    var le = v.indexOf("\n", e);
+    if (le < 0) le = v.length;
+    var block = v.slice(ls, le);
+    var out = block.split("\n").map(function (line) {
+      if (dir < 0) {
+        if (/^ {4}/.test(line)) return line.slice(4);
+        if (/^ {1,3}/.test(line)) return line.replace(/^ +/, "");
+        return line;
+      }
+      return INDENT_UNIT + line;      // 空行也缩，光标能直接落进去
+    }).join("\n");
+    if (out === block) { ta.focus(); return false; }
+    /* 走原生编辑，Ctrl+Z 能撤回这次缩进 */
+    ta.focus();
+    ta.setSelectionRange(ls, le);
+    var ok = false;
+    try { ok = document.execCommand("insertText", false, out); } catch (err) { ok = false; }
+    if (!ok) {
+      ta.value = v.slice(0, ls) + out + v.slice(le);
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    var d = out.length - block.length;
+    ta.setSelectionRange(Math.max(0, s + (dir > 0 ? 4 : 0)), Math.max(0, e + d + (dir > 0 ? 0 : 0)));
+    return true;
+  }
+
+  /* 「空 2 格」：整篇非空段落补段首缩进；已缩过的跳过（连点结果一样） */
+  function indentParagraphs() {
+    var ta = $("#cw-text");
+    if (!ta) return false;
+    var v = ta.value;
+    var out = v.split("\n").map(function (line) {
+      if (!line.trim()) return line;                 // 空行不动
+      if (/^ {4}/.test(line)) return line;           // 已缩进
+      if (/^ {8,}\S/.test(line)) return line;        // 靠右/居中推出来的，不算段首
+      return INDENT_UNIT + line.replace(/^[ \t]+/, "");
+    }).join("\n");
+    if (out === v) { toast("每段都已经空 2 格了"); ta.focus(); return false; }
+    ta.focus();
+    ta.setSelectionRange(0, v.length);
+    var ok = false;
+    try { ok = document.execCommand("insertText", false, out); } catch (err) { ok = false; }
+    if (!ok) {
+      ta.value = out;
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    ta.setSelectionRange(0, 0);
     return true;
   }
 
@@ -1310,6 +1542,106 @@
     renderWrite();
   }
 
+  /* ---- R6：通用编辑弹层（改完立即回写报告，留 editedAt） ---- */
+  var ES = null;
+  function editSheet(title, fields, onSave) {
+    var html = '<div class="cw-sheet"><div class="cw-sheet-t">' + esc(title) + '</div><div class="cw-sheet-b cw-form">';
+    fields.forEach(function (f, i) {
+      html += '<label>' + esc(f.label) + '</label>';
+      if (f.sel) {
+        html += '<select id="es-' + i + '">' + f.sel.map(function (o) {
+          return '<option value="' + esc(o[0]) + '"' + (String(f.value) === String(o[0]) ? " selected" : "") +
+            '>' + esc(o[1]) + '</option>';
+        }).join("") + '</select>';
+      } else if (f.rows) {
+        html += '<textarea id="es-' + i + '" rows="' + f.rows + '">' + esc(f.value == null ? "" : f.value) + '</textarea>';
+      } else {
+        html += '<input id="es-' + i + '" value="' + esc(f.value == null ? "" : f.value) + '">';
+      }
+    });
+    html += '</div><div class="cw-sheet-f">' +
+      '<button class="mini" data-c="sheet-close">取消</button>' +
+      '<button class="mini primary" data-c="es-ok">保存</button></div></div>';
+    ES = { fields: fields, onSave: onSave };
+    sheet(html);
+    var e0 = $("#es-0");
+    if (e0) e0.focus();
+  }
+  function editApply() {
+    if (!ES) return;
+    var vals = ES.fields.map(function (f, i) {
+      var e = $("#es-" + i);
+      return e ? e.value : "";
+    });
+    var fn = ES.onSave;
+    ES = null;
+    closeSheet();
+    fn(vals);
+  }
+  function attemptById(id) {
+    return load().attempts.filter(function (a) { return a.id === id; })[0] || null;
+  }
+
+  /* 计时校准：忘点开始/中途走开是常事，允许直接改「已经用了多久」并继续走 */
+  function parseDur(v) {
+    v = String(v == null ? "" : v).trim();
+    if (!v) return null;
+    var m = v.match(/^(\d+)\s*[:：]\s*(\d{1,2})$/);          // 12:30
+    if (m) return (+m[1]) * 60 + (+m[2]);
+    m = v.match(/^(\d+)\s*(?:分|m|min)\s*(\d+)?\s*(?:秒|s|sec)?$/i);  // 12分30秒 / 12m30s
+    if (m) return (+m[1]) * 60 + (m[2] ? +m[2] : 0);
+    m = v.match(/^(\d+)\s*(?:秒|s|sec)$/i);
+    if (m) return +m[1];
+    if (/^\d+$/.test(v)) return (+v) * 60;                   // 纯数字按分钟
+    return null;
+  }
+
+  function calibClock() {
+    var a = CUR;
+    if (!a) return;
+    var usedSec = Math.round(elapsedOf(a) / 1000);
+    var limMin = Math.round((a.t.limit || 0) / 60000);
+    sheet(
+      '<div class="cw-sheet">' +
+        '<div class="cw-sheet-t">校准计时</div>' +
+        '<div class="cw-sheet-b">' +
+          '<label class="cw-cal-l">已经用了多久</label>' +
+          '<input id="cal-used" class="cw-cal-in" value="' + mmss(usedSec * 1000) + '" placeholder="12:30 或 12分30秒">' +
+          '<label class="cw-cal-l">这次总时长（分钟）</label>' +
+          '<input id="cal-limit" class="cw-cal-in" value="' + limMin + '" placeholder="小作文 15 / 大作文 25">' +
+          '<label class="cw-cal-c"><input type="checkbox" id="cal-run"' + (a.t.running ? " checked" : "") + '> 校准后从现在继续计时</label>' +
+          '<div class="cw-hint">写到一半发现忘了点开始？把「已经用了」改成估计值，勾上继续计时就行。总时长也能顺手改。</div>' +
+        "</div>" +
+        '<div class="cw-sheet-f">' +
+          '<button class="mini" data-c="sheet-close">取消</button>' +
+          '<button class="mini primary" data-c="cal-ok">保存</button>' +
+        "</div>" +
+      "</div>"
+    );
+  }
+
+  function calibApply() {
+    var a = CUR;
+    if (!a) return;
+    var sec = parseDur(($("#cal-used") || {}).value);
+    var lim = parseInt(($("#cal-limit") || {}).value, 10);
+    var run = !!($("#cal-run") && $("#cal-run").checked);
+    if (sec == null || sec < 0 || sec > 6 * 3600) { toast("「已经用了」看不懂，写 12:30 这种"); return; }
+    a.t.accum = sec * 1000;
+    a.t.startedAt = run ? Date.now() : 0;
+    a.t.running = run;
+    a.t.calibs = (a.t.calibs || 0) + 1;
+    a.t.warned = 0;
+    if (lim > 0 && lim <= 180) a.t.limit = lim * 60000;
+    a.updatedAt = Date.now();
+    a.rev = (a.rev || 1) + 1;
+    save();
+    closeSheet();
+    if (run) startTick(); else stopTick();
+    renderWrite();
+    toast("计时已校准：已用 " + mmss(sec * 1000));
+  }
+
   /* ---- 提交 ---- */
   function submit() {
     var a = CUR;
@@ -1336,7 +1668,9 @@
     SHOW = a;
     CUR = null;
     VIEW = "attempt";
-    C.ui.lastView = "";
+    C.ui.lastView = "attempt";
+    C.ui.lastAttemptId = a.id;
+    save();
     render();
   }
 
@@ -1399,9 +1733,12 @@
 
   var TY_LABEL = {
     grammar: "语法", spelling: "拼写", collocation: "搭配",
-    expression: "表达优化", advanced: "高级替换"
+    expression: "表达优化", advanced: "高级替换",
+    article: "冠词", punctuation: "标点", agreement: "一致"
   };
   var ST_LABEL = { done: "已完成", partial: "部分完成", missing: "未完成" };
+  /* 默写 diff 的差异类型（checkAnswer 的口径，跟错题本的 grammar/spelling 不是一套） */
+  var DIFF_LABEL = { morphology: "词形", spelling: "拼写", missing: "漏写", extra: "多写", unknown_diff: "差异", peek: "偷看" };
 
   function gradeHTML(a, q) {
     var stage = GRADING[a.id];
@@ -1515,6 +1852,8 @@
             (c.severity === "minor" ? '<span class="cw-sev">轻微</span>' : "") +
             (c.from_review ? '<span class="cw-sev rev">复核补漏</span>' : "") +
             (c.unlocated ? '<span class="cw-sev bad">未定位</span>' : "") +
+            (c.editedAt ? '<span class="cw-sev rev">人工改</span>' : "") +
+            '<button class="mini cw-err-edit" data-c="err-edit" data-id="' + esc(a.id) + '" data-eid="' + esc(c.id) + '" title="改这条的改法与解释">改</button>' +
           "</div>" +
           (c.explanation_zh ? '<div class="cw-err-x">' + esc(c.explanation_zh) + "</div>" : "") +
           (c.review_note ? '<div class="cw-err-x dim">复核：' + esc(c.review_note) + "</div>" : "") +
@@ -1533,13 +1872,19 @@
     }
     h += "</div>";
 
-    /* 两份作文 */
+    /* 两份作文（可人工编辑；用户版优先，AI 版永远留着能恢复） */
     [["minimal_corrected_essay", "最小修改版", "只改真正的错误，保留你的原句和结构"],
      ["polished_reference_essay", "完整润色版", "在切题前提下调整句式与衔接"]].forEach(function (k) {
-      var t = r[k[0]] || "";
+      var ai = r[k[0]] || "";
+      var mine = r[k[0] + "_user"];
+      var t = mine != null && mine !== "" ? mine : ai;
       if (!t) return;
       h += '<div class="cw-gsec"><div class="cw-gsec-t">' + k[1] +
-        '<span class="cw-hint">' + k[2] + " · " + wordCount(t) + " 词</span></div>" +
+        '<span class="cw-hint">' + k[2] + " · " + wordCount(t) + " 词</span>" +
+        (mine != null && mine !== "" ? '<span class="cw-sev rev">你改过</span>' : "") +
+        '<button class="mini cw-es-edit" data-c="essay-edit" data-id="' + esc(a.id) + '" data-k="' + k[0] + '">编辑</button>' +
+        (mine != null && mine !== "" ? '<button class="mini" data-c="essay-reset" data-id="' + esc(a.id) + '" data-k="' + k[0] + '">恢复 AI 原文</button>' : "") +
+        "</div>" +
         '<div class="cw-essay cw-essay-ref">' + esc(t) + "</div></div>";
     });
 
@@ -1659,15 +2004,36 @@
   /* ---- 错题本 ---- */
   function renderErr() {
     var all = load().errors || [];
-    var q = EB_FIL.q.trim().toLowerCase();
-    var list = all.filter(function (e) {
-      if (EB_FIL.type !== "all" && e.error_type !== EB_FIL.type) return false;
-      if (q && (e.original + " " + e.corrected + " " + (e.explanation_zh || "")).toLowerCase().indexOf(q) < 0) return false;
-      return true;
-    }).sort(function (x, y) {
-      if ((y.count || 1) !== (x.count || 1)) return (y.count || 1) - (x.count || 1);
-      return (y.updatedAt || 0) - (x.updatedAt || 0);
-    });
+    /* 列表单独成函数：搜索时只换这块，不重建输入框（中文输入法会被打断，见 bindSearch） */
+    function rows() {
+      var q = EB_FIL.q.trim().toLowerCase();
+      var list = all.filter(function (e) {
+        if (EB_FIL.type !== "all" && e.error_type !== EB_FIL.type) return false;
+        if (q && (e.original + " " + e.corrected + " " + (e.explanation_zh || "")).toLowerCase().indexOf(q) < 0) return false;
+        return true;
+      }).sort(function (x, y) {
+        if ((y.count || 1) !== (x.count || 1)) return (y.count || 1) - (x.count || 1);
+        return (y.updatedAt || 0) - (x.updatedAt || 0);
+      });
+      if (!list.length) {
+        return '<div class="empty">' + (all.length
+          ? (q ? "没搜到「" + esc(EB_FIL.q) + "」，换个词试试。" : "这个筛选下没有条目。")
+          : "错题本还是空的。在批改报告里点「加入错题本」，表达类（同义替换/高级替换）不会进这里。") + "</div>";
+      }
+      return list.map(function (e) {
+        return '<div class="cw-bi">' +
+          '<div class="cw-bi-h"><code class="bad">' + esc(e.original) + "</code>" +
+            '<span class="cw-arrow">→</span><code class="good">' + esc(e.corrected || "（删除）") + "</code>" +
+            '<span class="cw-ty">' + (TY_LABEL[e.error_type] || e.error_type || "其他") + "</span>" +
+            (e.count > 1 ? '<span class="cw-sev rev">出现 ' + e.count + " 次</span>" : "") +
+            (e.right || e.wrong ? '<span class="cw-sev">对 ' + e.right + " / 错 " + e.wrong + "</span>" : "") +
+          "</div>" +
+          (e.explanation_zh ? '<div class="cw-bi-x">' + esc(e.explanation_zh) + "</div>" : "") +
+          '<div class="cw-bi-f"><span class="cw-hint">' + esc(srcLabel(e.source)) + "</span>" +
+            '<button class="mini" data-c="eb-del" data-id="' + esc(e.id) + '">移除</button></div>' +
+        "</div>";
+      }).join("");
+    }
     var types = ["all"].concat(Object.keys(ERR_BOOK_TYPES));
     var html = '<div class="cw-head">' +
       '<button class="mini" data-c="back">← 返回</button>' +
@@ -1683,35 +2049,10 @@
           lb + (n ? " " + n : "") + "</button>";
       }).join("") +
       '</div><input id="eb-q" class="cw-search" placeholder="搜原文 / 改法 / 解释" value="' + esc(EB_FIL.q) + '"></div>';
-    html += '<div class="cw-book">';
-    if (!list.length) {
-      html += '<div class="empty">' + (all.length ? "这个筛选下没有条目。" :
-        "错题本还是空的。在批改报告里点「加入错题本」，表达类（同义替换/高级替换）不会进这里。") + "</div>";
-    } else {
-      html += list.map(function (e) {
-        return '<div class="cw-bi">' +
-          '<div class="cw-bi-h"><code class="bad">' + esc(e.original) + "</code>" +
-            '<span class="cw-arrow">→</span><code class="good">' + esc(e.corrected || "（删除）") + "</code>" +
-            '<span class="cw-ty">' + (TY_LABEL[e.error_type] || e.error_type || "其他") + "</span>" +
-            (e.count > 1 ? '<span class="cw-sev rev">出现 ' + e.count + " 次</span>" : "") +
-            (e.right || e.wrong ? '<span class="cw-sev">对 ' + e.right + " / 错 " + e.wrong + "</span>" : "") +
-          "</div>" +
-          (e.explanation_zh ? '<div class="cw-bi-x">' + esc(e.explanation_zh) + "</div>" : "") +
-          '<div class="cw-bi-f"><span class="cw-hint">' + esc(srcLabel(e.source)) + "</span>" +
-            '<button class="mini" data-c="eb-del" data-id="' + esc(e.id) + '">移除</button></div>' +
-        "</div>";
-      }).join("");
-    }
-    html += "</div>";
+    html += '<div class="cw-sn" id="eb-n"></div>';
+    html += '<div class="cw-book" id="eb-list">' + rows() + "</div>";
     paint('<div class="cw-wrap">' + html + "</div>");
-    var box = $("#eb-q");
-    if (box) box.addEventListener("input", function () {
-      EB_FIL.q = box.value;
-      var pos = box.selectionStart;
-      renderErr();
-      var b2 = $("#eb-q");
-      if (b2) { b2.focus(); try { b2.setSelectionRange(pos, pos); } catch (err) {} }
-    });
+    bindSearch("#eb-q", EB_FIL, "q", rows, "eb-list", "eb-n");
   }
 
   /* ---- 内容改进本 ---- */
@@ -1756,23 +2097,18 @@
   /* ---- 词汇短语本 ---- */
   function renderVocab() {
     var all = load().vocab || [];
-    var q = VB_FIL.q.trim().toLowerCase();
-    var list = all.filter(function (v) {
-      if (q && (v.english + " " + v.chinese).toLowerCase().indexOf(q) < 0) return false;
-      return true;
-    }).sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
-    var html = '<div class="cw-head">' +
-      '<button class="mini" data-c="back">← 返回</button>' +
-      '<div class="cw-title">词汇短语本<small>' + all.length + " 条</small></div>" +
-      '<button class="mini" data-c="memo-mode" data-v="vocab">默写单词</button>' +
-      "</div>";
-    html += '<div class="cw-filters"><input id="vb-q" class="cw-search" placeholder="搜英文 / 中文" value="' + esc(VB_FIL.q) + '"></div>';
-    html += '<div class="cw-book">';
-    if (!list.length) {
-      html += '<div class="empty">' + (all.length ? "没搜到。" :
-        "词汇本是空的。批改报告里的「可积累词汇」可以逐条收进来。") + "</div>";
-    } else {
-      html += list.map(function (v) {
+    function rows() {
+      var q = VB_FIL.q.trim().toLowerCase();
+      var list = all.filter(function (v) {
+        if (q && (v.english + " " + v.chinese).toLowerCase().indexOf(q) < 0) return false;
+        return true;
+      }).sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+      if (!list.length) {
+        return '<div class="empty">' + (all.length
+          ? (q ? "没搜到「" + esc(VB_FIL.q) + "」，换个词试试。" : "这个筛选下没有条目。")
+          : "词汇本是空的。批改报告里的「可积累词汇」可以逐条收进来。") + "</div>";
+      }
+      return list.map(function (v) {
         return '<div class="cw-bi">' +
           '<div class="cw-bi-h"><code class="good">' + esc(v.english) + "</code>" +
             '<span class="cw-bi-zh">' + esc(v.chinese) + "</span>" +
@@ -1784,16 +2120,16 @@
         "</div>";
       }).join("");
     }
-    html += "</div>";
+    var html = '<div class="cw-head">' +
+      '<button class="mini" data-c="back">← 返回</button>' +
+      '<div class="cw-title">词汇短语本<small>' + all.length + " 条</small></div>" +
+      '<button class="mini" data-c="memo-mode" data-v="vocab">默写单词</button>' +
+      "</div>";
+    html += '<div class="cw-filters"><input id="vb-q" class="cw-search" placeholder="搜英文 / 中文" value="' + esc(VB_FIL.q) + '"></div>';
+    html += '<div class="cw-sn" id="vb-n"></div>';
+    html += '<div class="cw-book" id="vb-list">' + rows() + "</div>";
     paint('<div class="cw-wrap">' + html + "</div>");
-    var box = $("#vb-q");
-    if (box) box.addEventListener("input", function () {
-      VB_FIL.q = box.value;
-      var pos = box.selectionStart;
-      renderVocab();
-      var b2 = $("#vb-q");
-      if (b2) { b2.focus(); try { b2.setSelectionRange(pos, pos); } catch (err) {} }
-    });
+    bindSearch("#vb-q", VB_FIL, "q", rows, "vb-list", "vb-n");
   }
 
   function srcLabel(qid) {
@@ -1910,23 +2246,20 @@
       "</div>";
     box.innerHTML = html;
     paintCatList();
+    bindSearch("#cat-q", PICK, "q", catRows, "cat-list", null);
     var q = $("#cat-q");
-    if (q) {
-      q.addEventListener("input", function () { PICK.q = q.value; paintCatList(); });
-      q.focus();
-    }
+    if (q) q.focus();
   }
 
-  function paintCatList() {
-    var list = $("#cat-list");
-    if (!list) return;
+  /* 分类列表内容（只返回 HTML，搜索时局部替换，输入框不重建） */
+  function catRows() {
     var root = catTree();
     var q = PICK.q.trim().toLowerCase();
     if (q) {
       var hits = catAllPaths(root).filter(function (x) {
         return x.path.join(" / ").toLowerCase().indexOf(q) >= 0;
       });
-      list.innerHTML = hits.length
+      return hits.length
         ? hits.slice(0, 80).map(function (x) {
             return '<button class="cw-cat-i hit" data-c="cat-set" data-path="' + esc(x.path.join("/")) + '">' +
               '<span class="nm">' + esc(x.path[x.path.length - 1]) + "</span>" +
@@ -1934,7 +2267,6 @@
               '<span class="n">' + x.sub + " 条</span><span class=\"ar\">›</span></button>";
           }).join("")
         : '<div class="cw-cat-empty">没有匹配的分类。可以点下面「新建子分类」或换个词。</div>';
-      return;
     }
     var node = nodeAt(root, PICK.path) || root;
     var out = node.kids.map(function (k) {
@@ -1948,7 +2280,13 @@
     if (!node.kids.length) {
       out = '<div class="cw-cat-empty">这一层没有子分类。可以直接「就选这一层」，或新建子分类。</div>';
     }
-    list.innerHTML = out;
+    return out;
+  }
+
+  function paintCatList() {
+    var list = $("#cat-list");
+    if (!list) return;
+    list.innerHTML = catRows();
   }
 
   function catApply(path) {
@@ -1986,6 +2324,7 @@
   /* ---------------- 模板库 ---------------- */  var TPL_BANK = (D.templates && D.templates.items) || [];
   var TPL_BANK_VER = (D.templates && D.templates.ver) || 1;
   var TPL_NOTES = (D.templates && D.templates.notes) || [];
+  var TPL_NODES = (D.templates && D.templates.nodes) || [];   // 原文里的目录骨架（含层级与原始顺序）
   var TFIL = { scope: "all", q: "", cat: "" };
   var TEDIT = null;          // 正在编辑的模板
   var TEDIT_PF = null;       // 新增模板时的预填（来自报告/选区）
@@ -1998,8 +2337,31 @@
       has_correction: !!t.has_correction, status: "pending",
       source: t.source || "英语作文.md", provenance: "user_template",
       right: 0, wrong: 0, streak: 0, lastReview: 0, nextReview: 0,
+      seq: bankIndex(t.id),                        // 组内顺序 = 原文顺序（导入时的下标）
       createdAt: Date.now(), updatedAt: Date.now(), rev: 1
     };
+  }
+  function bankIndex(id) {
+    for (var i = 0; i < TPL_BANK.length; i++) if (TPL_BANK[i].id === id) return i;
+    return -1;
+  }
+  /* 组内排序用的序号：老数据没有 seq 就按原文下标补，用户新增的排在该组末尾 */
+  function tplSeqOf(t) {
+    if (typeof t.seq === "number") return t.seq;
+    var i = bankIndex(t.id);
+    return i < 0 ? 1e9 + (t.createdAt || 0) : i;
+  }
+  /* 迁移：147 条老数据没有 seq，一次性补上（不改其它字段，不动 schema 版本） */
+  function migrateSeq(c) {
+    var dirty = false;
+    (c.templates || []).forEach(function (t) {
+      if (typeof t.seq !== "number") {
+        var i = bankIndex(t.id);
+        t.seq = i < 0 ? 1e9 + (t.createdAt || 0) : i;
+        dirty = true;
+      }
+    });
+    if (dirty) save();
   }
 
   /* 首次打开把导入的模板灌进 doc（之后以 doc 为准，导入不再覆盖用户改动）。
@@ -2007,7 +2369,7 @@
      用户改过的条目不动；用户删掉的记在 tplDropped 里，不再复活。 */
   function ensureTemplates() {
     var c = load();
-    if (c.tplSeeded && c.tplVer === TPL_BANK_VER) return c;
+    if (c.tplSeeded && c.tplVer === TPL_BANK_VER) { migrateSeq(c); return c; }
     var have = {}, drop = {};
     (c.templates || []).forEach(function (t) { have[t.id] = 1; });
     (c.tplDropped || []).forEach(function (id) { drop[id] = 1; });
@@ -2019,6 +2381,7 @@
     });
     c.tplSeeded = 1;
     c.tplVer = TPL_BANK_VER;
+    migrateSeq(c);
     if (added) save();
     return c;
   }
@@ -2249,7 +2612,7 @@
       } else if (v === "drop") {
         t.status = "rejected"; st.drop++;
       } else { st.skip++; return; }
-      t.verify = { by: "ds", at: Date.now(), ver: (PROMPT && PROMPT.version) || "", reason: String(r.reason || "") };
+      t.verify = { by: "ds", at: Date.now(), ver: promptVer("tplcheck"), reason: String(r.reason || "") };
       t.updatedAt = Date.now();
       t.rev = (t.rev || 1) + 1;
     });
@@ -2279,7 +2642,7 @@
         };
       });
       try {
-        var r = await dsCall(PROMPT.tplcheck, "# 待校对条目\n" + JSON.stringify(payload, null, 1), "tplcheck");
+        var r = await dsCall(promptOf("tplcheck"), "# 待校对条目\n" + JSON.stringify(payload, null, 1), "tplcheck");
         var obj = parseJSON(r.text);
         var st = applyVerdicts(batch, obj);
         TPL_VER.ok += st.ok; TPL_VER.fix += st.fix; TPL_VER.drop += st.drop; TPL_VER.skip += st.skip;
@@ -2302,13 +2665,304 @@
     renderTpl();
   }
 
+  /* ---------------- R1：模板库目录树 ----------------
+   * 数据里本来就有 53 个目录节点（nodes，带层级 + 原文顺序），前端以前没用，
+   * 只按「路径字符串」扁平分组，于是顺序变成"谁先被加进来谁在前"。
+   * 这里按 nodes 建骨架，用户新建的路径挂到父节点末尾；主区按树做深度优先排序。 */
+  function tplTree() {
+    var root = { name: "", path: [], kids: [], map: {}, n: 0 };
+    var ord = 0;
+    function ensure(cur, nm, order) {
+      if (!cur.map[nm]) {
+        cur.map[nm] = { name: nm, path: cur.path.concat(nm), kids: [], map: {}, n: 0, ord: order };
+        cur.kids.push(cur.map[nm]);
+      }
+      return cur.map[nm];
+    }
+    TPL_NODES.forEach(function (nd) {
+      var p = (nd.path || []).filter(Boolean);
+      if (!p.length) return;
+      var cur = root;
+      p.forEach(function (nm) { cur = ensure(cur, nm, ord++); });
+    });
+    (load().templates || []).forEach(function (t) {
+      var p = (t.category_path || []).filter(Boolean);
+      if (!p.length) return;
+      var cur = root;
+      p.forEach(function (nm) { cur = ensure(cur, nm, 1e9 + (t.createdAt || 0)); });
+      cur.n++;
+    });
+    (function sortKids(node) {
+      node.kids.sort(function (a, b) { return a.ord - b.ord; });
+      node.kids.forEach(sortKids);
+    })(root);
+    return root;
+  }
+
+  /* 路径 → 深度优先序号（主区分组就按这个排，而不是数组顺序） */
+  function tplPathOrder() {
+    var m = {}, i = 0;
+    (function walk(node) {
+      node.kids.forEach(function (k) {
+        m[k.path.join(" / ")] = i++;
+        walk(k);
+      });
+    })(tplTree());
+    return m;
+  }
+
+  /* 目录树 HTML。搜索时只保留命中路径及其祖先，免得树比结果还长 */
+  function tplTreeHtml() {
+    var root = tplTree();
+    var q = TFIL.q.trim();
+    var keep = null;
+    if (q) {
+      keep = {};
+      tplFiltered().forEach(function (t) {
+        var p = (t.category_path || []).filter(Boolean);
+        for (var i = 1; i <= p.length; i++) keep[p.slice(0, i).join(" / ")] = 1;
+      });
+    }
+    var open = C.ui.tplOpen;
+    if (!open || typeof open !== "object") {
+      open = C.ui.tplOpen = {};
+      (function seed(node, lv) {
+        node.kids.forEach(function (k) {
+          if (lv <= 2) open[k.path.join(" / ")] = 1;   // 默认展开前三层（5 层的目录才有导航价值）
+          seed(k, lv + 1);
+        });
+      })(root, 1);
+      save();
+    }
+    var out = '<div class="cw-tree-h">目录' +
+      '<button class="mini cw-tree-x" data-c="tree-open">收起</button></div>';
+    var any = false;
+    (function walk(node, lv) {
+      node.kids.forEach(function (k) {
+        var kp = k.path.join(" / ");
+        if (keep && !keep[kp]) return;
+        if (!subCount(k)) return;
+        any = true;
+        var isOpen = !!open[kp];
+        out += '<div class="cw-tn-row" style="--lv:' + (k.path.length - 1) + '">' +
+          '<button class="cw-tn-ar' + (k.kids.length ? "" : " leaf") + '" data-c="tree-fold" data-path="' + esc(kp) + '" title="展开 / 折叠">' +
+            (k.kids.length ? (isOpen ? "▾" : "▸") : "·") + "</button>" +
+          '<button class="cw-tn' + (C.ui.tplCur === kp ? " on" : "") + '" data-c="tree-go" data-path="' + esc(kp) + '">' +
+            esc(k.name) + '<span class="cw-tn-n">' + subCount(k) + "</span></button>" +
+        "</div>";
+        if (isOpen) walk(k, lv + 1);
+      });
+    })(root, 1);
+    if (!any) out += '<div class="cw-tree-empty">没有匹配的分类</div>';
+    return '<aside class="cw-tree" id="tpl-tree">' + out + "</aside>";
+  }
+
+  /* 滚到某一组并高亮 1.5 秒（不重绘，所以高亮能留一会儿） */
+  function tplScrollTo(path) {
+    var w = el() && el().querySelector(".cw-wrap");
+    if (!w) return false;
+    var gs = w.querySelectorAll(".cw-tpl-g");
+    for (var i = 0; i < gs.length; i++) {
+      if (gs[i].dataset.path !== path) continue;
+      gs[i].classList.add("hit");
+      try { gs[i].scrollIntoView({ block: "start" }); } catch (e2) {}
+      (function (g) { setTimeout(function () { g.classList.remove("hit"); }, 1600); })(gs[i]);
+      return true;
+    }
+    toast("这一组现在没有条目（可能被筛选掉了）");
+    return false;
+  }
+
+  /* ---- R3：模板里的「/」可替换词组 ----
+   * 数据里 25 条模板带 /（词级、短语级、整句二选一都有），以前只是一段纯文本。
+   * 这里保守切分：整句按 / 拆 2–5 段，每段必须以字母开头，含日期/URL 的一律不切。 */
+  function tplVars(t) {
+    if (!t) return null;
+    if (t.vparts && t.vparts.alts && t.vparts.alts.length > 1) return t.vparts;
+    if (t.noVar) return null;
+    var s0 = String(t.english || "");
+    if (s0.indexOf("/") < 0) return null;
+    if ((s0.match(/\//g) || []).length > 4) { t.noVar = 1; return null; }
+    if (/\d{4}\s*\/\s*\d{1,2}|https?:|www\.|\.com\//i.test(s0)) { t.noVar = 1; return null; }
+    var segs = s0.split("/").map(function (x) { return x.trim(); }).filter(Boolean);
+    if (segs.length < 2 || segs.length > 5) { t.noVar = 1; return null; }
+    if (!segs.every(function (x) { return /[A-Za-z]/.test(x.charAt(0)); })) { t.noVar = 1; return null; }
+    t.vparts = { alts: segs, pick: 0 };
+    return t.vparts;
+  }
+  function tplPickVar(id, i, by) {
+    var t = tplOf(id), v = tplVars(t);
+    if (!v || !v.alts[i]) return;
+    v.pick = i;
+    t.english = v.alts[i];
+    t.status = "pending";
+    t.vHistory = (t.vHistory || []).concat([{ at: Date.now(), en: t.english, by: by || "user" }]).slice(-20);
+    t.updatedAt = Date.now();
+    t.rev = (t.rev || 1) + 1;
+    save();
+    /* 弹层开着就只重开弹层，别把整页刷掉（否则弹层瞬间消失） */
+    var mask = $(".cw-mask");
+    if (mask && !mask.hidden) varSheet(id); else renderTpl();
+  }
+  function varSheet(id) {
+    var t = tplOf(id), v = tplVars(t);
+    if (!v) { toast("这句没有可替换的词组"); return; }
+    var html = '<div class="cw-sheet"><div class="cw-sheet-t">替换这个词组</div>' +
+      '<div class="cw-sheet-b">' +
+        '<div class="cw-hint">点一个候选就换上；换完这句回到「待校对」，等校验通过再用。</div>' +
+        v.alts.map(function (x, i) {
+          return '<button class="cw-var-row' + (v.pick === i ? " on" : "") + '" data-c="var-pick" data-id="' + esc(id) + '" data-i="' + i + '">' +
+            (v.pick === i ? "✓ " : "") + esc(x) + "</button>";
+        }).join("") +
+        '<div class="cw-var-add"><input id="var-new" placeholder="自己加一个（完整片段）">' +
+          '<button class="mini" data-c="var-add" data-id="' + esc(id) + '">加入</button></div>' +
+        '<div class="cw-var-ds"><button class="mini" data-c="var-ds" data-id="' + esc(id) + '">让 DS 再换 3 个</button>' +
+          '<span class="cw-hint" id="var-ds-note"></span></div>' +
+      '</div><div class="cw-sheet-f"><button class="mini" data-c="sheet-close">关闭</button></div></div>';
+    sheet(html);
+  }
+  function varAdd(id) {
+    var t = tplOf(id), v = tplVars(t);
+    if (!v) return;
+    var x = String((($("#var-new") || {}).value) || "").trim();
+    if (!x) { toast("先写一个候选"); return; }
+    if (v.alts.indexOf(x) >= 0) { toast("这个候选已经有了"); return; }
+    v.alts.push(x);
+    t.updatedAt = Date.now();
+    t.rev = (t.rev || 1) + 1;
+    save();
+    tplPickVar(id, v.alts.length - 1, "user");
+    toast("已加入候选并换上");
+  }
+  async function varDs(id) {
+    var t = tplOf(id), v = tplVars(t);
+    if (!v) return;
+    var note = $("#var-ds-note");
+    if (!aiSettings().key) { if (note) note.textContent = "先在右上角 ⚙ 填 API Key"; return; }
+    if (!promptOf("var")) { if (note) note.textContent = "提示词没加载"; return; }
+    if (note) note.textContent = "正在换词…";
+    try {
+      var payload = "# 原句\n" + t.english + "\n# 中文提示\n" + (t.cue_zh || "") +
+        "\n# 已有候选\n" + v.alts.join("\n");
+      var res = await dsCall(promptOf("var"), payload, "var");
+      var o = parseJSON(res.text);
+      var add = (o.alts || []).map(function (x) { return String(x).trim(); })
+        .filter(function (x) { return x && v.alts.indexOf(x) < 0; }).slice(0, 3);
+      if (!add.length) { if (note) note.textContent = "没拿到新候选，再试一次"; return; }
+      v.alts = v.alts.concat(add);
+      t.updatedAt = Date.now();
+      t.rev = (t.rev || 1) + 1;
+      save();
+      varSheet(id);
+      var n2 = $("#var-ds-note");
+      if (n2) n2.textContent = "加了 " + add.length + " 个，点候选即换上";
+    } catch (e) {
+      if (note) note.textContent = "失败：" + String((e && e.message) || e).slice(0, 40);
+    }
+  }
+
+  /* 组内上移 / 下移：交换相邻 seq，先把整组序号归一化再换，避免老数据撞号 */
+  function tplMove(id, dir) {
+    var t = tplOf(id);
+    if (!t) return;
+    var k = (t.category_path || []).join(" / ");
+    var list = (load().templates || []).filter(function (x) {
+      return (x.category_path || []).join(" / ") === k;
+    }).sort(function (a, b) { return tplSeqOf(a) - tplSeqOf(b); });
+    list.forEach(function (x, i) { x.seq = i * 10; });
+    var i = list.indexOf(t), j = i + dir;
+    if (j < 0 || j >= list.length) { toast("已经到头了"); return; }
+    var tmp = list[i].seq;
+    list[i].seq = list[j].seq;
+    list[j].seq = tmp;
+    list.forEach(function (x) { x.updatedAt = Date.now(); x.rev = (x.rev || 1) + 1; });
+    save();
+    renderTpl();
+    toast(dir < 0 ? "已上移" : "已下移");
+  }
+
   function renderTpl() {
     var c = ensureTemplates();
     var all = c.templates;
     var pend = all.filter(function (t) { return t.status === "pending"; }).length;
     var rej = all.filter(function (t) { return t.status === "rejected"; }).length;
     var ver = all.length - pend - rej;
-    var list = tplFiltered();
+    /* 分组列表单独成函数：搜索时只换这块，输入框原地不动（见 bindSearch） */
+    function rows() {
+      var list = tplFiltered();
+      if (!all.length) {
+        return '<div class="empty">模板库是空的。导入的 ' + TPL_BANK.length + " 条在构建时没带进来？</div>";
+      }
+      if (!list.length) {
+        return '<div class="empty">' + (TFIL.q.trim() ? "没搜到「" + esc(TFIL.q) + "」，换个词或清空试试。" : "这个筛选下没有条目。") + "</div>";
+      }
+      /* 分组：顺序按目录树的深度优先（= 原文顺序），组内按 seq（不再按添加时间） */
+      var g = {}, order = [];
+      list.forEach(function (t) {
+        var k = (t.category_path || []).join(" / ") || "（未分类）";
+        if (!g[k]) { g[k] = []; order.push(k); }
+        g[k].push(t);
+      });
+      var ord = tplPathOrder();
+      order.sort(function (a, b) {
+        var x = ord[a] == null ? 1e9 : ord[a], y = ord[b] == null ? 1e9 : ord[b];
+        return x - y;
+      });
+      var out = "";
+      order.forEach(function (k) {
+        var items = g[k].sort(function (a, b) { return tplSeqOf(a) - tplSeqOf(b); });
+        var lv = k === "（未分类）" ? 0 : k.split(" / ").length;
+        out += '<div class="cw-tpl-g" data-path="' + esc(k) + '" style="--lv:' + lv + '">' +
+          '<div class="cw-tpl-h">' +
+            '<span class="cw-tpl-crumb">' + esc(k.split(" / ").join(" › ")) + "</span>" +
+            '<span class="cw-hint">' + items.length + " 条</span>" +
+            '<button class="mini cw-tpl-plus" data-c="tpl-new" data-cat="' + esc(k) + '" title="在这一组里加一句">＋</button>' +
+            '<button class="mini" data-c="memo-cat" data-cat="' + esc(k) + '">练这一组</button>' +
+          "</div>";
+        items.forEach(function (t) {
+          var tag = t.status === "rejected"
+            ? '<span class="cw-sev bad">已剔除</span>'
+            : t.status === "pending"
+              ? '<span class="cw-sev bad">待校对</span>'
+              : '<span class="cw-sev">已确认</span>';
+          var old = (t.englishBeforeFix || [])[(t.englishBeforeFix || []).length - 1];
+          var tv = tplVars(t);
+          out += '<div class="cw-tpl-i' + (t.status === "pending" ? " pend" : t.status === "rejected" ? " rej" : "") + '">' +
+            '<div class="cw-tpl-en">' + esc(tv ? tv.alts[tv.pick] : t.english) + "</div>" +
+            (tv ? '<div class="cw-vars">' +
+              tv.alts.map(function (x, xi) {
+                return '<button class="cw-var-chip' + (tv.pick === xi ? " on" : "") + '" data-c="var-pick" data-id="' +
+                  esc(t.id) + '" data-i="' + xi + '">' + esc(x) + "</button>";
+              }).join("") +
+              '<button class="mini cw-var-more" data-c="var-open" data-id="' + esc(t.id) + '">换 / DS / 自己加</button>' +
+            "</div>" : "") +
+            (old ? '<div class="cw-tpl-old">原句：' + esc(old.en) + "</div>" : "") +
+            '<div class="cw-tpl-zh">' + esc(t.cue_zh) + "</div>" +
+            '<div class="cw-tpl-m">' +
+              tag +
+              (t.type === "phrase" ? '<span class="cw-sev">词组</span>' : "") +
+              (t.has_correction ? '<span class="cw-sev rev">含订正痕迹</span>' : "") +
+              (t.verify && t.verify.by === "ds" ? '<span class="cw-sev ai">DS 判过</span>' : "") +
+              (t.right || t.wrong ? '<span class="cw-sev">对 ' + t.right + " / 错 " + t.wrong + "</span>" : "") +
+            "</div>" +
+            ((t.verify && t.verify.reason) ? '<div class="cw-tpl-why">' + esc(t.verify.reason) + "</div>" : "") +
+            '<div class="cw-tpl-a">' +
+              '<button class="mini cw-mv" data-c="tpl-up" data-id="' + esc(t.id) + '" title="同组内上移">↑</button>' +
+              '<button class="mini cw-mv" data-c="tpl-dn" data-id="' + esc(t.id) + '" title="同组内下移">↓</button>' +
+              (t.status === "verified"
+                ? '<button class="mini" data-c="tpl-unok" data-id="' + esc(t.id) + '">取消确认</button>'
+                : '<button class="mini primary" data-c="tpl-ok" data-id="' + esc(t.id) + '">确认</button>') +
+              (old ? '<button class="mini" data-c="tpl-rollback" data-id="' + esc(t.id) + '">用回原句</button>' : "") +
+              '<button class="mini" data-c="tpl-edit" data-id="' + esc(t.id) + '">编辑</button>' +
+              '<button class="mini" data-c="tpl-del" data-id="' + esc(t.id) + '">删除</button>' +
+              (t.status === "verified" ? '<button class="mini" data-c="memo-one" data-id="' + esc(t.id) + '">默写这句</button>' : "") +
+            "</div>" +
+          "</div>";
+        });
+        out += "</div>";
+      });
+      return out;
+    }
     var html = '';
     html += '<div class="cw-head">' +
       '<button class="mini" data-c="back">← 返回</button>' +
@@ -2317,6 +2971,7 @@
       '<button class="mini" data-c="tpl-new">＋ 新增</button>' +
       '<button class="mini" data-c="memo-mine">练积累句</button>' +
       '<button class="mini" data-c="verify-open">校验</button>' +
+      '<button class="mini cw-tree-btn" data-c="tree-open">目录</button>' +
       '<button class="mini primary" data-c="memo-start">开始默写</button>' +
       "</div>";
     html += '<div class="cw-filters">' +
@@ -2331,70 +2986,18 @@
       html += '<div class="cw-filters"><span class="cw-hint">分类：' + esc(TFIL.cat) +
         '</span><button class="mini" data-c="tpl-cat" data-v="">清除</button></div>';
     }
-    html += '<div class="cw-tpl-body">';
-    if (!all.length) {
-      html += '<div class="empty">模板库是空的。导入的 ' + TPL_BANK.length + " 条在构建时没带进来？</div>";
-    } else if (!list.length) {
-      html += '<div class="empty">这个筛选下没有条目。</div>';
-    } else {
-      /* 按分类分组显示，保留原文层级 */
-      var g = {}, order = [];
-      list.forEach(function (t) {
-        var k = (t.category_path || []).join(" / ") || "（未分类）";
-        if (!g[k]) { g[k] = []; order.push(k); }
-        g[k].push(t);
-      });
-      order.forEach(function (k) {
-        html += '<div class="cw-tpl-g"><div class="cw-tpl-h">' + esc(k) +
-          '<span class="cw-hint">' + g[k].length + " 条</span>" +
-          '<button class="mini" data-c="memo-cat" data-cat="' + esc(k) + '">练这一组</button></div>';
-        g[k].forEach(function (t) {
-          var tag = t.status === "rejected"
-            ? '<span class="cw-sev bad">已剔除</span>'
-            : t.status === "pending"
-              ? '<span class="cw-sev bad">待校对</span>'
-              : '<span class="cw-sev">已确认</span>';
-          var old = (t.englishBeforeFix || [])[(t.englishBeforeFix || []).length - 1];
-          html += '<div class="cw-tpl-i' + (t.status === "pending" ? " pend" : t.status === "rejected" ? " rej" : "") + '">' +
-            '<div class="cw-tpl-en">' + esc(t.english) + "</div>" +
-            (old ? '<div class="cw-tpl-old">原句：' + esc(old.en) + "</div>" : "") +
-            '<div class="cw-tpl-zh">' + esc(t.cue_zh) + "</div>" +
-            '<div class="cw-tpl-m">' +
-              tag +
-              (t.type === "phrase" ? '<span class="cw-sev">词组</span>' : "") +
-              (t.has_correction ? '<span class="cw-sev rev">含订正痕迹</span>' : "") +
-              (t.verify && t.verify.by === "ds" ? '<span class="cw-sev ai">DS 判过</span>' : "") +
-              (t.right || t.wrong ? '<span class="cw-sev">对 ' + t.right + " / 错 " + t.wrong + "</span>" : "") +
-            "</div>" +
-            ((t.verify && t.verify.reason) ? '<div class="cw-tpl-why">' + esc(t.verify.reason) + "</div>" : "") +
-            '<div class="cw-tpl-a">' +
-              (t.status === "verified"
-                ? '<button class="mini" data-c="tpl-unok" data-id="' + esc(t.id) + '">取消确认</button>'
-                : '<button class="mini primary" data-c="tpl-ok" data-id="' + esc(t.id) + '">确认</button>') +
-              (old ? '<button class="mini" data-c="tpl-rollback" data-id="' + esc(t.id) + '">用回原句</button>' : "") +
-              '<button class="mini" data-c="tpl-edit" data-id="' + esc(t.id) + '">编辑</button>' +
-              '<button class="mini" data-c="tpl-del" data-id="' + esc(t.id) + '">删除</button>' +
-              (t.status === "verified" ? '<button class="mini" data-c="memo-one" data-id="' + esc(t.id) + '">默写这句</button>' : "") +
-            "</div>" +
-          "</div>";
-        });
-        html += "</div>";
-      });
-    }
+    html += '<div class="cw-sn" id="tpl-n"></div>';
+    html += '<div class="cw-tpl-wrap' + (C.ui.tplTreeOpen ? " tree-on" : "") + '">';
+    html += tplTreeHtml();
+    html += '<div class="cw-tpl-body" id="tpl-list">' + rows() + "</div>";
     html += "</div>";
+    if (C.ui.tplTreeOpen) html += '<div class="cw-tree-mask" data-c="tree-close"></div>';
     if (TPL_NOTES.length) {
       html += '<div class="cw-foot">另有 ' + TPL_NOTES.length +
         " 段原文未能自动配对（讲解、要点、例句混合），保留在 app/data/templates_bank.json 的 notes 里，未强行生成模板。可在「积累」里查看。</div>";
     }
     paint('<div class="cw-wrap">' + html + "</div>");
-    var q = $("#tpl-q");
-    if (q) q.addEventListener("input", function () {
-      TFIL.q = q.value;
-      var pos = q.selectionStart;
-      renderTpl();
-      var q2 = $("#tpl-q");
-      if (q2) { q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (e) {} }
-    });
+    bindSearch("#tpl-q", TFIL, "q", rows, "tpl-list", "tpl-n");
   }
 
   function tplEdit(id, pf) {
@@ -2465,6 +3068,7 @@
         priority: "core", has_correction: false, status: "verified",
         source: (TEDIT_PF && TEDIT_PF.from) || "手动新增", provenance: "user",
         right: 0, wrong: 0, streak: 0, lastReview: 0, nextReview: 0,
+        seq: 1e9 + Date.now(),                    // 新句排在该组末尾（不是全库末尾）
         createdAt: Date.now(), updatedAt: Date.now(), rev: 1
       });
     }
@@ -2757,9 +3361,14 @@
       mode: mode,
       cat: cat || "",
       from: mode === "err" ? "err" : mode === "vocab" ? "vocab" : "tpl",
-      queue: cards.slice(0, 20), i: 0, cur: null, checked: null
+      queue: cards.slice(0, 20), i: 0, cur: null, checked: null,
+      phase: "write",            // write → checked →(drill)→ passed
+      pass: 0, passNeed: 2,      // 连续 2 次全对才算过（Q3）
+      peekN: 0, peeks: [], peekOn: false,
+      drill: null, draft: ""
     };
     nextMemo();
+    pushNav();
     VIEW = "memo";
     render();
   }
@@ -2768,13 +3377,17 @@
     if (MEMO.i >= MEMO.queue.length) { MEMO.cur = null; return; }
     MEMO.cur = MEMO.queue[MEMO.i];
     MEMO.checked = null;
+    MEMO.draft = "";
   }
   function renderMemo() {
     var html = '';
     if (!MEMO) { VIEW = "tpl"; return render(); }
     if (MEMO.mode === "full") return renderMemoFull();
+    if (MEMO.phase === "drill") return renderMemoDrill();
     var total = MEMO.queue.length;
     var done = MEMO.i;
+    var need = MEMO.passNeed || 2;
+    var pass = MEMO.pass || 0;
     html += '<div class="cw-head">' +
       '<button class="mini" data-c="back">← 返回</button>' +
       '<div class="cw-title">默写训练<small>' + (MODE_LABEL[MEMO.mode] || "中文提示 → 写出英文") +
@@ -2795,10 +3408,19 @@
     }
     var t = MEMO.cur;
     html += '<div class="cw-memo">';
-    html += '<div class="cw-memo-cat">' + esc((t.category_path || []).join(" / ")) + "</div>";
+    html += '<div class="cw-memo-cat">' + esc((t.category_path || []).join(" / ")) +
+      (pass ? '<span class="cw-memo-pass">本句 ' + pass + "/" + need + "</span>" : "") +
+      ((MEMO.peekN || 0) ? '<span class="cw-memo-peeked">偷看 ' + MEMO.peekN + " 次</span>" : "") + "</div>";
     html += '<div class="cw-memo-cue">' + esc(t.cue_zh) + "</div>";
     html += '<textarea id="memo-in" class="cw-text cw-memo-in" placeholder="写出对应的英文（不要求标点完全一致）">' +
-      (MEMO.checked ? esc(MEMO.checked.user) : "") + "</textarea>";
+      esc(MEMO.checked ? MEMO.checked.user : (MEMO.draft || "")) + "</textarea>";
+
+    /* 偷看：答案单独一块显示，不覆盖输入框，松手（再点）就收 */
+    if (MEMO.peekOn) {
+      html += '<div class="cw-peek"><i>答案（看过的位置等下会进专练，只补这几处）</i>' +
+        esc(MEMO.cur.english) + "</div>";
+    }
+
     if (MEMO.checked) {
       var r = MEMO.checked;
       var st = r.stats || {};
@@ -2808,23 +3430,32 @@
       if (st.missing) detail.push("少写 " + st.missing);
       if (st.extra) detail.push("多写 " + st.extra);
       if (st.pending) detail.push("待复核 " + st.pending);
-      html += '<div class="cw-memo-res ' + (r.ok ? "ok" : r.bad ? "bad" : "soft") + '">' +
-        (r.ok ? "✓ 正确" + (r.punctOnly ? "（标点/大小写不同，不计错）" : "")
-          : r.bad ? "✗ 有 " + r.bad + " 处不同" + (detail.length ? "（" + detail.join(" · ") + "）" : "")
+      if (MEMO.phase === "passed") {
+        html += '<div class="cw-memo-res ok"><b>✓ 连续 ' + need + " 次全对，这句过了</b></div>";
+      } else if (r.ok) {
+        html += '<div class="cw-memo-res ok">✓ 正确（' + pass + "/" + need + "）" +
+          (r.punctOnly ? "（标点/大小写不同，不计错）" : "") +
+          '<span class="cw-hint">还差 ' + Math.max(0, need - pass) + " 次，再默一遍</span></div>";
+      } else {
+        html += '<div class="cw-memo-res ' + (r.bad ? "bad" : "soft") + '">' +
+          (r.bad ? "✗ 有 " + r.bad + " 处不同" + (detail.length ? "（" + detail.join(" · ") + "）" : "")
             + (st.pending ? "，另有 " + st.pending + " 处待复核" : "")
-          : "△ 规则判不了（" + st.pending + " 处待复核），不计错也不判对，自己对一下标准答案") +
-        "</div>";
-      html += '<div class="cw-memo-diff">' + r.parts.map(function (p) {
-        if (p.kind === "correct") return '<span class="same">' + esc(p.std) + "</span>";
-        if (p.kind === "unknown_diff") {
-          return '<span class="pend" title="规则判不了，标出来人工看"><s>' + esc(p.user || "∅") +
-            "</s><b>" + esc(p.std || "∅") + "</b></span>";
-        }
-        return '<span class="diff ' + p.kind + '"><s>' + esc(p.user || "∅") + "</s><b>" +
-          esc(p.std || "∅") + "</b></span>";
-      }).join(" ") + "</div>";
+            : "△ 规则判不了（" + st.pending + " 处待复核），不计错也不判对，自己对一下标准答案") +
+          "</div>";
+      }
+      if (!r.ok) {
+        html += '<div class="cw-memo-diff">' + r.parts.map(function (p) {
+          if (p.kind === "correct") return '<span class="same">' + esc(p.std) + "</span>";
+          if (p.kind === "unknown_diff") {
+            return '<span class="pend" title="规则判不了，标出来人工看"><s>' + esc(p.user || "∅") +
+              "</s><b>" + esc(p.std || "∅") + "</b></span>";
+          }
+          return '<span class="diff ' + p.kind + '"><s>' + esc(p.user || "∅") + "</s><b>" +
+            esc(p.std || "∅") + "</b></span>";
+        }).join(" ") + "</div>";
+      }
       var notes = r.parts.filter(function (p) { return p.note; });
-      if (notes.length) {
+      if (!r.ok && notes.length) {
         html += '<div class="cw-memo-note">' + notes.map(function (p) {
           return "<div><code>" + esc(p.user) + " → " + esc(p.std) + "</code>" + esc(p.note) + "</div>";
         }).join("") + "</div>";
@@ -2844,6 +3475,23 @@
             "</div>";
         }).join("") + "</div>";
       }
+
+      /* 需要补练的清单：只勾这些，不用整句重写 */
+      if (!r.ok && MEMO.drill && MEMO.drill.items.length) {
+        var pickedN = drillPicked().length;
+        html += '<div class="cw-mdl"><div class="cw-mdl-h">继续练这几处<span class="cw-hint">默认勾好；大小写、标点这类小错可以不练</span></div>' +
+          MEMO.drill.items.map(function (it) {
+            var k = drillKey(it);
+            return '<button class="cw-mdl-i' + (MEMO.drill.pick[k] ? " on" : "") + '" data-c="drill-tog" data-k="' + esc(k) + '">' +
+              '<span class="cw-mdl-box">' + (MEMO.drill.pick[k] ? "☑" : "☐") + "</span>" +
+              "<code>" + esc(it.std) + "</code>" +
+              '<em class="' + (it.kind === "peek" ? "peek" : "") + '">' +
+                (it.kind === "peek" ? "偷看时看的" : (DIFF_LABEL[it.kind] || "差异")) + "</em>" +
+              (it.user ? '<span class="cw-mdl-u">你写 <s>' + esc(it.user) + "</s></span>" : "") +
+            "</button>";
+          }).join("") + "</div>";
+      }
+
       if (MEMO.ai) {
         if (MEMO.ai.running) {
           html += '<div class="cw-memo-ai run">AI 复核中…</div>';
@@ -2854,25 +3502,90 @@
             (MEMO.ai.ok ? "算对" : "仍然算错") + "</b>" + esc(MEMO.ai.reason) + "</div>";
         }
       }
-      html += '<div class="cw-memo-a">' +
-        (r.ok ? "" : '<button class="mini" data-c="memo-ai">让 AI 看一遍</button>') +
-        (r.ok ? "" : '<button class="mini" data-c="memo-override">我写对了（标点/大小写差异）</button>') +
-        '<button class="mini primary" data-c="memo-next">下一句</button>' +
-        "</div>";
+      html += '<div class="cw-memo-a">';
+      if (MEMO.phase === "passed") {
+        html += '<button class="mini primary" data-c="memo-next">下一句</button>';
+      } else if (r.ok) {
+        html += '<button class="mini primary" data-c="memo-retry">再默一遍（' + pass + "/" + need + "）</button>";
+      } else {
+        html += '<button class="mini primary" data-c="memo-drill"' + (drillPicked().length ? "" : " disabled") +
+          ">只练勾选的（" + drillPicked().length + "）</button>" +
+          '<button class="mini" data-c="memo-retry">整句重默</button>' +
+          '<button class="mini" data-c="memo-skip">跳过这句</button>' +
+          '<button class="mini" data-c="memo-ai">让 AI 看一遍</button>' +
+          '<button class="mini" data-c="memo-override">我写对了（标点/大小写差异）</button>';
+      }
+      html += "</div>";
     } else {
       html += '<div class="cw-memo-a"><button class="mini primary" data-c="memo-check">提交校对</button>' +
-        '<button class="mini" data-c="memo-show">直接看答案</button></div>';
+        '<button class="mini" data-c="memo-peek">' + (MEMO.peekOn ? "收起答案" : "偷看答案") + "</button>" +
+        '<button class="mini" data-c="memo-show">直接看答案</button></div>' +
+        '<div class="cw-hint cw-memo-tip">快捷键：<code>?</code> 偷看 · <code>Ctrl+Enter</code> 校对</div>';
     }
     html += "</div></div>";
     paint('<div class="cw-wrap cw-wrap-w">' + html + "</div>");
     var ta = $("#memo-in");
     if (ta) {
       ta.focus();
+      /* 偷看会重绘，草稿必须留在 MEMO 里，否则重绘就把你写的清空了 */
+      ta.addEventListener("input", function () { if (MEMO) MEMO.draft = ta.value; });
       ta.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!MEMO.checked) memoCheck(); }
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!MEMO.checked) memoCheck(); return; }
+        if (e.key === "?" || (e.altKey && String(e.key || "").toLowerCase() === "p")) {
+          if (!MEMO.checked) { e.preventDefault(); memoPeek(); }
+        }
       });
     }
   }
+
+  /* ---- 专练：一次只考一个词/词组（只判这一处，其它位置不判错） ---- */
+  function renderMemoDrill() {
+    var d = MEMO && MEMO.drill;
+    var list = drillPicked();
+    if (!d || !list.length) { MEMO.phase = "write"; return renderMemo(); }
+    var it = list[d.at];
+    if (!it) {
+      MEMO.phase = "write"; MEMO.checked = null;
+      return renderMemo();
+    }
+    var word = String(it.std || "");
+    var masked = word ? word.charAt(0) + new Array(word.length).join("_") : "____";
+    var html = '<div class="cw-head">' +
+      '<button class="mini" data-c="memo-retry">← 回整句</button>' +
+      '<div class="cw-title">专练这几个词<small>只判这一处，整句不用重写</small></div>' +
+      '<div class="cw-prog">' + (d.at + 1) + " / " + list.length + "</div>" +
+      '<button class="mini" data-c="memo-end">结束</button>' +
+      "</div>";
+    html += '<div class="cw-memo-wrap"><div class="cw-memo">';
+    html += '<div class="cw-memo-cat">第 ' + (d.at + 1) + " 处 · " + (it.kind === "peek" ? "刚才偷看过的地方" : (DIFF_LABEL[it.kind] || "差异")) + "</div>";
+    html += '<div class="cw-memo-cue">' + esc(it.cue_zh || MEMO.cur.cue_zh) + "</div>";
+    html += '<div class="cw-drill-word">' + esc(masked) + '<span class="cw-hint">' + word.length + " 个字母" +
+      (it.user ? " · 你写的是「" + esc(it.user) + "」" : "") + "</span></div>";
+    html += '<textarea id="drill-in" class="cw-text cw-drill-in" placeholder="只写这一处">' +
+      (d.next ? esc(word) : "") + "</textarea>";
+    if (d.next) {
+      html += '<div class="cw-memo-res ' + (d.err ? "bad" : "ok") + '">' +
+        (d.err ? "✗ 正确答案：<b>" + esc(word) + "</b>" : "✓ 对了") + "</div>";
+      html += '<div class="cw-memo-a"><button class="mini primary" data-c="drill-next">' +
+        (d.at + 1 >= list.length ? "这几处练完了" : "下一个") + "</button></div>";
+    } else {
+      html += '<div class="cw-memo-a"><button class="mini primary" data-c="drill-check">对一下</button>' +
+        '<button class="mini" data-c="drill-skip">跳过这处</button></div>';
+    }
+    html += "</div></div>";
+    paint('<div class="cw-wrap cw-wrap-w">' + html + "</div>");
+    var ta = $("#drill-in");
+    if (ta) {
+      ta.focus();
+      ta.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          if (d.next) drillNext(); else drillCheck();
+        }
+      });
+    }
+  }
+
   /* 记错点：只留「我写成了什么 → 应该是哪个」这类能再练一遍的信息 */
   function noteMistake(ref, parts) {
     if (!ref || !parts) return;
@@ -2922,6 +3635,9 @@
     t.rev = (t.rev || 1) + 1;
   }
 
+  /* 把一次校对变成「下一步做什么」：
+     全对 → pass+1，连续 2 次才过关；
+     有错 → pass 归零，列出词级错点 + 偷看时看过的词，让你勾选后只练这几处（整句不用重写）。 */
   function memoCheck(override) {
     if (!MEMO || !MEMO.cur) return;
     var card = MEMO.cur, t = card.ref;
@@ -2930,10 +3646,126 @@
     if (override) { r.ok = true; r.bad = 0; }
     MEMO.checked = { parts: r.parts, bad: r.bad, ok: r.ok, user: user, stats: r.stats, punctOnly: r.punctOnly };
     MEMO.ai = null;
-    if (!r.ok) noteMistake(t, r.parts);
-    applyVerdict(card, r.ok ? "right" : r.bad ? "wrong" : "pending");
+    MEMO.peekOn = false;
+
+    if (r.ok) {
+      MEMO.pass = (MEMO.pass || 0) + 1;
+      MEMO.drill = null;
+      if (MEMO.pass >= (MEMO.passNeed || 2)) {
+        MEMO.phase = "passed";
+        applyVerdict(card, "right");      // 过关才记「对」，中途全对不重复加分
+      } else {
+        MEMO.phase = "checked";
+      }
+    } else {
+      MEMO.pass = 0;
+      noteMistake(t, r.parts);
+      if (r.bad) applyVerdict(card, "wrong");
+      /* 可练清单：规则判出来的差异 + 偷看时看过的词（去重） */
+      var items = [];
+      r.parts.forEach(function (p) {
+        if (!p || p.kind === "correct" || p.kind === "punct_only" || !p.std) return;
+        items.push({ std: p.std, user: p.user || "", kind: p.kind });
+      });
+      (MEMO.peeks || []).forEach(function (w) {
+        if (!items.some(function (x) { return x.std === w; })) {
+          items.push({ std: w, user: "", kind: "peek" });
+        }
+      });
+      MEMO.drill = { items: items, pick: {}, at: 0, done: 0, err: false };
+      items.forEach(function (it) {
+        /* 大小写/纯标点默认不勾；其余（含偷看项）默认勾上 */
+        MEMO.drill.pick[it.std + "|" + it.kind] = (it.kind === "case" || it.kind === "punct_only") ? 0 : 1;
+      });
+      MEMO.phase = "checked";
+    }
     save();
     renderMemo();
+  }
+
+  /* 偷看：显示标准答案（不覆盖输入框），记次数；同时记下「答案里我还没写出来的词」，
+     校对后这些词自动进专练——代价就是把这几个词自己再写一遍，不用整句重来。 */
+  function memoPeek() {
+    if (!MEMO || !MEMO.cur) return;
+    MEMO.peekOn = !MEMO.peekOn;
+    if (MEMO.peekOn) {
+      MEMO.peekN = (MEMO.peekN || 0) + 1;
+      var t = MEMO.cur.ref;
+      if (t) t.drill = { peek: ((t.drill && t.drill.peek) || 0) + 1 };
+      var user = (($("#memo-in") || {}).value || "").trim();
+      if (user) {
+        var r = checkAnswer(MEMO.cur.english, user);
+        var seen = [];
+        r.parts.forEach(function (p) {
+          if (!p || p.kind === "correct" || !p.std) return;
+          if (seen.indexOf(p.std) < 0) seen.push(p.std);
+        });
+        MEMO.peeks = seen.slice(0, 12);
+      }
+      save();
+    }
+    renderMemo();
+  }
+
+  function drillKey(it) { return it.std + "|" + it.kind; }
+  function drillPicked() {
+    var d = MEMO && MEMO.drill;
+    if (!d) return [];
+    return d.items.filter(function (it) { return d.pick[drillKey(it)]; });
+  }
+  function drillCur() {
+    var d = MEMO && MEMO.drill;
+    if (!d) return null;
+    return drillPicked()[d.at] || null;
+  }
+  function drillStart() {
+    if (!MEMO || !MEMO.drill) return;
+    if (!drillPicked().length) { toast("先勾一个要练的词"); return; }
+    MEMO.drill.at = 0;
+    MEMO.drill.done = 0;
+    MEMO.drill.err = false;
+    MEMO.phase = "drill";
+    renderMemo();
+  }
+  function drillCheck() {
+    var d = MEMO && MEMO.drill, it = drillCur();
+    if (!d || !it) return;
+    var u = (($("#drill-in") || {}).value || "").trim();
+    if (!u) { toast("先写一下这个词"); return; }
+    if (normWord(u) === normWord(it.std)) {
+      d.done = (d.done || 0) + 1;
+      d.err = false;
+      d.next = true;
+    } else {
+      d.err = true;
+      d.next = true;
+    }
+    renderMemo();
+  }
+  function drillNext() {
+    var d = MEMO && MEMO.drill;
+    if (!d) return;
+    d.at++;
+    d.err = false;
+    d.next = false;
+    if (d.at >= drillPicked().length) {
+      /* 这几个词都对了 → 整句再默一遍（巩固一遍整句，但不要求整句全重写一遍再判） */
+      MEMO.phase = "write";
+      MEMO.checked = null;
+      MEMO.peekOn = false;
+      toast("这几个词都对了，整句再默一遍");
+    }
+    renderMemo();
+  }
+  function memoRetry() {
+    if (!MEMO) return;
+    MEMO.checked = null;
+    MEMO.phase = "write";
+    MEMO.peekOn = false;
+    renderMemo();
+  }
+  function normWord(s) {
+    return String(s || "").toLowerCase().replace(/[^a-z0-9']/g, "");
   }
 
   /* 可选：规则判不了 / 判错但你觉得对时，让模型看一遍。判对就改判，并说明理由 */
@@ -2952,7 +3784,7 @@
         "\n# 规则比对\n" + JSON.stringify((MEMO.checked && MEMO.checked.parts || []).filter(function (p) {
           return p.kind !== "correct";
         }).map(function (p) { return { user: p.user, std: p.std, kind: p.kind }; }));
-      var res = await dsCall(PROMPT.memochk, payload, "memochk");
+      var res = await dsCall(promptOf("memochk"), payload, "memochk");
       var o = parseJSON(res.text);
       var ok = !!o.ok;
       MEMO.ai = { done: true, ok: ok, reason: o.reason || "", diffs: o.diffs || [] };
@@ -2971,6 +3803,13 @@
   function memoNext() {
     if (!MEMO) return;
     MEMO.i++;
+    MEMO.phase = "write";
+    MEMO.pass = 0;
+    MEMO.peekN = 0;
+    MEMO.peeks = [];
+    MEMO.peekOn = false;
+    MEMO.drill = null;
+    MEMO.draft = "";
     nextMemo();
     renderMemo();
   }
@@ -3130,9 +3969,9 @@
     });
     var html = '';
     html += '<div class="cw-head">' +
-      '<button class="mini" data-c="close">← 返回</button>' +
+      '<button class="mini" data-c="back">← 返回</button>' +
       '<div class="cw-title">历史作答<small>共 ' + all.length + " 次，同一题多次作答都会保留</small></div>" +
-      '<button class="mini" data-c="close">去写新题</button>' +
+      '<button class="mini" data-c="back">去写新题</button>' +
       "</div>";
     if (!all.length) {
       html += '<div class="cw-wrap"><div class="empty">还没有交过卷。选一道真题开始写。</div></div>';
@@ -3159,6 +3998,73 @@
     paint(html);
   }
 
+  /* ---- R7：提示词中心（弹层） ---- */
+  var PV_KIND = "grade";
+  function downloadText(name, text) {
+    try {
+      var blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) {} }, 600);
+    } catch (e) { toast("导出失败：" + (e && e.message || e)); }
+  }
+  function promptView(kind) {
+    if (kind) PV_KIND = kind;
+    var name = (P_KINDS.filter(function (x) { return x[0] === PV_KIND; })[0] || [])[1] || PV_KIND;
+    var own = povr()[PV_KIND];
+    var text = promptOf(PV_KIND);
+    var miss = promptCheck(PV_KIND, text);
+    var html = '<div class="cw-sheet cw-pv">' +
+      '<div class="cw-sheet-t">提示词中心<span class="cw-hint">改本机的；下一批批改立即生效</span></div>' +
+      '<div class="cw-pv-tabs">' + P_KINDS.map(function (k) {
+        return '<button class="cw-pv-tab' + (PV_KIND === k[0] ? " on" : "") + '" data-c="pv-tab" data-k="' + k[0] + '">' + k[1] + "</button>";
+      }).join("") + "</div>" +
+      '<div class="cw-sheet-b">' +
+        '<div class="cw-pv-meta">当前 <b>' + esc(name) + "</b> · 版本 <b>" + esc(promptVer(PV_KIND)) + "</b> · " +
+          (own ? '<span class="cw-sev rev">你改过</span>' + (own.at ? " " + fmtTime(own.at) : "") : '<span class="cw-sev">内置</span>') +
+          " · " + text.length + " 字符</div>" +
+        '<textarea id="pv-text" class="cw-pv-in" spellcheck="false">' + esc(text) + "</textarea>" +
+        (miss.length ? '<div class="cw-pv-bad">保存会被拦下：' + esc(miss.join("；")) + "</div>"
+          : '<div class="cw-hint">可以直接改，也可以导出去让 ChatGPT 改完再粘回来。</div>') +
+      "</div>" +
+      '<div class="cw-sheet-f">' +
+        '<button class="mini" data-c="pv-reset">恢复内置</button>' +
+        '<button class="mini" data-c="pv-export">导出</button>' +
+        '<button class="mini" data-c="pv-import">导入</button>' +
+        '<button class="mini primary" data-c="pv-save">保存</button>' +
+        '<button class="mini" data-c="sheet-close">关闭</button>' +
+      "</div></div>";
+    sheet(html, "cw-wide");
+  }
+  function pvImport() {
+    var d = document.createElement("div");
+    d.className = "cw-sheet";
+    d.innerHTML = '<div class="cw-sheet-t">粘贴提示词</div>' +
+      '<div class="cw-sheet-b"><div class="cw-hint">把 ChatGPT 改好的整份提示词粘进来，保存时会做同样的硬校验。</div>' +
+      '<textarea id="pv-in-text" class="cw-pv-in" rows="12" placeholder="粘贴整份提示词…"></textarea></div>' +
+      '<div class="cw-sheet-f"><button class="mini" data-c="pv-import-cancel">取消</button>' +
+      '<button class="mini primary" data-c="pv-import-ok">校验并保存</button></div>';
+    sheet(d.innerHTML);
+  }
+  function pvSave(fromImport) {
+    var el2 = fromImport ? $("#pv-in-text") : $("#pv-text");
+    var text = el2 ? el2.value : "";
+    var miss = promptCheck(PV_KIND, text);
+    if (miss.length) {
+      toast("没保存：" + miss.join("；"));
+      var bad = $("#pv-text") ? null : $(".cw-pv-bad");
+      if (bad) bad.textContent = "保存会被拦下：" + miss.join("；");
+      return;
+    }
+    promptSet(PV_KIND, text, "");
+    if (VIEW === "tpl") renderTpl();
+    promptView(PV_KIND);
+    toast("已保存：" + promptVer(PV_KIND));
+  }
+
   /* ---- 占位：积累 / 更多 ---- */
   function moreSheet() {
     ensureTemplates();
@@ -3174,26 +4080,51 @@
         '<button class="cw-book-b" data-c="err"><b>错题本</b><i>' + (errN ? errN + " 条" : "空") + "</i></button>" +
         '<button class="cw-book-b" data-c="imp"><b>内容改进本</b><i>' + (impN ? impN + " 条" : "空") + "</i></button>" +
         '<button class="cw-book-b" data-c="vocab"><b>词汇短语本</b><i>' + (vocN ? vocN + " 条" : "空") + "</i></button>" +
+        '<button class="cw-book-b" data-c="prompt-open"><b>提示词</b><i>批改 / 复核 / 校验 / 默写 · 可改可导出</i></button>' +
         '<div class="cw-todo" style="margin-top:12px">已存作答 ' + c.attempts.length + " 次。默写模式：模板（A）· 错题（B）· 单词短语（C）· 积累句（D）· 全文（E）都能用；批改不满意可以把 ChatGPT 的 JSON 粘回来导入。</div>" +
       "</div>" +
       '<div class="cw-sheet-f"><button class="mini" data-c="sheet-close">关闭</button></div>' +
     "</div>";
     sheet(html);
   }
-  function sheet(inner) {
+  function sheet(inner, wrapCls) {
     var box = $(".cw-mask");
     if (!box) {
       box = document.createElement("div");
       box.className = "cw-mask";
       el().appendChild(box);
     }
-    box.innerHTML = '<div class="cw-sheet-wrap">' + inner + "</div>";
+    box.innerHTML = '<div class="cw-sheet-wrap' + (wrapCls ? " " + wrapCls : "") + '">' + inner + "</div>";
     box.hidden = false;
     box.onclick = function (e) { if (e.target === box) closeSheet(); };
   }
   function closeSheet() {
     var box = $(".cw-mask");
     if (box) { box.hidden = true; box.innerHTML = ""; }
+  }
+
+  /* 可点一下的提示（误触回列表后「回到批改报告」用这个，比确认框轻） */
+  function toastAction(msg, label, fn) {
+    var t = $("#cw-toast");
+    if (!t) {
+      t = document.createElement("div");
+      t.id = "cw-toast";
+      document.body.appendChild(t);
+    }
+    clearTimeout(toastT);
+    t.innerHTML = '<span>' + esc(msg) + '</span><button type="button">' + esc(label) + "</button>";
+    t.classList.add("on", "act");
+    t.onclick = function (e) {
+      if (e.target && e.target.tagName === "BUTTON") {
+        t.classList.remove("on");
+        t.onclick = null;
+        fn();
+      }
+    };
+    toastT = setTimeout(function () {
+      t.classList.remove("on");
+      t.onclick = null;
+    }, 4000);
   }
 
   function toast(msg) {
@@ -3204,6 +4135,8 @@
       document.body.appendChild(t);
     }
     t.textContent = msg;
+    t.classList.remove("act");
+    t.onclick = null;
     t.classList.add("on");
     clearTimeout(toastT);
     toastT = setTimeout(function () { t.classList.remove("on"); }, 2200);
@@ -3262,23 +4195,50 @@
     if (c === "close") { close(); return; }
     if (c === "back") {
       stopTick();
-      /* 默写 → 回它来的那本账；账本/模板库 → 回作文首页 */
-      if (VIEW === "memo") {
-        var from = (MEMO && MEMO.from) || "tpl";
-        if (from === "attempt" && !SHOW) from = "list";
-        MEMO = null; VIEW = from; save(); render(); return;
+      var wasMemo = VIEW === "memo";
+      var memoFrom = (MEMO && MEMO.from) || "tpl";
+      var prev = popNav();
+      for (var guard = 0; prev && prev.v === VIEW && guard < 3; guard++) prev = popNav();
+      if (wasMemo) MEMO = null;
+      if (prev && prev.v) {
+        if (prev.v === "attempt") {
+          var pa = prev.aid ? load().attempts.filter(function (a) { return a.id === prev.aid; })[0] : SHOW;
+          if (pa) { SHOW = pa; VIEW = "attempt"; C.ui.lastView = "attempt"; C.ui.lastAttemptId = pa.id; save(); render(); return; }
+        } else if (prev.v === "write") {
+          var pw = prev.aid ? load().attempts.filter(function (a) { return a.id === prev.aid; })[0] : null;
+          if (pw) { CUR = pw; VIEW = "write"; C.ui.lastView = "write"; save(); render(); return; }
+        } else {
+          VIEW = prev.v; C.ui.lastView = VIEW; save(); render(); return;
+        }
       }
-      if (VIEW === "tpl" || VIEW === "err" || VIEW === "imp" || VIEW === "vocab") {
-        VIEW = "list"; C.ui.lastView = ""; save(); render(); return;
+      /* 栈空：沿用原来的兜底语义 */
+      if (wasMemo) {
+        VIEW = memoFrom === "attempt" ? "list" : memoFrom;
+        C.ui.lastView = VIEW; save(); render(); return;
       }
-      VIEW = "list"; C.ui.lastView = ""; save(); render(); return;
+      if (VIEW === "attempt" && SHOW) {
+        var backId = SHOW.id;
+        C.ui.lastAttemptId = backId;
+        VIEW = "list"; C.ui.lastView = "list"; save(); render();
+        toastAction("已回到列表", "回到批改报告", function () {
+          var a = load().attempts.filter(function (x) { return x.id === backId; })[0];
+          if (a) { SHOW = a; VIEW = "attempt"; C.ui.lastView = "attempt"; render(); }
+        });
+        return;
+      }
+      VIEW = "list"; C.ui.lastView = "list"; save(); render(); return;
     }
     if (c === "type") { FIL.type = v; render(); return; }
     if (c === "year") { FIL.year = v; render(); return; }
     if (c === "done") { FIL.done = v; render(); return; }
     if (c === "pick") { pickQuestion(t.dataset.qid); return; }
-    if (c === "history") { VIEW = "history"; render(); return; }
-    if (c === "view") { SHOW = load().attempts.filter(function (a) { return a.id === t.dataset.id; })[0] || null; VIEW = "attempt"; render(); return; }
+    if (c === "history") { navTo("history"); render(); return; }
+    if (c === "resume") {
+      var ra = load().attempts.filter(function (a) { return a.id === t.dataset.id; })[0];
+      if (!ra) { toast("这次作答找不到了"); return; }
+      SHOW = ra; navTo("attempt"); C.ui.lastAttemptId = ra.id; save(); render(); return;
+    }
+    if (c === "view") { SHOW = load().attempts.filter(function (a) { return a.id === t.dataset.id; })[0] || null; navTo("attempt"); render(); return; }
     if (c === "again") { pickQuestion(t.dataset.qid); return; }
     if (c === "del") {
       if (!confirm("删除这次作答？删了就找不回来。")) return;
@@ -3290,7 +4250,68 @@
     }
     if (c === "startpause") { toggleTimer(); return; }
     if (c === "reset") { resetTimer(); return; }
+    if (c === "es-ok") { editApply(); return; }
+    if (c === "err-edit") {
+      var ea = attemptById(t.dataset.id);
+      var ce = ea && ea.grade && (ea.grade.corrections || []).filter(function (x) { return x.id === t.dataset.eid; })[0];
+      if (!ce) { toast("这条找不到了"); return; }
+      editSheet("改这条错误", [
+        { label: "错在哪（类型）", value: ce.error_type || "grammar",
+          sel: Object.keys(ERR_TYPES).map(function (k) { return [k, TY_LABEL[k] || k]; }) },
+        { label: "原句（你写的片段）", value: ce.original || "", rows: 2 },
+        { label: "改法（英文，留空表示删除）", value: ce.corrected, rows: 2 },
+        { label: "中文解释", value: ce.explanation_zh || "", rows: 3 }
+      ], function (vv) {
+        ce.editedFrom = ce.editedFrom || {
+          error_type: ce.error_type, original: ce.original,
+          corrected: ce.corrected, explanation_zh: ce.explanation_zh || ""
+        };
+        if (ERR_TYPES[vv[0]]) ce.error_type = vv[0];
+        ce.original = String(vv[1] || "").trim();
+        ce.corrected = String(vv[2] || "").trim();
+        ce.explanation_zh = String(vv[3] || "").trim();
+        ce.editedAt = Date.now();
+        ea.updatedAt = Date.now();
+        ea.rev = (ea.rev || 1) + 1;
+        save();
+        renderAttempt();
+        toast("已保存，这条标为「人工改」");
+      });
+      return;
+    }
+    if (c === "essay-edit") {
+      var aa = attemptById(t.dataset.id);
+      var res = aa && aa.grade && aa.grade.result;
+      var ek = t.dataset.k;
+      if (!res) return;
+      var cur = res[ek + "_user"] != null ? res[ek + "_user"] : (res[ek] || "");
+      editSheet("编辑范文（保留分段）", [{ label: "正文", value: cur, rows: 14 }], function (vv) {
+        res[ek + "_user"] = String(vv[0] || "");
+        res[ek + "_editedAt"] = Date.now();
+        aa.updatedAt = Date.now();
+        aa.rev = (aa.rev || 1) + 1;
+        save();
+        renderAttempt();
+        toast("已保存你的版本（AI 原文还在）");
+      });
+      return;
+    }
+    if (c === "essay-reset") {
+      var ab = attemptById(t.dataset.id);
+      if (ab && ab.grade && ab.grade.result) {
+        delete ab.grade.result[t.dataset.k + "_user"];
+        delete ab.grade.result[t.dataset.k + "_editedAt"];
+        ab.rev = (ab.rev || 1) + 1;
+        save();
+        renderAttempt();
+        toast("已恢复 AI 原文");
+      }
+      return;
+    }
     if (c === "clock-cfg") { clockCfg(); return; }
+    if (c === "calib") { calibClock(); return; }
+    if (c === "cal-ok") { calibApply(); return; }
+    if (c === "indent") { indentParagraphs(); return; }
     if (c === "save") { save(); toast("已保存"); return; }
     if (c === "fold") { setFold(!el().classList.contains("w-fold")); return; }
     if (c === "aln-l") { if (!alignLine("left")) toast("光标先放到要摆的那一行"); return; }
@@ -3298,10 +4319,56 @@
     if (c === "aln-r") { if (!alignLine("right")) toast("光标先放到要摆的那一行"); return; }
     if (c === "submit") { submit(); return; }
     if (c === "more") { moreSheet(); return; }
-    if (c === "tpl") { VIEW = "tpl"; render(); return; }
+    if (c === "tpl") { navTo("tpl"); render(); return; }
     if (c === "tpl-scope") { TFIL.scope = v; renderTpl(); return; }
     if (c === "tpl-cat") { TFIL.cat = v || ""; renderTpl(); return; }
-    if (c === "tpl-new") { tplEdit(null); return; }
+    if (c === "tpl-new") {
+      var preCat = t.dataset.cat;
+      tplEdit(null, preCat ? { category_path: preCat.split(" / ") } : null);
+      return;
+    }
+    if (c === "tpl-up") { tplMove(t.dataset.id, -1); return; }
+    if (c === "tpl-dn") { tplMove(t.dataset.id, 1); return; }
+    if (c === "var-open") { varSheet(t.dataset.id); return; }
+    if (c === "var-pick") { tplPickVar(t.dataset.id, +t.dataset.i, "user"); return; }
+    if (c === "var-add") { varAdd(t.dataset.id); return; }
+    if (c === "var-ds") { varDs(t.dataset.id); return; }
+    if (c === "prompt-open") { promptView(t.dataset.k || "grade"); return; }
+    if (c === "pv-tab") { promptView(t.dataset.k); return; }
+    if (c === "pv-save") { pvSave(false); return; }
+    if (c === "pv-reset") {
+      promptReset(PV_KIND);
+      promptView(PV_KIND);
+      toast("已恢复内置");
+      return;
+    }
+    if (c === "pv-export") {
+      var kk = PV_KIND;
+      var nm = (P_KINDS.filter(function (x) { return x[0] === kk; })[0] || [])[1] || kk;
+      downloadText("作文提示词_" + nm + "_" + promptVer(kk) + ".txt", promptOf(kk));
+      return;
+    }
+    if (c === "pv-import") { pvImport(); return; }
+    if (c === "pv-import-cancel") { promptView(PV_KIND); return; }
+    if (c === "pv-import-ok") { pvSave(true); return; }
+    if (c === "tree-open") { C.ui.tplTreeOpen = true; save(); renderTpl(); return; }
+    if (c === "tree-close") { C.ui.tplTreeOpen = false; save(); renderTpl(); return; }
+    if (c === "tree-fold") {
+      var fk = t.dataset.path;
+      C.ui.tplOpen = C.ui.tplOpen || {};
+      C.ui.tplOpen[fk] = C.ui.tplOpen[fk] ? 0 : 1;
+      save();
+      renderTpl();
+      return;
+    }
+    if (c === "tree-go") {
+      var gk = t.dataset.path;
+      C.ui.tplCur = gk;
+      renderTpl();
+      var hitOk = tplScrollTo(gk);
+      if (!hitOk) console.warn("tree-go: 没有找到分组 " + gk);
+      return;
+    }
     if (c === "tpl-edit") { tplEdit(t.dataset.id); return; }
     if (c === "tpl-save") { tplSave(t.dataset.id || ""); return; }
     if (c === "tpl-ok" || c === "tpl-unok") {
@@ -3368,6 +4435,23 @@
     if (c === "memo-one") { startMemo("all", t.dataset.id); return; }
     if (c === "memo-mode") { startMemo(v); return; }
     if (c === "memo-check") { memoCheck(false); return; }
+    if (c === "memo-peek") { memoPeek(); return; }
+    if (c === "memo-retry") { memoRetry(); return; }
+    if (c === "memo-drill") { drillStart(); return; }
+    if (c === "drill-tog") {
+      var dk = t.dataset.k;
+      if (MEMO && MEMO.drill) {
+        MEMO.drill.pick[dk] = MEMO.drill.pick[dk] ? 0 : 1;
+        renderMemo();
+      }
+      return;
+    }
+    if (c === "drill-check") { drillCheck(); return; }
+    if (c === "drill-next") { drillNext(); return; }
+    if (c === "drill-skip") {
+      if (MEMO && MEMO.drill) { MEMO.drill.err = true; MEMO.drill.next = true; renderMemo(); }
+      return;
+    }
     if (c === "memo-ai") { memoAiCheck(); return; }
     if (c === "memo-override") { memoCheck(true); return; }
     if (c === "memo-show") {
@@ -3375,6 +4459,7 @@
       return;
     }
     if (c === "memo-next") { memoNext(); return; }
+    if (c === "memo-skip") { memoNext(); return; }
     if (c === "memo-end") {
       var back2 = (MEMO && MEMO.from) || "tpl";
       if (back2 === "attempt" && !SHOW) back2 = "list";
@@ -3400,9 +4485,9 @@
       return;
     }
     /* 四本账 */
-    if (c === "err") { VIEW = "err"; render(); return; }
-    if (c === "imp") { VIEW = "imp"; render(); return; }
-    if (c === "vocab") { VIEW = "vocab"; render(); return; }
+    if (c === "err") { navTo("err"); render(); return; }
+    if (c === "imp") { navTo("imp"); render(); return; }
+    if (c === "vocab") { navTo("vocab"); render(); return; }
     if (c === "eb-type") { EB_FIL.type = v; renderErr(); return; }
     if (c === "ib-kind") { IB_FIL.kind = v; renderImp(); return; }
     if (c === "eb-del" || c === "ib-del" || c === "vb-del") {
@@ -3556,11 +4641,90 @@
         cur: MEMO.cur && MEMO.cur.id, cue: MEMO.cur && MEMO.cur.cue_zh,
         checked: !!MEMO.checked, prev: MEMO.cur && MEMO.cur.prev,
         ai: MEMO.ai || null,
+        phase: MEMO.phase, pass: MEMO.pass || 0, passNeed: MEMO.passNeed || 2,
+        peekN: MEMO.peekN || 0, peeks: (MEMO.peeks || []).slice(), peekOn: !!MEMO.peekOn,
+        drill: MEMO.drill ? {
+          items: MEMO.drill.items.map(function (x) { return { std: x.std, user: x.user, kind: x.kind }; }),
+          picked: drillPicked().length, at: MEMO.drill.at, next: !!MEMO.drill.next, err: !!MEMO.drill.err
+        } : null,
         mistakes: (MEMO.cur && MEMO.cur.ref && MEMO.cur.ref.mistakes) || []
       } : null;
     },
     _pick: function () {
       return { path: PICK.path.slice(), q: PICK.q, newMode: PICK.newMode };
+    },
+    /* R1：目录树 / 主区分组，给测试直接看结构 */
+    _tree: function () {
+      var out = [];
+      (function walk(n, lv) {
+        (n.kids || []).forEach(function (k) {
+          out.push({ path: k.path.join(" / "), n: subCount(k), lv: lv });
+          walk(k, lv + 1);
+        });
+      })(tplTree(), 1);
+      return out;
+    },
+    _groups: function () {
+      var gs = document.querySelectorAll("#comp .cw-tpl-g");
+      return Array.prototype.map.call(gs, function (g) {
+        return {
+          path: g.dataset.path,
+          lv: +g.style.getPropertyValue("--lv") || 0,
+          ids: Array.prototype.map.call(g.querySelectorAll('[data-c="tpl-edit"]'), function (b) { return b.dataset.id; })
+        };
+      });
+    },
+    _tplScroll: function (path) { return tplScrollTo(path); },
+    _prompt: function (kind) {
+      return { text: promptOf(kind), ver: promptVer(kind), miss: promptCheck(kind, promptOf(kind)), own: !!povr()[kind] };
+    },
+    _varOf: function (id) {
+      var t = tplOf(id), v = tplVars(t);
+      return v ? { alts: v.alts.slice(), pick: v.pick, english: t.english, status: t.status } : null;
+    },
+    _stubGrade: function (id) {
+      var a = load().attempts.filter(function (x) { return x.id === id; })[0];
+      if (!a) return false;
+      a.grade = {
+        v: 1, ver: "stub", model: "stub", at: Date.now(),
+        corrections: [
+          { id: "c1", original: "recieve", corrected: "receive", error_type: "spelling", explanation_zh: "拼写错误", status: "pending" },
+          { id: "c2", original: "make progress", corrected: "achieve progress", error_type: "collocation", explanation_zh: "搭配不当", status: "pending" }
+        ],
+        unlocated: 0,
+        result: {
+          estimated_score: { min: 7, max: 8, max_score: 10, note: "测试" },
+          dimensions: {}, content_review: {},
+          minimal_corrected_essay: "A minimal essay.\nSecond line.",
+          polished_reference_essay: "A polished essay.",
+          template_candidates: [], vocabulary_candidates: [], summary: "测试报告"
+        },
+        review: null
+      };
+      a.gradeStatus = "done";
+      a.rev = (a.rev || 1) + 1;
+      save();
+      SHOW = a; VIEW = "attempt";
+      return true;
+    },
+    _tplExpand: function (path) {
+      var parts = String(path || "").split(" / ");
+      C.ui.tplOpen = C.ui.tplOpen || {};
+      for (var i = 1; i < parts.length; i++) C.ui.tplOpen[parts.slice(0, i).join(" / ")] = 1;
+      save();
+      if (VIEW === "tpl") renderTpl();
+      return parts.join(" / ");
+    },
+    _seq: function (id) {
+      var t = tplOf(id);
+      return t ? tplSeqOf(t) : null;
+    },
+    _stack: function () { return { view: VIEW, stack: (C.ui.stack || []).slice(), lastView: C.ui.lastView, lastAttemptId: C.ui.lastAttemptId || "" }; },
+    _openAgain: function () { close(); open(); return VIEW; },
+    _timeOf: function () {
+      var a = CUR;
+      if (!a) return null;
+      return { accum: a.t.accum, running: !!a.t.running, left: a.t.limit - elapsedOf(a), calibs: a.t.calibs || 0, used: elapsedOf(a) };
     },
     /* 行对齐：给测试/控制台直接用 */
     _align: function (mode) {

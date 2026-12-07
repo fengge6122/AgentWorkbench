@@ -18,6 +18,8 @@ import sys
 import tempfile
 import html as H
 
+import tmpclean
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHROME = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -39,7 +41,7 @@ def main():
         print("找不到 Chrome，跳过真浏览器验收")
         return 2
 
-    tmp = tempfile.mkdtemp(prefix="ky2ui_")
+    tmp = tmpclean.mkdtemp("ky2ui")
     page = os.path.join(tmp, "t.html")
     prof = os.path.join(tmp, "prof")
     dom = os.path.join(tmp, "dom.html")

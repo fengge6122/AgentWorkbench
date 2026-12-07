@@ -57,7 +57,7 @@
     if (!$("#cw-text")) { click($('#comp [data-c="pick"][data-qid="2023-english-two-b"]')); await sleep(250); }
     var ta = $("#cw-text");
     t(!!ta, "写作页打开");
-    t($$("#comp .cw-aln-b").length === 3, "对齐条有三个键（靠左/居中/靠右）");
+    t($$("#comp .cw-aln-b").length === 4, "对齐条有四个键（靠左/居中/靠右/空 2 格）");
 
     /* ---------- A1 靠右：署名推到右边 ---------- */
     var ESSAY = SENT + "\n\nYours sincerely,\nLi Ming";

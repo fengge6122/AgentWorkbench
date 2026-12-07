@@ -21,6 +21,8 @@ import subprocess
 import sys
 import tempfile
 
+import tmpclean
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHROME = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -37,7 +39,7 @@ def main():
         print("没有 index.html，先跑 python app/build.py")
         return 2
 
-    tmp = tempfile.mkdtemp(prefix="ky2mob_")
+    tmp = tmpclean.mkdtemp("ky2mob")
     pre = io.open(os.path.join(HERE, "test_ui_pre.html"), encoding="utf-8").read()
     src = io.open(os.path.join(HERE, "index.html"), encoding="utf-8").read()
     inner = src.replace("<body>", "<body>\n" + pre, 1)

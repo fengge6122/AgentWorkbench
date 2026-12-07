@@ -105,8 +105,16 @@
     await sleep(200);
     t(/正确/.test($("#comp .cw-memo-res").textContent), "忽略大小写/标点/多空格 → 判对");
     var c1 = KY.comp.state().templates.filter(function (x) { return x.id === card.id; })[0];
-    t(c1.right >= 1 && c1.streak >= 1, "复习记录：对 " + c1.right + " 次，连对 " + c1.streak);
-    t(c1.nextReview > Date.now(), "排了下次复习时间（+" + Math.round((c1.nextReview - Date.now()) / 86400000) + " 天）");
+    t(!c1.right, "第一次全对只记 1/2，先不记分");
+    /* V1.7：连续 2 次全对才算过 */
+    click($('#comp [data-c="memo-retry"]'));
+    await sleep(150);
+    type($("#memo-in"), loose);
+    click($('#comp [data-c="memo-check"]'));
+    await sleep(200);
+    var c1b = KY.comp.state().templates.filter(function (x) { return x.id === card.id; })[0];
+    t(c1b.right >= 1 && c1b.streak >= 1, "连续 2 次全对 → 对 " + c1b.right + " 次，连对 " + c1b.streak);
+    t(c1b.nextReview > Date.now(), "排了下次复习时间（+" + Math.round((c1b.nextReview - Date.now()) / 86400000) + " 天）");
 
     /* ---------- 6. 错误：拼写差异必须标出来 ---------- */
     click($('#comp [data-c="memo-next"]'));
@@ -130,8 +138,14 @@
     /* ---------- 7. 我写对了（人工覆盖） ---------- */
     click($('#comp [data-c="memo-override"]'));
     await sleep(150);
+    t(/1\/2/.test($("#comp .cw-memo-res").textContent), "人工判对也只算 1/2");
+    click($('#comp [data-c="memo-retry"]'));
+    await sleep(150);
+    type($("#memo-in"), card2.english);
+    click($('#comp [data-c="memo-check"]'));
+    await sleep(200);
     var c2b = KY.comp.state().templates.filter(function (x) { return x.id === card2.id; })[0];
-    t(c2b.right >= 1 && c2b.streak >= 1, "人工判对后计数按对统计");
+    t(c2b.right >= 1 && c2b.streak >= 1, "连续两次判对后计数按对统计");
 
     /* ---------- 8. 编辑 / 新增 / 删除 ---------- */
     click($('#comp [data-c="back"]'));

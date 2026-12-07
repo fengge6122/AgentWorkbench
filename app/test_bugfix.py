@@ -12,6 +12,8 @@ import subprocess
 import sys
 import tempfile
 
+import tmpclean
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHROME = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -32,7 +34,7 @@ def main():
     if not exe:
         print("找不到 Chrome，跳过")
         return 2
-    tmp = tempfile.mkdtemp(prefix="ky2fix_")
+    tmp = tmpclean.mkdtemp("ky2fix")
     page = os.path.join(tmp, "t.html")
     io.open(page, "w", encoding="utf-8").write(build_html())
     dom = os.path.join(tmp, "dom.html")
