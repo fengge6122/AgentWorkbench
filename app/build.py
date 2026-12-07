@@ -242,10 +242,49 @@ def main():
         data["syn"] = rj(syn_path)
         print("同义替换:", len(data["syn"]["pairs"]), "对")
 
+    # 作文题库：tools/fetch_writing.py 的产物（题干 verbatim + 编号要求 + 配图 + 范文 + source_url）
+    # 配图压到宽 1200 后内联成 data URL，双击本地文件也能离线审题（大作文没图等于没法写）。
+    wq_path = os.path.join(ROOT, "data", "writing_bank.json")
+    if os.path.exists(wq_path):
+        wq = rj(wq_path)
+        for it in wq["items"]:
+            urls = []
+            for im in it.get("images") or []:
+                f = im.get("file") or ""
+                p = os.path.join(BUILD, f)
+                if f and os.path.exists(p):
+                    urls.append("data:image/jpeg;base64," + b64(p))
+                elif im.get("url"):
+                    urls.append(im["url"])
+            it["images"] = urls
+        data["writing"] = wq
+        print("作文题库:", len(wq["items"]), "篇，配图",
+              sum(len(i["images"]) for i in wq["items"]), "张")
+
+    # 模板库：tools/import_templates.py 的产物（分类沿用 英语作文.md 标题层级，条目一律待校对）
+    tb_path = os.path.join(ROOT, "data", "templates_bank.json")
+    if os.path.exists(tb_path):
+        tb = rj(tb_path)
+        data["templates"] = {
+            "source": tb.get("source", ""),
+            "imported_at": tb.get("imported_at", ""),
+            "ver": tb.get("version", 1),
+            "items": [{
+                "id": x["id"], "category_path": x["category_path"], "cue_zh": x["cue_zh"],
+                "english": x["english"], "translation_zh": x.get("translation_zh", ""),
+                "type": x.get("type", "sentence"), "anchor": x.get("anchor", ""),
+                "priority": x.get("priority", "core"), "has_correction": bool(x.get("has_correction")),
+                "source": x.get("source", "")
+            } for x in tb.get("items", [])],
+            "nodes": tb.get("nodes", []),
+            "notes": tb.get("notes", [])
+        }
+        print("模板库:", len(tb.get("items", [])), "条，原文块", len(tb.get("notes", [])))
+
     tpl = open(os.path.join(ROOT, "src", "template.html"), encoding="utf-8").read()
     css = open(os.path.join(ROOT, "src", "style.css"), encoding="utf-8").read()
     js = {}
-    for name in ("paper", "docx", "srs", "tts", "keys", "sent", "search", "text", "pdftext", "annot", "answerbank", "store", "dash", "app"):
+    for name in ("paper", "docx", "srs", "tts", "keys", "sent", "search", "text", "pdftext", "annot", "answerbank", "store", "comp_prompts", "comp", "dash", "app"):
         js[name] = safe_js(open(os.path.join(ROOT, "src", name + ".js"), encoding="utf-8").read())
 
     pdfjs = open(os.path.join(ROOT, "src", "vendor", "pdf.min.js"), encoding="utf-8").read()
@@ -270,6 +309,8 @@ def main():
                .replace("__WORKERJS__", workerJs)
                .replace("__PDFJS__", pdfjs)
                .replace("__STOREJS__", js["store"])
+               .replace("__COMPPROMPT__", js["comp_prompts"])
+               .replace("__COMPJS__", js["comp"])
                .replace("__DASHJS__", js["dash"])
                .replace("__APPJS__", js["app"]))
     out = os.path.join(ROOT, "index.html")

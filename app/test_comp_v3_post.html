@@ -1,0 +1,212 @@
+<script>
+/* 真浏览器验收：V1.6
+ *  A 行对齐（靠左 / 居中 / 靠右、幂等、快捷键、>> 语法、词数不变）
+ *  B 送 AI 批改前把排版空格压掉
+ */
+(async function () {
+  var T = [];
+  function t(ok, m) { T.push((ok ? "OK  " : "NG  ") + m); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function $(s) { return document.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function click(el) { if (el) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window })); }
+  function type(el, v) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }
+  function key(el, k, mod) {
+    var e = new KeyboardEvent("keydown", {
+      key: k, bubbles: true, cancelable: true,
+      altKey: !!(mod && mod.alt), ctrlKey: !!(mod && mod.ctrl), shiftKey: !!(mod && mod.shift)
+    });
+    el.dispatchEvent(e);
+    return e;
+  }
+  function waitFor(fn, n) {
+    return (async function () {
+      for (var i = 0; i < (n || 200); i++) { if (fn()) return true; await sleep(50); }
+      return false;
+    })();
+  }
+  function done() {
+    var bad = T.filter(function (x) { return x.indexOf("NG") === 0; }).length;
+    document.documentElement.setAttribute("data-result",
+      JSON.stringify({ t: T, errs: window.__ERRS || [], fails: bad }));
+    document.title = "DONE fails=" + bad;
+  }
+  window.confirm = function () { return true; };
+
+  var SENT = "As is shown in the chart, more and more people like to study abroad.";
+
+  window.fetch = function () {
+    return Promise.resolve({
+      ok: true, status: 200,
+      json: function () { return Promise.resolve({ choices: [{ message: { content: "{}" } }], usage: {} }); },
+      text: function () { return Promise.resolve(""); }
+    });
+  };
+
+  try {
+    await waitFor(function () { return !!window.__booted; });
+    t(!!window.__booted, "boot 完成");
+    localStorage.setItem("ky2:settings", JSON.stringify({
+      apiKey: "sk-test-only", baseUrl: "https://api.deepseek.com", modelWord: "deepseek-chat"
+    }));
+    var C = window.KY.comp;
+
+    /* ---------- 进写作页 ---------- */
+    C.open();
+    await sleep(250);
+    if (!$("#cw-text")) { click($('#comp [data-c="pick"][data-qid="2023-english-two-b"]')); await sleep(250); }
+    var ta = $("#cw-text");
+    t(!!ta, "写作页打开");
+    t($$("#comp .cw-aln-b").length === 3, "对齐条有三个键（靠左/居中/靠右）");
+
+    /* ---------- A1 靠右：署名推到右边 ---------- */
+    var ESSAY = SENT + "\n\nYours sincerely,\nLi Ming";
+    type(ta, ESSAY);
+    await sleep(120);
+    var wc0 = parseInt($("#cw-wc").textContent, 10);
+
+    /* 光标放到署名那一行 */
+    var signAt = ta.value.indexOf("Li Ming");
+    ta.focus();
+    ta.setSelectionRange(signAt, signAt);
+    var r1 = C._align("right");
+    t(r1 && r1.changed, "靠右：内容有变化");
+    var lines = r1.text.split("\n");
+    var signLine = lines[3];
+    t(/^ {6,}Li Ming$/.test(signLine), "署名行前面补了空格（" + JSON.stringify(signLine) + "）");
+    t(lines[0] === SENT, "第一段没被动（仍顶格）");
+    t(lines[2] === "Yours sincerely,", "落款行没被动");
+
+    /* 右端是否真贴到边界：用同字体的隐藏 span 实测（跟实现同口径，但独立写一遍） */
+    function mkMeas(el) {
+      var sp = document.createElement("span");
+      sp.style.cssText = "position:absolute;left:-99999px;top:0;white-space:pre;visibility:hidden;";
+      document.body.appendChild(sp);
+      var c = getComputedStyle(el);
+      sp.style.font = c.fontStyle + " " + c.fontWeight + " " + c.fontSize + " " + c.fontFamily;
+      return sp;
+    }
+    function mw(sp, s) { sp.textContent = s; return sp.getBoundingClientRect().width; }
+    var MB = mkMeas(ta);
+    var cs = getComputedStyle(ta);
+    var inner = ta.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var w = mw(MB, signLine);
+    var gapPx = inner - w;
+    t(gapPx >= 0 && gapPx < mw(MB, "  "), "右端距边界 " + Math.round(gapPx) + "px（不到 2 个空格，边界 " + Math.round(inner) +
+      " / 行宽 " + Math.round(w) + " / 空格 " + signLine.match(/^ */)[0].length +
+      " / 单空格 " + mw(MB, " ").toFixed(2) + " / 两空格 " + mw(MB, "  ").toFixed(2) + "）");
+
+    var wc1 = parseInt($("#cw-wc").textContent, 10);
+    t(wc1 === wc0, "对齐不改词数（" + wc0 + " → " + wc1 + "）");
+
+    /* ---------- A2 幂等：再点一次不越推越右 ---------- */
+    ta.setSelectionRange(r1.text.indexOf("Li Ming"), r1.text.indexOf("Li Ming"));
+    var r2 = C._align("right");
+    t(r2.text === r1.text, "重复点「靠右」不会越推越右");
+
+    /* ---------- A3 靠左：退回顶格 ---------- */
+    var at2 = ta.value.indexOf("Li Ming");
+    ta.setSelectionRange(at2, at2);
+    var r3 = C._align("left");
+    var l3 = r3.text.split("\n")[3];
+    t(l3 === "Li Ming", "靠左退回顶格（" + JSON.stringify(l3) + "）");
+
+    /* ---------- A4 居中：两侧都有空格，左右差不超过 1 个空格 ---------- */
+    var at3 = ta.value.indexOf("Li Ming");
+    ta.setSelectionRange(at3, at3);
+    var r4 = C._align("center");
+    var c4 = r4.text.split("\n")[3];
+    var lead = c4.match(/^ */)[0].length;
+    var tail = c4.match(/ *$/)[0].length;
+    t(lead > 4 && tail === 0, "居中行左侧有 " + lead + " 个空格（行尾不留空格）");
+    var padc = c4.replace(/^ +/, "");
+    var wC = mw(MB, padc);
+    var leftPx = inner / 2 - wC / 2;
+    var gapC = Math.abs(leftPx - lead * mw(MB, " "));
+    t(gapC < mw(MB, "   "), "居中位置左右偏差 " + Math.round(gapC) + "px（不到 3 个空格）");
+
+    /* ---------- A5 行首 >> + 回车 ---------- */
+    type(ta, SENT + "\n\nYours faithfully,\n>> Wang Fang");
+    await sleep(100);
+    var cur = ta.value.indexOf(">> Wang Fang") + ">> Wang Fang".length;
+    ta.focus();
+    ta.setSelectionRange(cur, cur);
+    var ev = key(ta, "Enter");
+    t(ev.defaultPrevented, "行首 >> 后回车被接管（不插裸换行）");
+    await sleep(120);
+    var l5 = ta.value.split("\n");
+    t(l5[3].indexOf(">>") < 0 && /^ +Wang Fang$/.test(l5[3]), ">> 被吃掉并靠右（" + JSON.stringify(l5[3]) + "）");
+    t(l5.length === 5 && l5[4] === "", "回车另起了一行，光标在新行");
+
+    /* ---------- A6 快捷键 Alt+R ---------- */
+    type(ta, SENT + "\n\nYours truly,\nZhao Lei");
+    await sleep(100);
+    var at6 = ta.value.indexOf("Zhao Lei");
+    ta.focus();
+    ta.setSelectionRange(at6, at6);
+    var ev2 = key(ta, "r", { alt: true });
+    t(ev2.defaultPrevented, "Alt+R 被接管");
+    await sleep(100);
+    var l6 = ta.value.split("\n")[3];
+    t(/^ +Zhao Lei$/.test(l6), "Alt+R 把该行推到右边（" + JSON.stringify(l6) + "）");
+    /* Alt+C / Alt+L 也接着验一下 */
+    ta.setSelectionRange(ta.value.indexOf("Zhao Lei"), ta.value.indexOf("Zhao Lei"));
+    key(ta, "l", { alt: true });
+    await sleep(80);
+    t(ta.value.split("\n")[3] === "Zhao Lei", "Alt+L 退回顶格");
+
+    /* ---------- A7 草稿里存的是带空格的真文本 ---------- */
+    await sleep(900);
+    var last = C.state().attempts.filter(function (x) { return x.qid === "2023-english-two-b"; }).slice(-1)[0];
+    t(last && / +Zhao Lei|Zhao Lei/.test(last.text), "草稿已保存（自动保存没被打断）");
+
+    /* ---------- A8 选中多行 → 一次处理整段 ---------- */
+    type(ta, "Body line one.\nYours sincerely,\nLi Ming");
+    await sleep(80);
+    var s8 = ta.value.indexOf("Yours sincerely,");
+    ta.focus();
+    ta.setSelectionRange(s8, ta.value.length);
+    var r8 = C._align("right");
+    var l8 = r8.text.split("\n");
+    t(/^ +Yours sincerely,$/.test(l8[1]) && /^ +Li Ming$/.test(l8[2]), "选中两行一次靠右，两行都到位");
+    t(l8[0] === "Body line one.", "选区外的第一行仍顶格");
+
+    /* ---------- D 手机写作：题目收起开关 ---------- */
+    t($$("#comp .cw-fold").length === 1, "顶栏有「题目」开关");
+    C._fold(true);
+    t($("#comp").classList.contains("w-fold"), "收起题目：加上 w-fold");
+    t($(".cw-fold").textContent.indexOf("▴") >= 0, "按钮变成「题目 ▴」");
+    C._fold(false);
+    t(!$("#comp").classList.contains("w-fold"), "再点：w-fold 移除");
+    t($(".cw-fold").textContent.indexOf("▾") >= 0, "按钮变回「题目 ▾」");
+
+    /* ---------- B 送 AI 前空格压缩 ---------- */
+    type(ta, SENT + "\n\nYours sincerely,\n" + " ".repeat(40) + "Li Ming");
+    await sleep(100);
+    var seen = "";
+    window.fetch = function (url, opt) {
+      var b = {};
+      try { b = JSON.parse((opt && opt.body) || "{}"); } catch (e) {}
+      var all = ((b.messages || []) || []).map(function (m) { return m.content; }).join("\n");
+      if (/学生作文/.test(all)) seen = all;
+      return Promise.resolve({
+        ok: true, status: 200,
+        json: function () { return Promise.resolve({ choices: [{ message: { content: "{}" } }], usage: {} }); },
+        text: function () { return Promise.resolve(""); }
+      });
+    };
+    click($('#comp [data-c="submit"]'));
+    await sleep(300);
+    click($('#comp [data-c="grade"]'));
+    await sleep(800);
+    t(!!seen, "批改请求带上了学生作文");
+    var body = (seen.split("<<<")[1] || "");
+    t(/Yours sincerely,\s*Li Ming/.test(body), "署名行完整送到模型");
+    t(!/ {2,}/.test(body), "送给 AI 的文本里排版空格已压掉（最长连续空格 1 个）");
+  } catch (e) {
+    t(false, "异常：" + (e && e.message));
+    window.__ERRS = [String(e && e.stack || e)];
+  }
+  done();
+})();
+</script>

@@ -1,0 +1,199 @@
+<script>
+/* 真浏览器验收：作文训练 V1.0（真题选择 / 限时写作 / 草稿 / 交卷 / 历史） */
+(async function () {
+  var T = [];
+  function t(ok, m) { T.push((ok ? "OK  " : "NG  ") + m); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function $(s) { return document.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function click(el) { if (el) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window })); }
+  function waitFor(fn, n) {
+    return (async function () {
+      for (var i = 0; i < (n || 160); i++) { if (fn()) return true; await sleep(50); }
+      return false;
+    })();
+  }
+  function done() {
+    var bad = T.filter(function (x) { return x.indexOf("NG") === 0; }).length;
+    document.documentElement.setAttribute("data-result",
+      JSON.stringify({ t: T, errs: window.__ERRS || [], fails: bad }));
+    document.title = "DONE fails=" + bad;
+  }
+  /* confirm 默认弹窗会卡住 headless，这里统一放行并计数 */
+  var confirms = [];
+  window.confirm = function (m) { confirms.push(String(m)); return true; };
+
+  try {
+    await waitFor(function () { return !!window.__booted; }, 200);
+    t(!!window.__booted, "boot 完成");
+
+    /* ---------- 1. 入口 ---------- */
+    var btn = document.getElementById("btn-comp");
+    t(!!btn, "顶栏有「作文」入口");
+    t(!!window.KY && !!KY.comp, "KY.comp 模块已加载");
+
+    var BANK = (window.KY.comp.bank() || []);
+    t(BANK.length === 34, "题库 34 篇（实际 " + BANK.length + "）");
+    var ys = {}, bad = [];
+    BANK.forEach(function (q) { ys[q.year] = 1; if (!q.prompt_en) bad.push(q.id); });
+    var need = [];
+    for (var y = 2010; y <= 2026; y++) if (!ys[y]) need.push(y);
+    t(!need.length, "2010–2026 每年都有题" + (need.length ? "（缺 " + need.join(",") + "）" : ""));
+    t(!bad.length, "每题都有题干" + (bad.length ? "（缺 " + bad.join(",") + "）" : ""));
+    var big = BANK.filter(function (q) { return q.type === "big"; });
+    var small = BANK.filter(function (q) { return q.type === "small"; });
+    t(big.length === 17 && small.length === 17, "大作文 " + big.length + " / 小作文 " + small.length);
+    var noImg = big.filter(function (q) { return !(q.images && q.images.length); });
+    t(!noImg.length, "每篇大作文都有配图" + (noImg.length ? "（缺 " + noImg.map(function (q) { return q.id; }).join(",") + "）" : ""));
+    var inlineImg = big.filter(function (q) { return /^data:image\//.test(String((q.images || [])[0] || "")); });
+    t(inlineImg.length === big.length, "配图已内联（离线可看）" + inlineImg.length + "/" + big.length);
+    var noReq = BANK.filter(function (q) { return !(q.requirements || []).length; });
+    t(!noReq.length, "每题都解析出编号要求" + (noReq.length ? "（缺 " + noReq.length + "）" : ""));
+    t(BANK.every(function (q) { return /lazynote/.test(q.source_url || ""); }), "每题都带来源链接");
+
+    /* ---------- 2. 列表 ---------- */
+    click(btn);
+    await sleep(150);
+    t(!$("#comp").hidden, "点「作文」打开面板");
+    t($$("#comp .cw-q").length === 34, "列表默认 34 张卡（实际 " + $$("#comp .cw-q").length + "）");
+
+    click($('#comp [data-c="type"][data-v="big"]'));
+    await sleep(120);
+    t($$("#comp .cw-q").length === 17, "筛「大作文」→ 17 张");
+    click($('#comp [data-c="type"][data-v="small"]'));
+    await sleep(120);
+    t($$("#comp .cw-q").length === 17, "筛「小作文」→ 17 张");
+    click($('#comp [data-c="type"][data-v="all"]'));
+    await sleep(80);
+    click($('#comp [data-c="year"][data-v="2010"]'));
+    await sleep(120);
+    t($$("#comp .cw-q").length === 2, "筛 2010 年 → 2 张");
+    click($('#comp [data-c="year"][data-v="all"]'));
+    await sleep(80);
+
+    /* ---------- 3. 写作页：大作文（2024，带图） ---------- */
+    click($('#comp [data-c="pick"][data-qid="2024-english-two-b"]'));
+    await sleep(200);
+    var dir = $("#comp .cw-dir");
+    t(!!dir, "写作页显示题干");
+    t(/describe and interpret the chart/i.test(dir ? dir.textContent : ""), "题干含本题原文（describe and interpret the chart）");
+    t(/150 words/.test(dir ? dir.textContent : ""), "题干含词数要求");
+    t($$("#comp .cw-reqs li").length === 2, "要求逐条列出（" + $$("#comp .cw-reqs li").length + " 条）");
+    var fig = $("#comp .cw-figs img");
+    t(!!fig && /^data:image\//.test(fig.getAttribute("src") || ""), "配图内联渲染");
+    t(!!$("#cw-text"), "有写作输入框");
+
+    var st = KY.comp.state();
+    var a0 = st.attempts[st.attempts.length - 1];
+    t(a0 && a0.status === "draft", "进入即生成草稿记录");
+    t(a0 && a0.t && a0.t.limit === 25 * 60000, "大作文默认 25 分钟（实际 " + (a0 && a0.t && a0.t.limit / 60000) + "）");
+
+    /* ---------- 4. 词数 ---------- */
+    var ta = $("#cw-text");
+    ta.value = "As is shown in the bar chart, a survey on students' main gains from a labor practice course lists four benefits.";
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    await sleep(120);
+    t($("#cw-wc").textContent === "21", "词数实时 = 21（实际 " + $("#cw-wc").textContent + "）");
+
+    /* ---------- 5. 计时：开始 → 走字 → 暂停 → 重置 ---------- */
+    click($('#comp [data-c="startpause"]'));
+    await sleep(1300);
+    var used1 = KY.comp.state().attempts.slice(-1)[0];
+    t(used1.t.running === true, "点开始 → running=true");
+    var ms1 = used1.t.accum + (Date.now() - used1.t.startedAt);
+    t(ms1 >= 1000, "计时在走（" + Math.round(ms1 / 100) / 10 + "s）");
+    click($('#comp [data-c="startpause"]'));
+    await sleep(150);
+    var used2 = KY.comp.state().attempts.slice(-1)[0];
+    t(used2.t.running === false && used2.t.accum >= 1000, "暂停后累加时间保留（" + used2.t.accum + "ms）");
+    var accA = used2.t.accum;
+    await sleep(700);
+    var used3 = KY.comp.state().attempts.slice(-1)[0];
+    t(used3.t.accum === accA, "暂停期间不再累计");
+
+    click($('#comp [data-c="reset"]'));
+    await sleep(150);
+    var used4 = KY.comp.state().attempts.slice(-1)[0];
+    t(used4.t.accum === 0 && used4.t.resets === 1, "重置清零并记 1 次（accum=" + used4.t.accum + ", resets=" + used4.t.resets + "）");
+    t(confirms.length >= 1, "重置前有确认");
+
+    /* ---------- 6. 草稿落盘 + 进 doc（云同步的前提） ---------- */
+    click($('#comp [data-c="startpause"]'));   // 继续计时，模拟真实作答
+    await sleep(1100);
+    await sleep(900);                          // 等自动保存防抖
+    var raw = JSON.parse(localStorage.getItem("ky2:comp") || "{}");
+    var dl = (raw.attempts || []).filter(function (a) { return a.status === "draft"; }).slice(-1)[0];
+    t(dl && /bar chart/.test(dl.text || ""), "草稿已写入 localStorage");
+    var snap = KY.store.snapshot();
+    t(snap.comp && (snap.comp.attempts || []).length > 0, "作文数据已进 doc（study.json / 云端同一份）");
+
+    /* 刷新等价：重新从 localStorage 读一遍，草稿与计时状态都在 */
+    var info = { text: dl.text, running: dl.t.running, startedAt: dl.t.startedAt, resets: dl.t.resets };
+    t(info.running === true && info.startedAt > 0, "计时状态可恢复（running + startedAt 持久化）");
+    t(info.resets === 1, "重置次数持久化");
+
+    /* ---------- 7. 交卷 ---------- */
+    click($('#comp [data-c="submit"]'));
+    await sleep(250);
+    var st2 = KY.comp.state();
+    var sub = st2.attempts.filter(function (a) { return a.qid === "2024-english-two-b" && a.status === "submitted"; });
+    t(sub.length === 1, "交卷后生成 1 条已交记录");
+    t(sub[0] && sub[0].wc === 21, "记录词数 21（实际 " + (sub[0] && sub[0].wc) + "）");
+    t(sub[0] && sub[0].elapsed > 0, "记录实际用时 " + (sub[0] && sub[0].elapsed) + "ms");
+    t(sub[0] && sub[0].elapsed >= 2000, "用时含重置前的 2 秒（未被清零抹掉）");
+    t(sub[0] && sub[0].t && sub[0].t.resets === 1, "记录重置次数");
+    t($("#comp .cw-essay"), "交卷后直接显示我的作答");
+    t(/AI 批改/.test($("#comp").textContent), "页面说明 AI 批改在下一阶段（不假装已实现）");
+
+    /* ---------- 8. 再写一遍：历史不被覆盖 ---------- */
+    click($('#comp [data-c="again"]'));
+    await sleep(200);
+    var ta2 = $("#cw-text");
+    t(!!ta2 && ta2.value === "", "再写一遍是空白新稿");
+    ta2.value = "This is the second attempt of the same question.";
+    ta2.dispatchEvent(new Event("input", { bubbles: true }));
+    await sleep(200);
+    click($('#comp [data-c="submit"]'));
+    await sleep(250);
+    var all = KY.comp.state().attempts.filter(function (a) { return a.qid === "2024-english-two-b" && a.status === "submitted"; });
+    t(all.length === 2, "同题两次作答都保留（" + all.length + " 条）");
+    t(all[0].id !== all[1].id && all[0].text !== all[1].text, "两条内容独立，未覆盖");
+
+    /* ---------- 9. 历史页 ---------- */
+    click($('#comp [data-c="back"]'));
+    await sleep(120);
+    click($('#comp [data-c="history"]'));
+    await sleep(150);
+    t($$("#comp .cw-hist-i").length === 2, "历史页列出 2 次（实际 " + $$("#comp .cw-hist-i").length + "）");
+    click($('#comp .cw-hist-i'));
+    await sleep(150);
+    t(/second attempt/.test($("#comp").textContent), "点历史能看回原文");
+    t(/未超时|超时/.test($("#comp").textContent), "历史里显示超时与否");
+
+    /* ---------- 10. 小作文：无配图 / 词数缺省 ---------- */
+    click($('#comp [data-c="back"]'));
+    await sleep(100);
+    click($('#comp [data-c="pick"][data-qid="2020-english-two-a"]'));
+    await sleep(180);
+    t(!$("#comp .cw-figs"), "小作文没有配图（不硬塞图）");
+    t(/题干未标词数/.test($("#comp").textContent), "题干没写词数时如实显示，不套惯例");
+    t($$("#comp .cw-reqs li").length === 2, "小作文要求 2 条");
+    t(KY.comp.state().attempts.slice(-1)[0].t.limit === 15 * 60000, "小作文默认 15 分钟");
+
+    /* ---------- 11. 阅读模块没被带坏 ---------- */
+    click($('#comp [data-c="back"]'));
+    await sleep(100);
+    click($('#comp [data-c="close"]'));
+    await sleep(150);
+    t($("#comp").hidden, "关闭面板");
+    t(!document.body.classList.contains("locked"), "关闭后解除滚动锁");
+    t($$("#paper [data-para]").length > 0, "阅读正文仍在（未回归）");
+    t($$("#paper button.opt").length > 0, "阅读选项仍在（未回归）");
+
+    done();
+  } catch (e) {
+    t(false, "脚本异常：" + (e && e.message));
+    done();
+  }
+})();
+</script>

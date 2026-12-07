@@ -84,47 +84,191 @@
     };
   }
 
-  /* ---------------- 我的同义生词本（真题里手动收藏的同义替换） ----------------
-   * 存 localStorage 的 mypairs[]，同时同步到 study.json；synPairs() 会把它并进索引，
-   * 单独挂在「我的生词本」板块。a=原文用词，b=题目/选项里的替换词。 */
-  var MYP = null;
-  function myKeyOf(a, b) { return String(a || "").toLowerCase() + "|" + String(b || "").toLowerCase(); }
-  function myPairs() {
-    if (MYP) return MYP;
-    var a = ls("mypairs", []);
-    MYP = Array.isArray(a) ? a : [];
-    return MYP;
+  /* ---------------- 我的同义组（真题里手动框选的同义替换） ----------------
+   * 不再自动识别：同义替换一律由用户在正文 / 题干 / 选项里框选后手动加入。
+   * 一条记录 = 一组，a=b=c 就是同一组里的 3 个词：
+   *   { id, terms:[{w, zh, mark:{paraId,start,end}|null}], y, no, from, at }
+   * 沿用 localStorage 的 mypairs：老数据（只有 a/b 两个字段）读的时候自动升级成两组词。 */
+  var MYG = null;        // 组缓存
+  var MYSYN = null;      // paraId -> [{s,e,gid}] 正文高亮缓存
+  var SE = null;         // 正在编辑的同义组面板状态
+
+  function myIsWord(s) { return /^[A-Za-z][A-Za-z'\-]*$/.test(String(s || "").trim()); }
+
+  function myPackTerm(t) {
+    var w = String((t && t.w) || "").trim();
+    if (!w) return null;
+    var mk = t.mark && t.mark.paraId && t.mark.end > t.mark.start
+      ? { paraId: String(t.mark.paraId), start: +t.mark.start || 0, end: +t.mark.end || 0 } : null;
+    return { w: w, zh: String((t && t.zh) || "").trim(), mark: mk };
   }
-  function mySavePairs() {
-    ss("mypairs", myPairs());
-    if (window.KY.store && window.KY.store.syncPairs) window.KY.store.syncPairs(myPairs());
-    SYNP = null; SYN_IDX = null;          /* 让同义板块下次重算索引 */
+  function myTermsOf(r) {
+    var terms = [];
+    if (r && r.terms && r.terms.length) {
+      r.terms.forEach(function (t) { var x = myPackTerm(t); if (x) terms.push(x); });
+    } else if (r) {
+      if (r.a) terms.push(myPackTerm({ w: r.a, zh: r.a_zh, mark: r.ma }));
+      if (r.b) terms.push(myPackTerm({ w: r.b, zh: r.b_zh, mark: r.mb }));
+    }
+    /* 同组内去重（大小写不敏感），保留先出现的 */
+    var seen = {}, out = [];
+    terms.forEach(function (t) {
+      if (!t) return;
+      var k = t.w.toLowerCase();
+      if (seen[k]) {
+        if (!seen[k].zh && t.zh) seen[k].zh = t.zh;
+        if (!seen[k].mark && t.mark) seen[k].mark = t.mark;
+        return;
+      }
+      seen[k] = t; out.push(t);
+    });
+    return out;
+  }
+  function myGroups() {
+    if (MYG) return MYG;
+    var raw = ls("mypairs", []);
+    var out = [];
+    (Array.isArray(raw) ? raw : []).forEach(function (r, i) {
+      if (!r) return;
+      var terms = myTermsOf(r);
+      if (terms.length < 2) return;
+      out.push({
+        id: String(r.id || "g" + (+(r.at) || 0) + i),
+        terms: terms,
+        y: +r.y || 0, no: +r.no || 0, from: r.from || "", at: +r.at || 0
+      });
+    });
+    MYG = out;
+    return out;
+  }
+  function myPack(g) {
+    var ts = g.terms || [], a = ts[0] || { w: "" }, b = ts[1] || { w: "" };
+    return {
+      id: g.id, terms: ts,
+      /* a / b 两列留着：老版本代码、study.json 与云端都还按这两个字段读 */
+      a: a.w, b: b.w, a_zh: a.zh || "", b_zh: b.zh || "",
+      kind: ts.length && ts.every(function (t) { return myIsWord(t.w); }) ? "word" : "phrase",
+      y: g.y || 0, no: g.no || 0, from: g.from || "", at: g.at || Date.now()
+    };
+  }
+  function mySaveGroups() {
+    var data = (MYG || myGroups()).map(myPack);
+    ss("mypairs", data);
+    if (window.KY.store && window.KY.store.syncPairs) window.KY.store.syncPairs(data);
+    MYG = null; MYSYN = null; SYNP = null; SYN_IDX = null;
+  }
+  /* 组 → 两两展开的对子（synPairs / 搜索 / 速记 都还用这个老接口） */
+  function myPairs() {
+    var out = [];
+    myGroups().forEach(function (g) {
+      var base = g.terms[0];
+      for (var i = 1; i < g.terms.length; i++) {
+        out.push({
+          gid: g.id, a: base.w, b: g.terms[i].w, a_zh: base.zh, b_zh: g.terms[i].zh,
+          y: g.y, no: g.no, from: g.from, at: g.at
+        });
+      }
+    });
+    return out;
   }
   function myHas(a, b) {
-    var k = myKeyOf(a, b);
-    return myPairs().some(function (x) { return myKeyOf(x.a, x.b) === k; });
-  }
-  function myIsWord(s) { return /^[A-Za-z][A-Za-z'\-]*$/.test(String(s || "").trim()); }
-  function myAddPair(a, b, ctx) {
-    a = String(a || "").trim(); b = String(b || "").trim();
-    if (!a || !b) { toast("同义替换两边都要有词"); return false; }
-    if (myHas(a, b)) { toast("已在同义生词本：" + a + " ↔ " + b); return false; }
-    ctx = ctx || {};
-    myPairs().unshift({
-      a: a, b: b,
-      kind: myIsWord(a) && myIsWord(b) ? "word" : "phrase",
-      a_zh: briefOf(a), b_zh: briefOf(b),
-      y: +ctx.y || 0, no: +ctx.no || 0, from: ctx.from || "",
-      gap_src: ctx.gap_src || "", gap_opt: ctx.gap_opt || "", psg_zh: ctx.psg_zh || "", opt_zh: ctx.opt_zh || "",
-      at: Date.now()
+    var na = String(a || "").toLowerCase(), nb = String(b || "").toLowerCase();
+    if (!na || !nb) return false;
+    return myGroups().some(function (g) {
+      var ws = g.terms.map(function (t) { return t.w.toLowerCase(); });
+      return ws.indexOf(na) >= 0 && ws.indexOf(nb) >= 0;
     });
-    mySavePairs();
+  }
+  /* 加一组。首词已经在某一组里 → 并进去（a=b=c 就是连着加两次）
+   * terms: [{w, zh, mark}] 或 ["a","b"] */
+  function myAddGroup(terms, ctx) {
+    ctx = ctx || {};
+    var ts = [];
+    (terms || []).forEach(function (t) {
+      var x = myPackTerm(typeof t === "string" ? { w: t } : t);
+      if (!x) return;
+      if (!x.zh) x.zh = briefOf(x.w);
+      if (ts.some(function (y) { return y.w.toLowerCase() === x.w.toLowerCase(); })) return;
+      ts.push(x);
+    });
+    if (ts.length < 2) { toast("同义组至少要有两个词"); return false; }
+    var list = myGroups(), key0 = ts[0].w.toLowerCase(), g = null;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].terms.some(function (t) { return t.w.toLowerCase() === key0; })) { g = list[i]; break; }
+    }
+    if (g) {
+      ts.forEach(function (t) {
+        var hit = null;
+        g.terms.forEach(function (x) { if (x.w.toLowerCase() === t.w.toLowerCase()) hit = x; });
+        if (hit) {
+          if (!hit.zh && t.zh) hit.zh = t.zh;
+          if (!hit.mark && t.mark) hit.mark = t.mark;
+        } else g.terms.push(t);
+      });
+      if (ctx.y && !g.y) g.y = +ctx.y;
+      if (ctx.no && !g.no) g.no = +ctx.no;
+      g.at = Date.now();
+    } else {
+      list.unshift({
+        id: "g" + Date.now().toString(36) + Math.floor(Math.random() * 900 + 100),
+        terms: ts, y: +ctx.y || 0, no: +ctx.no || 0, from: ctx.from || "", at: Date.now()
+      });
+    }
+    mySaveGroups();
     return true;
   }
+  /* 兼容老调用：两个词 = 一个两词组 */
+  function myAddPair(a, b, ctx) {
+    return myAddGroup([{ w: a, zh: (ctx && ctx.a_zh) || "" }, { w: b, zh: (ctx && ctx.b_zh) || "" }], ctx);
+  }
+  function myGroupById(id) {
+    var list = myGroups();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function myUpdateGroup(id, terms) {
+    var g = myGroupById(id);
+    if (!g) return myAddGroup(terms);
+    var ts = [];
+    (terms || []).forEach(function (t) {
+      var x = myPackTerm(t);
+      if (!x) return;
+      if (ts.some(function (y) { return y.w.toLowerCase() === x.w.toLowerCase(); })) return;
+      ts.push(x);
+    });
+    if (ts.length < 2) { toast("同义组至少要有两个词"); return false; }
+    g.terms = ts; g.at = Date.now();
+    mySaveGroups();
+    return true;
+  }
+  function myDelGroup(id) {
+    MYG = myGroups().filter(function (g) { return g.id !== id; });
+    mySaveGroups();
+  }
   function myDelPair(a, b) {
-    var k = myKeyOf(a, b), list = myPairs(), n = list.length;
-    MYP = list.filter(function (x) { return myKeyOf(x.a, x.b) !== k; });
-    if (MYP.length !== n) mySavePairs();
+    var na = String(a || "").toLowerCase(), nb = String(b || "").toLowerCase();
+    var g = myGroups().filter(function (x) {
+      var ws = x.terms.map(function (t) { return t.w.toLowerCase(); });
+      return ws.indexOf(na) >= 0 && ws.indexOf(nb) >= 0;
+    })[0];
+    if (!g) return;
+    if (g.terms.length <= 2) { myDelGroup(g.id); return; }
+    g.terms = g.terms.filter(function (t) { return t.w.toLowerCase() !== nb; });
+    g.at = Date.now();
+    mySaveGroups();
+  }
+  /* 正文高亮：只来自手动标记的那几段（不再按题自动匹配） */
+  function mySynMarks() {
+    if (MYSYN) return MYSYN;
+    var out = {};
+    myGroups().forEach(function (g) {
+      g.terms.forEach(function (t) {
+        if (!t.mark) return;
+        (out[t.mark.paraId] = out[t.mark.paraId] || []).push({ s: t.mark.start, e: t.mark.end, gid: g.id });
+      });
+    });
+    MYSYN = out;
+    return out;
   }
   /* ---------------- 快捷键 ---------------- */
   var KEYMAP = null;
@@ -177,8 +321,26 @@
     if (act === "srs.g4") { srsRate(4); toast("已标记熟知，不再出现"); return; }
     if (act === "srs.ex") { srsNextEx(); return; }
   }
-  function modeKeyAct(act) {
-    if (!S) return;
+  /* 同义词速记的键盘动作（作用域 syn） */
+  function synKeyAct(act) {
+    if (!SYNUI) return;
+    var d = SYNUI.drill;
+    if (act === "syn.exit") {
+      if (d) { SYNUI.drill = null; renderSyn(); } else closeSyn();
+      return;
+    }
+    if (!d || d.i >= d.q.length) return;
+    if (act === "syn.undo") { synUndo(); return; }
+    if (act === "syn.next") { synBlank(); return; }
+    if (act.indexOf("syn.pick") === 0) { synPick(+act.slice(8) - 1); return; }
+    if (act === "syn.g1" || act === "syn.g2" || act === "syn.g3") {
+      if (!d.reveal) { d.reveal = true; renderSyn(); return; }   /* 先看答案，再评级 */
+      synCommit(+act.slice(5));
+      return;
+    }
+  }
+
+  function modeKeyAct(act) {    if (!S) return;
     if (act === "mode.do") setMode("do");
     else if (act === "mode.fix") setMode("check");
     else if (act === "mode.review") setMode("review");
@@ -605,9 +767,12 @@
     if (show.loc && LOCS[pid]) LOCS[pid].forEach(function (l) {
       list.push({ s: l.s, e: l.e, cls: "mk-loc", loc: l.no });
     });
-    if (show.syn && SYNS[pid]) SYNS[pid].forEach(function (l) {
-      list.push({ s: l.s, e: l.e, cls: "mk-syn", synA: l.a, synB: l.b, synQ: l.no });
-    });
+    /* 手动框选的同义组：只在用户标过的那几段上高亮（不再按题自动识别） */
+    if (show.syn) {
+      (mySynMarks()[pid] || []).forEach(function (l) {
+        list.push({ s: l.s, e: l.e, cls: "mk-syn", synG: l.gid });
+      });
+    }
     /* 对比面板里选中某个选项时，它在原文的对应片段同步标出 */
     if (show.cmp && CMP.pid === pid) CMP.spans.forEach(function (sp) {
       list.push({ s: sp.s, e: sp.e, cls: "mk-cmpsyn" });
@@ -637,7 +802,7 @@
           if (o.cls === "mk-voc") voc = o.v;
           if (o.cls === "mk-long") lng = o.l;
           if (o.cls === "mk-annot") an = o.an;
-          if (o.cls === "mk-syn" && o.synA) synp = o;
+          if (o.cls === "mk-syn" && o.synG) synp = o;
           if (o.cls === "mk-loc") { loc = o.loc; if (o.s === a) head = true; }
         }
       });
@@ -645,8 +810,7 @@
       var attr = (voc != null ? ' data-vocab="' + voc + '"' : "") + (lng != null ? ' data-long="' + lng + '"' : "") +
                  (an != null ? ' data-an="go:' + an + '"' : "") +
                  (loc != null ? ' data-locq="' + loc + '"' : "") +
-                 (synp ? ' data-synpair="' + encodeURIComponent(synp.synA) + "|" +
-                   encodeURIComponent(synp.synB || "") + "|" + (synp.synQ || "") + '"' : "");
+                 (synp ? ' data-synpair="' + esc(synp.synG) + '"' : "");
       var seg = esc(text.slice(a, b));
       out += cls.length ? '<span class="' + cls.join(" ") + '"' + attr + ">" + seg + "</span>" : seg;
       /* 角标只在批注区间结束时补一次，跟左侧卡片的编号对齐 */
@@ -1056,6 +1220,17 @@
       locGo(go.dataset.locgo, { fromAnalysis: !!go.closest(".sheet") });
       return;
     }
+    /* 手动同义组的高亮：点它看这一组（a=b=c 也一次看全），不是整句对比 */
+    var sy = e.target.closest("[data-synpair]");
+    if (sy && S && S.mode === "review") {
+      if (DASH && DASH.tool && DASH.tool() !== "select") return;
+      var sel0 = window.getSelection();
+      if (sel0 && !sel0.isCollapsed && String(sel0).trim()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      openSynGroupPop(sy.getAttribute("data-synpair"), e.clientX, e.clientY, sy.getBoundingClientRect());
+      return;
+    }
     var lc = e.target.closest(".mk-loc");
     if (lc && lc.dataset.locq) {
       /* 正在用加粗 / 划线 / 画笔时不抢点击；正在拖选文字也不抢 */
@@ -1064,13 +1239,6 @@
       if (sel && !sel.isCollapsed && String(sel).trim()) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      /* 定位句里叠着同义替换的短片段时，点「那一小段」是要看这一对词，
-       * 不是要整句对比——短片段优先。 */
-      var sy = e.target.closest("[data-synpair]");
-      if (sy && S && S.mode === "review") {
-        openSynPairPop(sy.getAttribute("data-synpair"), e.clientX, e.clientY, sy.getBoundingClientRect());
-        return;
-      }
       openCompare(lc.dataset.locq);
       return;
     }
@@ -1158,6 +1326,7 @@
       return;
     }
     if (t.id === "btn-hist") { openHistory(); return; }
+    if (t.id === "btn-comp") { if (window.KY && KY.comp) KY.comp.open(); return; }
     if (t.id === "btn-srs") { openSRS(); return; }
     if (t.id === "btn-syn") { openSyn(); return; }
     if (t.id === "btn-data") { openData(); return; }
@@ -1423,16 +1592,8 @@
             paraId: pid, start: rr.s, end: rr.e, p: row.p || "",
             en: row.en, zh: row.zh || "", text: pick.p.en, score: rr.score
           };
-
-          /* 同义替换的原文片段：只标在这道题定位句所在的那一段，且必须精确命中短语，
-           * 避免 "review" 这种短词把别的段落也染黄。 */
-          synPairsOf(lq).filter(function (p) { return p.ok; }).forEach(function (p) {
-            var sp = phraseSpan(pick.p.en, p.src);
-            if (!sp || sp.e - sp.s < 6) return;
-            var arr = SYNS[pid] = SYNS[pid] || [];
-            var dup = arr.some(function (x) { return x.s === sp.s && x.e === sp.e; });
-            if (!dup) arr.push({ s: sp.s, e: sp.e, no: q.no, a: p.src, b: p.dst });
-          });
+          /* 同义替换不再自动识别：正文里的黄绿高亮只来自用户手动框选的同义组
+           * （见 mySynMarks / SE 编辑器）。题目解析里的配对仍按懒笔记原样展示。 */
         });
       });
     });
@@ -2005,7 +2166,7 @@
   document.addEventListener("mouseup", function (e) {
     var tg = e.target;
     if (!tg || !tg.closest) return;
-    if (tg.closest("#toolbar") || tg.closest(".sheet") || tg.closest("#srs") || tg.closest("#annot")) return;
+    if (tg.closest("#toolbar") || tg.closest(".sheet") || tg.closest("#srs") || tg.closest("#annot") || tg.closest("#comp")) return;
     setTimeout(inspectSelection, 10);
   });
   document.addEventListener("keydown", function (e) {
@@ -2025,8 +2186,22 @@
       return;
     }
 
+    /* 同义词速记：A/B/C/D 选项、1/2/3 评级、空格下一题、Ctrl+Z 撤销 */
+    if (SYNUI && SYNUI.tab === "drill") {
+      if (typing) return;
+      var actS = matchAction(e, "syn");
+      if (!actS) return;
+      e.preventDefault();
+      if (e.repeat) return;                                  /* 长按不连评 */
+      synKeyAct(actS);
+      return;
+    }
+
     /* 关弹层：Esc 永远可用（设置里改了 exit 键也留着这条后路） */
     if (e.key === "Escape") {
+      var compEl = document.getElementById("comp");
+      if (compEl && !compEl.hidden) return;      /* 作文面板自己处理 Esc，别顺手关掉别人的弹层 */
+      if (SE) { closeSynEditor(); e.preventDefault(); return; }
       if (DASH && DASH.tool() !== "select") { DASH.setTool("select"); e.preventDefault(); return; }
       if (!$("#imp").hidden) { closeImp(); return; }
       if (popOpen) { closePop(); return; }
@@ -2037,6 +2212,8 @@
       return;
     }
     if (typing) return;
+    var compBox = document.getElementById("comp");
+    if (compBox && !compBox.hidden) return;   /* 作文面板开着时不触发阅读快捷键 */
 
     var act2 = matchAction(e, "paper");
     if (act2 === "review.bold" || act2 === "review.underline") {
@@ -2082,17 +2259,24 @@
     if (!info || info.text.trim().length < 1) { hideToolbar(); return; }
     lastSel = info;
     var tb = $("#toolbar");
-    /* 背单词模式：只留「标生词 / 复制」，别在这里又开出划线、批注、长难句 */
-    tb.innerHTML = WDONLY
-      ? '<button data-act="vocab">标生词</button><button data-act="copy">复制</button>'
-      : '<button data-act="bold" title="Ctrl+B">B</button>' +
+    var inReview = !!(S && S.mode === "review");
+    if (SE) {
+      /* 同义组面板开着：这时候框选，唯一目的就是「把这段加进这一组」 */
+      tb.innerHTML = '<button data-act="syncap">用这段作替换词</button><button data-act="copy">复制</button>';
+    } else if (WDONLY) {
+      /* 背单词模式：只留「标生词 / 复制」，别在这里又开出划线、批注、长难句 */
+      tb.innerHTML = '<button data-act="vocab">标生词</button><button data-act="copy">复制</button>';
+    } else {
+      tb.innerHTML = '<button data-act="bold" title="Ctrl+B">B</button>' +
         '<button data-act="underline" title="Ctrl+U"><u>U</u></button>' +
         '<button data-act="clear">清除</button>' +
         '<span class="div"></span>' +
         '<button data-act="vocab">标生词</button>' +
         '<button data-act="annot">批注</button>' +
         '<button data-act="long">解析这句</button>' +
+        (inReview ? '<button data-act="syn" title="把这段收进一个同义组（a = b = c）">同义</button>' : "") +
         '<button data-act="copy">复制</button>';
+    }
     tb.style.display = "flex";
     var rect = window.getSelection().getRangeAt(0).getBoundingClientRect();
     tb.style.left = Math.max(8, rect.left + rect.width / 2 - tb.offsetWidth / 2) + "px";
@@ -2109,8 +2293,53 @@
     if (act === "vocab") openVocab(lastSel);
     if (act === "annot") addAnnot(lastSel);
     if (act === "long") openLong(lastSel);
+    if (act === "syn") synStartFromSel(lastSel);
+    if (act === "syncap") seAddFromSel(lastSel);
     if (act === "copy") { copyText(lastSel.text).then(function (ok) { toast(ok ? "已复制" : "复制失败，请手动选中复制"); }); }
     hideToolbar();
+  });
+
+  /* 同义组编辑器：输入框与按钮都是动态渲染的，用委托 */
+  document.addEventListener("input", function (e) {
+    if (!SE) return;
+    var el = e.target;
+    if (!el || !el.dataset || !el.dataset.se) return;
+    var parts = String(el.dataset.se).split(":"), kind = parts[0], i = +parts[1];
+    if (!SE.terms[i]) return;
+    SE.terms[i][kind === "w" ? "w" : "zh"] = el.value;
+    /* 改英文时，中文还空着就自动补词库释义 */
+    if (kind === "w" && !String(SE.terms[i].zh || "").trim()) {
+      var bz = briefOf(el.value.trim());
+      if (bz) {
+        SE.terms[i].zh = bz;
+        var zi = el.parentElement && el.parentElement.querySelector(".se-z");
+        if (zi) zi.value = bz;
+      }
+    }
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-syned]");
+    if (!b || !SE) return;
+    e.preventDefault(); e.stopPropagation();
+    var act = String(b.dataset.syned || "");
+    if (act === "close") { closeSynEditor(); return; }
+    if (act === "add") {
+      seSyncInputs();
+      SE.terms.push({ w: "", zh: "", mark: null });
+      renderSynEditor();
+      var ws = $$("#syned .se-w");
+      var last = ws[ws.length - 1];
+      if (last) { try { last.focus({ preventScroll: true }); } catch (err) { last.focus(); } }
+      return;
+    }
+    if (act.indexOf("del:") === 0) {
+      seSyncInputs();
+      SE.terms.splice(+act.slice(4), 1);
+      while (SE.terms.length < 2) SE.terms.push({ w: "", zh: "", mark: null });
+      renderSynEditor();
+      return;
+    }
+    if (act === "save") { seSave(); return; }
   });
 
   function addMark(info, type) {
@@ -2500,32 +2729,36 @@
     return (o.gloss || []).map(function (x) { return x.zh + (x.tag ? "（" + x.tag + "）" : ""); }).join("；");
   }
 
-  /* 点正文里的同义替换高亮：显示这一对，并可一键收进「我的同义生词本」 */
-  function openSynPairPop(raw, x, y, anchor) {
-    var v = String(raw || "").split("|");
-    var a = decodeURIComponent(v[0] || ""), b = decodeURIComponent(v[1] || ""), no = v[2] || "";
-    if (!a) return;
-    var za = briefOf(a), zb = briefOf(b);
-    popInfo = { kind: "syn", a: a, b: b, no: no };
+  /* 点正文里的同义组高亮：把这一组（a、b、c…）一次列清楚，可编辑 / 移除 */
+  function openSynGroupPop(gid, x, y, anchor) {
+    var g = myGroupById(gid);
+    if (!g) return;
+    popInfo = { kind: "syngroup", gid: gid };
     hideToolbar();
-    var h = '<div class="pop-h"><b>' + esc(a) + '</b><span class="pop-eq">↔</span><b>' + esc(b) + "</b>" +
+    var chain = g.terms.map(function (t) { return esc(t.w); }).join('<span class="pop-eq">=</span>');
+    var h = '<div class="pop-h"><b class="syn-chain">' + chain + "</b>" +
       '<button class="pop-x" data-pop="close" title="关闭">×</button></div>';
-    if (za || zb) h += '<div class="pop-g">' + (za ? esc(za) : "—") + " · " + (zb ? esc(zb) : "—") + "</div>";
-    h += '<div class="pop-ex"><span>真题同义替换' + (no ? " · 第 " + esc(no) + " 题" : "") +
-      "</span>原文用 " + esc(a) + "，题目/选项改写成 " + esc(b) + "。</div>";
-    h += '<div class="pop-f">' + (myHas(a, b)
-        ? '<button class="mini" data-pop="synopen">已在同义生词本</button>'
-        : '<button class="mini primary" data-pop="synadd">收入同义生词本</button>') +
-      '<button class="mini" data-pop="synopen">去同义板块</button></div>';
+    h += '<div class="pop-syn">' + g.terms.map(function (t, i) {
+      return '<div class="pop-syn-row"><i>' + "abcde"[i] + "</i><b>" + esc(t.w) + "</b>" +
+        '<span>' + esc(t.zh || briefOf(t.w) || "—") + "</span></div>";
+    }).join("") + "</div>";
+    if (g.no || g.from) {
+      h += '<div class="pop-ex"><span>来源</span>' +
+        esc(g.from || ("真题 · 第 " + g.no + " 题")) + "</div>";
+    }
+    h += '<div class="pop-f">' +
+      '<button class="mini primary" data-pop="synedit">编辑</button>' +
+      '<button class="mini" data-pop="synopen">去同义板块</button>' +
+      '<button class="mini" data-pop="syndel">移除</button></div>';
     var p = $("#pop");
     p.innerHTML = h;
     p.hidden = false;
     var vw = document.documentElement.clientWidth || window.innerWidth || 1200;
     var vh = document.documentElement.clientHeight || window.innerHeight || 800;
-    var w = 340;
+    var w = 320;
     var r = anchor || { left: x, right: x, top: y, bottom: y };
     var left = Math.min(Math.max(10, r.left - 12), vw - w - 10);
-    var ph = 176;
+    var ph = 82 + g.terms.length * 26;
     var top = r.bottom + 8;
     if (top + ph > vh - 8) top = Math.max(8, r.top - ph - 8);
     p.style.width = w + "px";
@@ -2534,20 +2767,129 @@
     popOpen = true;
   }
 
+  /* ---------------- 同义组编辑器 ----------------
+   * 入口只有两个：正文/题干/选项框选后点浮条「同义」；或同义板块里点「新建 / 编辑」。
+   * 面板开着时再框选文字，浮条会只剩「用这段」，点一下就把这段填成下一个词。 */
+  function openSynEditor(opt) {
+    opt = opt || {};
+    var terms = (opt.terms && opt.terms.length) ? opt.terms : [{ w: "", zh: "" }, { w: "", zh: "" }];
+    SE = {
+      id: opt.id || "",
+      from: opt.from || "", no: +opt.no || 0,
+      terms: terms.map(function (t) {
+        return { w: String((t && t.w) || ""), zh: String((t && t.zh) || ""), mark: (t && t.mark) || null };
+      })
+    };
+    while (SE.terms.length < 2) SE.terms.push({ w: "", zh: "", mark: null });
+    hideToolbar();
+    renderSynEditor();
+    setTimeout(function () {
+      var el = $('#syned .se-row:not(.filled) .se-w') || $('#syned .se-w');
+      if (el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
+    }, 30);
+  }
+  function closeSynEditor() {
+    SE = null;
+    var box = $("#syned");
+    if (box) { box.hidden = true; box.innerHTML = ""; }
+  }
+  function renderSynEditor() {
+    var box = $("#syned");
+    if (!box || !SE) return;
+    box.hidden = false;
+    var h = '<div class="se-h"><b>' + (SE.id ? "编辑同义组" : "新建同义组") + "</b>" +
+      '<span class="se-sub">a = b = c 算同一组</span>' +
+      '<button class="se-x" data-syned="close" title="关闭">×</button></div>';
+    h += '<div class="se-rows">';
+    SE.terms.forEach(function (t, i) {
+      h += '<div class="se-row' + (t.w ? " filled" : "") + '">' +
+        '<span class="se-i">' + ("abcde"[i] || "·") + "</span>" +
+        '<input class="se-w" data-se="w:' + i + '" value="' + esc(t.w) + '" placeholder="英文词 / 短语" autocomplete="off" spellcheck="false">' +
+        '<input class="se-z" data-se="z:' + i + '" value="' + esc(t.zh) + '" placeholder="中文释义" autocomplete="off" spellcheck="false">' +
+        (SE.terms.length > 2 ? '<button class="se-del" data-syned="del:' + i + '" title="删掉这个词">✕</button>' : "") +
+        '<span class="se-mk' + (t.mark ? " on" : "") + '" title="' + (t.mark ? "已标在原文里" : "没在原文里标位置（只进词库，正文不画高亮）") + '">' +
+        (t.mark ? "标" : "·") + "</span></div>";
+    });
+    h += "</div>";
+    h += '<div class="se-tip">想加替换词：在正文 / 题干 / 选项里框选，点浮条上的「用这段」；也可以直接在上面打字。</div>';
+    h += '<div class="se-f"><button class="mini" data-syned="add">＋ 再加一个词</button>' +
+      '<span class="grow"></span>' +
+      '<button class="mini primary" data-syned="save">保存</button>' +
+      '<button class="mini" data-syned="close">取消</button></div>';
+    box.innerHTML = h;
+  }
+  function seSyncInputs() {
+    if (!SE) return;
+    $$("#syned .se-row").forEach(function (row) {
+      var wi = row.querySelector(".se-w"), zi = row.querySelector(".se-z");
+      var i = +(String((wi && wi.dataset.se) || "w:0").split(":")[1] || 0);
+      if (!SE.terms[i]) return;
+      SE.terms[i].w = wi ? wi.value.trim() : "";
+      SE.terms[i].zh = zi ? zi.value.trim() : "";
+    });
+  }
+  function seSave() {
+    if (!SE) return;
+    seSyncInputs();
+    var terms = [];
+    SE.terms.forEach(function (t) {
+      var w = String(t.w || "").trim();
+      if (!w) return;
+      if (terms.some(function (x) { return x.w.toLowerCase() === w.toLowerCase(); })) return;
+      terms.push({ w: w, zh: String(t.zh || "").trim() || briefOf(w), mark: t.mark || null });
+    });
+    if (terms.length < 2) { toast("至少两个词才算同义组，比如 decide = determine"); return; }
+    var ok = SE.id ? myUpdateGroup(SE.id, terms)
+                   : myAddGroup(terms, { from: SE.from || "手动框选", no: SE.no || 0 });
+    if (ok === false) return;
+    var name = terms.map(function (t) { return t.w; }).join(" = ");
+    closeSynEditor();
+    if (S && S.paper) { renderPaper(); renderSide(); }
+    if (SYNUI) renderSyn(true);
+    toast("已保存同义组：" + name);
+  }
+  function seAddFromSel(info) {
+    if (!SE || !info) return;
+    var w = String(info.text || "").replace(/\s+/g, " ").trim();
+    if (!w) return;
+    if (SE.terms.some(function (t) { return t.w.toLowerCase() === w.toLowerCase(); })) {
+      toast("这组里已经有「" + w + "」了"); return;
+    }
+    var idx = -1;
+    for (var i = 0; i < SE.terms.length; i++) if (!String(SE.terms[i].w || "").trim()) { idx = i; break; }
+    var term = { w: w, zh: briefOf(w), mark: { paraId: info.paraId, start: info.start, end: info.end } };
+    if (idx >= 0) SE.terms[idx] = term; else SE.terms.push(term);
+    if (SE.terms.length < 2) SE.terms.push({ w: "", zh: "", mark: null });
+    renderSynEditor();
+    toast("已加入：" + w + "（记得点保存）");
+  }
+  function synStartFromSel(info) {
+    var w = String((info && info.text) || "").replace(/\s+/g, " ").trim();
+    if (!w) { toast("先框选要收的词"); return; }
+    openSynEditor({
+      terms: [
+        { w: w, zh: briefOf(w), mark: { paraId: info.paraId, start: info.start, end: info.end } },
+        { w: "", zh: "", mark: null }
+      ]
+    });
+  }
+
   function popAct(a) {
     if (!popInfo) return;
     if (a === "close") { closePop(); return; }
-    if (a === "synadd" || a === "synopen") {
-      if (popInfo.kind !== "syn") return;
-      if (a === "synadd") {
-        var no = popInfo.no || 0, li = no ? LOCINFO[+no] : null;
-        var ok = myAddPair(popInfo.a, popInfo.b, {
-          no: no, from: no ? ("真题 · 第 " + no + " 题") : "真题原文",
-          gap_src: li ? String(li.en || "").slice(0, 320) : "",
-          psg_zh: li ? String(li.zh || "").slice(0, 320) : ""
-        });
-        if (ok) toast("已收入同义生词本：" + popInfo.a + " ↔ " + popInfo.b);
+    if (a === "synedit" || a === "synopen" || a === "syndel") {
+      if (popInfo.kind !== "syngroup") return;
+      var gid = popInfo.gid, g = myGroupById(gid);
+      if (a === "synedit") {
         closePop();
+        if (g) openSynEditor({ id: g.id, terms: g.terms, from: g.from, no: g.no });
+        return;
+      }
+      if (a === "syndel") {
+        myDelGroup(gid);
+        closePop();
+        renderPaper(); renderSide();
+        toast("已移除这一组");
         return;
       }
       closePop(); openSyn("mine"); return;
@@ -2639,11 +2981,11 @@
     if (e.detail > 1) return;                              // 双击留给系统选中
     var sel = window.getSelection();
     if (sel && String(sel).trim()) return;                  // 正在划词
-    /* 先看是不是点在「同义替换」高亮上：那样给的是整对，而不是单个词 */
+    /* 先看是不是点在「同义组」高亮上：那样给的是整组，而不是单个词 */
     var synEl = e.target.closest("#paper [data-synpair]");
     if (synEl) {
       e.preventDefault();
-      openSynPairPop(synEl.getAttribute("data-synpair"), e.clientX, e.clientY, synEl.getBoundingClientRect());
+      openSynGroupPop(synEl.getAttribute("data-synpair"), e.clientX, e.clientY, synEl.getBoundingClientRect());
       return;
     }
     var hit = wordAtPoint(e.clientX, e.clientY);
@@ -3693,15 +4035,15 @@
     if (SYNP) return SYNP;
     var d = (window.__KY__ && window.__KY__.syn) || { pairs: [] };
     var arr = (d.pairs || []).filter(function (x) { return x.a && x.b; });
-    /* 手动收藏的同义替换：并进同一份索引，但 src=t-mine 只归「我的生词本」板块 */
+    /* 手动加的同义组：并进同一份索引，但 src=t-mine 只归「我的同义组」板块 */
     myPairs().forEach(function (m) {
       if (!m || !m.a || !m.b) return;
-      var kind = m.kind || (myIsWord(m.a) && myIsWord(m.b) ? "word" : "phrase");
+      var kind = myIsWord(m.a) && myIsWord(m.b) ? "word" : "phrase";
       arr.push({
         a: m.a, b: m.b, kind: kind,
         a_zh: m.a_zh || "", b_zh: m.b_zh || "", src: "t-mine", y: +m.y || 0, no: +m.no || 0,
-        note: m.from || "我的生词本", gap_src: m.gap_src || "", gap_opt: m.gap_opt || "",
-        psg_zh: m.psg_zh || "", opt_zh: m.opt_zh || "", k: kind === "word" ? 1 : 0, mine: 1, at: m.at || 0
+        note: m.from || "手动框选", gid: m.gid || "",
+        k: kind === "word" ? 1 : 0, mine: 1, at: m.at || 0
       });
     });
     var par = {}, idx = {};
@@ -3759,7 +4101,7 @@
 
   /* ---------- 三个板块：近 11 年 / 旧真题 / 非真题 ---------- */
   var SYN_BOARDS = [
-    { id: "mine", name: "我的生词本", sub: "自己从真题里收进来的同义替换 · 点正文黄绿色高亮点「收入同义生词本」，或在下面手动添加" },
+    { id: "mine", name: "我的同义组", sub: "复盘时在正文 / 题干 / 选项里框选 → 点浮条「同义」，一组可以有多个词（a = b = c），英文和释义都能改" },
     { id: "bage", name: "八哥替换词", sub: "八哥老师《阅读同义替换》讲义 · 14 个专题 156 条 · 英语二在前、英语一在后" },
     { id: "recent", name: "近5年同义替换", sub: "2022–2026 英语二真题：题干、选项对原文的改写点" },
     { id: "old", name: "旧真题同义替换", sub: "2010–2021 英语二真题：同一套抽取口径" },
@@ -3892,29 +4234,29 @@
     }
     if (act.indexOf("open:") === 0) { var i = act.slice(5); SYNUI.open[i] = !SYNUI.open[i]; renderSyn(true); return; }
     if (act === "more") { SYNUI.limit += 60; renderSyn(true); return; }
-    if (act === "madd") {
-      var ma = $("#mine-a") ? $("#mine-a").value : "", mb = $("#mine-b") ? $("#mine-b").value : "";
-      if (myAddPair(ma, mb, { from: "我的生词本 · 手动添加" })) {
-        toast("已加入同义生词本：" + ma.trim() + " ↔ " + mb.trim());
-        SYNUI.board = "mine"; SYNUI.limit = 60; renderSyn(true);
-      }
+    if (act === "newgroup") { openSynEditor({}); return; }
+    if (act.indexOf("gedit:") === 0) {
+      var ge = myGroupById(act.slice(6));
+      if (ge) openSynEditor({ id: ge.id, terms: ge.terms, from: ge.from, no: ge.no });
       return;
     }
-    if (act.indexOf("mdel:") === 0) {
-      var mv = act.slice(5).split("|");
-      myDelPair(decodeURIComponent(mv[0] || ""), decodeURIComponent(mv[1] || ""));
-      toast("已从同义生词本移除");
+    if (act.indexOf("gdel:") === 0) {
+      myDelGroup(act.slice(5));
+      if (S && S.paper) { renderPaper(); renderSide(); }
+      toast("已移除这一组");
       renderSyn(true); return;
     }
     if (act.indexOf("save:") === 0) {
       var sv = act.slice(5).split("|");
       var sa = decodeURIComponent(sv[0] || ""), sb = decodeURIComponent(sv[1] || "");
-      if (myAddPair(sa, sb, { from: "同义板块 · 手动收藏" })) toast("已收进我的生词本：" + sa + " ↔ " + sb);
+      if (myAddPair(sa, sb, { from: "同义板块 · 手动收藏" })) toast("已收进我的同义组：" + sa + " = " + sb);
       renderSyn(true); return;
     }
     if (act === "drill:start") { synDrillStart(); return; }
     if (act === "drill:quit") { SYNUI.drill = null; renderSyn(); return; }
+    if (act === "drill:undo") { synUndo(); return; }
     if (act.indexOf("pick:") === 0) { synPick(+act.slice(5)); return; }
+    if (act.indexOf("rate:") === 0) { synCommit(+act.slice(5)); return; }
     if (act === "next") { synNext(); return; }
   }
 
@@ -3944,18 +4286,43 @@
     }).join("") + "</div>";
     h += '<div class="syn-desc">' + esc(meta.sub) + "</div>";
 
+    /* 「我的同义组」：只有自己框选 / 手打进来的，一条就是一组（a = b = c） */
     if (id === "mine") {
       h += '<div class="mine-add">' +
-        '<input id="mine-a" placeholder="原文用词，如 adjust" autocomplete="off" spellcheck="false">' +
-        '<span class="eq">↔</span>' +
-        '<input id="mine-b" placeholder="题目/选项里的替换词，如 evolve" autocomplete="off" spellcheck="false">' +
-        '<button class="mini primary" data-syn="madd">收进生词本</button>' +
-        '<span class="mine-tip">在复盘里点正文的黄绿色同义替换，也能一键收进来</span></div>';
+        '<button class="mini primary" data-syn="newgroup">＋ 新建一组</button>' +
+        '<span class="mine-tip">在复盘正文 / 题干 / 选项里框选 → 点浮条「同义」，' +
+        '面板里再框一处点「用这段」就能加成 a = b = c；英文和中文都能改。</span></div>';
+      var gs = myGroups();
+      if (!gs.length) {
+        return h + '<div class="empty" style="padding:48px;text-align:center;color:#a8a196">' +
+          "还没有同义组。切到「复盘」，框选原文里的一个词，点浮条上的「同义」就能开始加。</div>";
+      }
+      h += '<div class="syn-grid">' + gs.map(function (gr) {
+        var first = gr.terms[0], second = gr.terms[1] || { w: "" };
+        var rec = g[synKey({ a: first.w, b: second.w })];
+        var chain = gr.terms.map(function (t) {
+          return '<b title="' + esc(t.zh || briefOf(t.w) || "") + '">' + esc(t.w) + "</b>";
+        }).join('<span class="eq">=</span>');
+        var zhs = gr.terms.map(function (t, i) {
+          return '<span title="' + esc(t.w) + '">' + esc(t.zh || briefOf(t.w) || "—") + "</span>";
+        }).join('<span class="eq">·</span>');
+        return '<div class="syn-card" style="border-left-color:hsl(' + synHue(first.w) + ' 42% 62%)">' +
+          '<div class="syn-pair syn-chain-card">' + chain +
+          '<span class="syn-badge t" style="margin-left:auto">' + gr.terms.length + " 词</span></div>" +
+          '<div class="syn-zh">' + zhs + "</div>" +
+          '<div class="syn-meta">' +
+          (gr.no ? "<span>第 " + gr.no + " 题</span>" : "") +
+          (gr.from ? '<span class="syn-badge">' + esc(gr.from) + "</span>" : "") +
+          (rec ? '<span class="syn-badge">' + (rec.b >= 4 ? "已掌握" : "学过 " + rec.b + "/4") + "</span>" : "") +
+          '<button class="syn-msave" data-syn="gedit:' + esc(gr.id) + '" title="改词 / 改释义 / 加减词">编辑</button>' +
+          '<button class="syn-mdel" data-syn="gdel:' + esc(gr.id) + '" title="移除这一组">✕ 移除</button>' +
+          "</div></div>";
+      }).join("") + "</div>";
+      return h;
     }
 
     if (!list.length) {
-      return h + '<div class="empty" style="padding:48px;text-align:center;color:#a8a196">' +
-        (id === "mine" ? "还没收藏。复盘时点正文里的同义替换高亮，或在上面的两栏手动填一对。" : "这个板块还没有条目") + "</div>";
+      return h + '<div class="empty" style="padding:48px;text-align:center;color:#a8a196">这个板块还没有条目</div>';
     }
 
     var shown = list.slice(0, SYNUI.limit);
@@ -3981,13 +4348,10 @@
         (p.k ? '<span class="syn-badge t" title="脱离语境也成立，可进速记">可速记</span>' : "") +
         (rec ? '<span class="syn-badge">' + (rec.b >= 4 ? "已掌握" : "学过 " + rec.b + "/4") + "</span>" : "") +
         (inBook ? '<span class="syn-badge t">生词本 ' + esc(inBook) + "</span>" : "") +
-        (p.mine
-          ? '<button class="syn-mdel" data-syn="mdel:' + encodeURIComponent(p.a) + "|" + encodeURIComponent(p.b) +
-            '" title="从我的生词本移除">✕ 移除</button>'
-          : myHas(p.a, p.b)
-            ? '<span class="syn-badge mine" title="已在「我的生词本」">已收藏</span>'
-            : '<button class="syn-msave" data-syn="save:' + encodeURIComponent(p.a) + "|" + encodeURIComponent(p.b) +
-              '" title="收进「我的生词本」">＋ 生词本</button>') +
+        (myHas(p.a, p.b)
+          ? '<span class="syn-badge mine" title="已在「我的同义组」">已收藏</span>'
+          : '<button class="syn-msave" data-syn="save:' + encodeURIComponent(p.a) + "|" + encodeURIComponent(p.b) +
+            '" title="收进「我的同义组」">＋ 我的组</button>') +
         "</div>" +
         (open ? '<div class="syn-detail">' +
           (p.topic ? '<div><span class="lb">专题</span>' + esc(p.topic) + "</div>" : "") +
@@ -4060,21 +4424,33 @@
       var opts = synShuffle([p.b].concat(synDistract(p.a, p.b)));
       return { p: p, a: p.a, ans: p.b, opts: opts };
     });
-    SYNUI.drill = { q: qs, i: 0, picked: null, reveal: false, right: 0, wrong: 0, miss: [], board: id };
+    SYNUI.drill = { q: qs, i: 0, picked: null, reveal: false, right: 0, wrong: 0, miss: [], board: id, undo: [] };
     renderSyn();
   }
 
-  function synGrade(ok) {
+  /* 评级：1 不认识 / 2 模糊 / 3 认识（和背单词同一套手感）
+   * 关键：选项点错不再当场记账 —— 先给答案，评级键（或空格）才真正写进度，
+   * 期间可以改选项、可以 Ctrl+Z 撤回上一题，因此点歪了不会变成一个错。 */
+  function synGrade(level, snap) {
     var d = SYNUI.drill;
     if (!d) return;
-    var q = d.q[d.i], g = synProg(), key = q.a + "|" + q.ans;
+    var q = d.q[d.i], g = synProg(), key = synKey(q.p);
+    /* 快照必须在统计 +1 之前留好，否则 Ctrl+Z 只退题号、不退对错数 */
+    d.undo = d.undo || [];
+    d.undo.push(snap || { prog: JSON.stringify(g), i: d.i, right: d.right, wrong: d.wrong, miss: d.miss.length });
+    if (d.undo.length > 40) d.undo.shift();
+
     var s = g[key] || { b: 0, r: 0, w: 0, last: 0, due: 0 };
     var now = Date.now();
-    if (ok) {
+    if (level >= 3) {                       /* 认识 */
       s.r = (s.r || 0) + 1;
       s.b = Math.min(5, (s.b || 0) + 1);
       s.due = now + SYN_BOX_MS[s.b];
-    } else {
+    } else if (level === 2) {               /* 模糊：不进箱，半天后再来 */
+      s.r = (s.r || 0) + 1;
+      s.b = Math.max(1, Math.min(s.b || 1, 2));
+      s.due = now + 12 * 3600e3;
+    } else {                                /* 不认识：重置到第 1 箱 */
       s.w = (s.w || 0) + 1;
       s.b = 1;
       s.due = now + SYN_BOX_MS[1];
@@ -4082,35 +4458,51 @@
     s.last = now;
     g[key] = s;
     synSaveProg();
+    d.rated = level;
+  }
+
+  /* 把这一题的账记上，然后翻到下一题 */
+  function synCommit(level) {
+    var d = SYNUI.drill;
+    if (!d || d.i >= d.q.length) return;
+    var q = d.q[d.i];
+    var snap = { prog: JSON.stringify(synProg()), i: d.i, right: d.right, wrong: d.wrong, miss: d.miss.length };
+    var ok = d.picked != null && q.opts[d.picked] === q.ans;
+    if (ok) d.right++; else { d.wrong++; d.miss.push(q); }
+    if (!level) level = ok ? 3 : 1;         /* 空格/回车：按当前选项给个默认评级 */
+    synGrade(level, snap);
+    d.i++; d.picked = null; d.reveal = false; d.rated = 0;
+    renderSyn();
   }
 
   function synPick(k) {
     var d = SYNUI.drill;
     if (!d || d.i >= d.q.length) return;
-    if (d.picked != null) { synNext(); return; }
     var q = d.q[d.i];
+    if (d.reveal && d.picked === k) return;
+    /* 已经看答案还没评级时还能改选项：错点不会立刻变成错题 */
     d.picked = k; d.reveal = true;
-    var ok = q.opts[k] === q.ans;
-    if (ok) d.right++; else { d.wrong++; d.miss.push(q); }
-    synGrade(ok);
     renderSyn();
   }
+  /* 点空白处：没看答案就先看答案（不再直接记错）；已看答案则按默认评级下一题 */
   function synBlank() {
     var d = SYNUI.drill;
     if (!d || d.i >= d.q.length) return;
-    if (d.picked == null) {
-      d.picked = -1; d.reveal = true; d.wrong++; d.miss.push(d.q[d.i]);
-      synGrade(false);
-      renderSyn();
-      return;
-    }
-    synNext();
+    if (!d.reveal) { d.reveal = true; d.picked = null; renderSyn(); return; }
+    synCommit(0);
   }
-  function synNext() {
+  function synNext() { synBlank(); }
+  function synUndo() {
     var d = SYNUI.drill;
-    if (!d) return;
-    d.i++; d.picked = null; d.reveal = false;
+    if (!d || !d.undo || !d.undo.length) { toast("没有可撤销的题目"); return; }
+    var u = d.undo.pop();
+    SYNUI.prog = JSON.parse(u.prog);
+    synSaveProg();
+    d.i = u.i; d.right = u.right; d.wrong = u.wrong;
+    d.miss.length = u.miss;
+    d.picked = null; d.reveal = true; d.rated = 0;
     renderSyn();
+    toast("已撤销上一题");
   }
 
   function synDrillHTML() {
@@ -4136,10 +4528,12 @@
 
     var q = d.q[d.i];
     var pct = Math.round(d.i / d.q.length * 100);
+    var kOpt = ["A", "B", "C", "D"];
     var h2 = '<div class="drill">' +
       '<div class="drill-top"><span>' + (d.i + 1) + " / " + d.q.length + "</span>" +
       '<span class="drill-bar"><i style="width:' + pct + '%"></i></span>' +
       "<span>对 " + d.right + " · 错 " + d.wrong + "</span>" +
+      '<button class="mini" data-syn="drill:undo" style="font-size:11px;padding:1px 8px" title="' + esc(kLabel("syn.undo") || "Ctrl+Z") + '">↶ 撤销</button>' +
       '<button class="mini" data-syn="drill:quit" style="font-size:11px;padding:1px 8px">结束</button></div>' +
       '<div class="drill-q"><div class="drill-w">' + esc(q.a) + "</div>" +
       (d.reveal ? '<div class="drill-wz">' + esc(q.p.a_zh || briefOf(q.a)) + "</div>" : "") +
@@ -4154,12 +4548,13 @@
         else if (d.picked === k) cls += " wrong";
       }
       h2 += '<button class="' + cls + '" data-syn="pick:' + k + '">' +
-        '<span class="k">' + "ABCD"[k] + "</span><span>" + esc(o) + "</span>" +
+        '<span class="k">' + kOpt[k] + "</span><span>" + esc(o) + "</span>" +
         '<span class="z">' + (d.reveal ? esc(briefOf(o)) : "") + "</span></button>";
     });
     h2 += "</div>";
     if (d.reveal) {
       var aZh = q.p.a_zh || briefOf(q.a), bZh = q.p.b_zh || briefOf(q.ans);
+      var okPick = d.picked != null && q.opts[d.picked] === q.ans;
       h2 += '<div class="drill-ctx">' +
         '<div><span class="lb">答案</span><b>' + esc(q.ans) + "</b> <span class=\"z\">" + esc(bZh) + "</span>" +
         '<span class="lb" style="margin-left:14px">题干</span><b>' + esc(q.a) + "</b> <span class=\"z\">" + esc(aZh) + "</span></div>" +
@@ -4169,8 +4564,22 @@
           (q.p.opt_zh ? '<span class="opt-zh">' + esc(synClip(q.p.opt_zh)) + "</span>" : "") + "</div>" : "") +
         (q.p.topic ? '<div><span class="lb">专题</span>' + esc(q.p.topic) + "</div>" : "") +
         '<div class="drill-next">' +
-        (d.picked === -1 ? "已记一次错" : (q.opts[d.picked] === q.ans ? "✓ 对了" : "✗ 记错了")) +
-        " · 点任意处下一题</div></div>";
+        (d.picked == null ? "先自己评一下记没记住（选项可以再改）"
+          : okPick ? "✓ 选对了 · 评一下记没记住" : "✗ 选错了 · 评一下记没记住") +
+        "</div></div>" +
+        /* 评级条：和背单词一样的三档，评完才进下一题 */
+        '<div class="drill-rate">' +
+        '<button class="dr r1" data-syn="rate:1"><b>1</b> 不认识</button>' +
+        '<button class="dr r2" data-syn="rate:2"><b>2</b> 模糊</button>' +
+        '<button class="dr r3' + (okPick ? " rec" : "") + '" data-syn="rate:3"><b>3</b> 认识</button>' +
+        '<span class="dr-kbd">' + esc(kLabel("syn.pick1") || "A") + "~" + esc(kLabel("syn.pick4") || "D") + " 选 · " +
+        "1/2/3 评级 · " + esc(kLabel("syn.next") || "空格") + " 默认下一题 · " +
+        esc(kLabel("syn.undo") || "Ctrl+Z") + " 撤销</span></div>";
+    } else {
+      h2 += '<div class="drill-kbdline">键盘：' +
+        esc(kLabel("syn.pick1") || "A") + " " + esc(kLabel("syn.pick2") || "B") + " " +
+        esc(kLabel("syn.pick3") || "C") + " " + esc(kLabel("syn.pick4") || "D") +
+        " 选答案 · " + esc(kLabel("syn.next") || "空格") + " 看答案 · Esc 退出</div>";
     }
     h2 += "</div>";
     return h2;
@@ -5742,6 +6151,15 @@
       ss("draft:" + S.paper.id, S.drafts);
     });
   }
+
+  /* 作文模块要复用的能力：全词库查词 + 词卡浮层（Key 没配时它会自己降级） */
+  window.KY = window.KY || {};
+  window.KY.dict = {
+    lookup: lookupWord,
+    pop: openWordPop,
+    close: closePop,
+    card: openWord
+  };
 
   var booted = false;
   function bootOnce() {

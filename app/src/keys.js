@@ -9,6 +9,7 @@
 
   var SCOPES = [
     { id: "srs", name: "背单词" },
+    { id: "syn", name: "同义词速记" },
     { id: "paper", name: "做题 / 复盘" },
     { id: "global", name: "全局" }
   ];
@@ -25,6 +26,16 @@
     { id: "srs.list", label: "打开生词库", scope: "srs", def: "L" },
     { id: "srs.undo", label: "撤销上次评级", scope: "srs", def: "Ctrl+z" },
     { id: "srs.exit", label: "退出背单词", scope: "srs", def: "Esc" },
+    { id: "syn.pick1", label: "选 A", scope: "syn", def: "a" },
+    { id: "syn.pick2", label: "选 B", scope: "syn", def: "b" },
+    { id: "syn.pick3", label: "选 C", scope: "syn", def: "c" },
+    { id: "syn.pick4", label: "选 D", scope: "syn", def: "d" },
+    { id: "syn.g1", label: "不认识（重置到第 1 箱）", scope: "syn", def: "1" },
+    { id: "syn.g2", label: "模糊（半天后再来）", scope: "syn", def: "2" },
+    { id: "syn.g3", label: "认识（进下一箱）", scope: "syn", def: "3" },
+    { id: "syn.next", label: "看答案 / 下一题", scope: "syn", def: "Space" },
+    { id: "syn.undo", label: "撤销上一题", scope: "syn", def: "Ctrl+z" },
+    { id: "syn.exit", label: "退出速记", scope: "syn", def: "Esc" },
     { id: "review.bold", label: "选中加粗", scope: "paper", def: "Ctrl+b" },
     { id: "review.underline", label: "选中下划线", scope: "paper", def: "Ctrl+u" },
     { id: "dash.toggle", label: "唤醒 / 收起标注仪表盘", scope: "paper", def: "Alt+z" },

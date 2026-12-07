@@ -12,7 +12,7 @@
 
   var KB = "ky2:";
   var DB_NAME = "ky2db", STORE = "h", KEY = "dir";
-  var doc = { schema: 2, updatedAt: 0, papers: {}, srs: null, settings: null, notes: {}, mypairs: [], meta: {} };
+  var doc = { schema: 2, updatedAt: 0, papers: {}, srs: null, settings: null, notes: {}, mypairs: [], meta: {}, comp: null };
   var dirHandle = null, timer = null, writing = false, dirty = false;
   var status = { supported: false, mode: "none", name: "", lastSave: 0, error: "", needPermission: false };
   try { status.lastSave = +(localStorage.getItem(KB + "lastSave") || 0) || 0; } catch (e) {}
@@ -66,6 +66,7 @@
     doc.settings = stripSecret(ls("settings", {}));
     doc.notes = ls("wnotes", {});
     doc.mypairs = ls("mypairs", []) || [];
+    doc.comp = ls("comp", null);          /* 作文训练（comp.js 独占写） */
     doc.updatedAt = (ls("meta", {}) || {}).updatedAt || 0;
   }
   function stripSecret(s) {
@@ -80,6 +81,7 @@
     if (doc.srs) ss("srs", doc.srs);
     if (doc.notes) ss("wnotes", doc.notes);
     if (doc.mypairs && doc.mypairs.length) ss("mypairs", doc.mypairs);
+    if (doc.comp) ss("comp", doc.comp);
     if (doc.meta && doc.meta.imports) ss("imp", doc.meta.imports);
     if (doc.settings) {
       var keep = ls("settings", {});
@@ -91,7 +93,7 @@
   function fileObj() {
     return { schema: 2, updatedAt: doc.updatedAt || Date.now(), papers: doc.papers, srs: doc.srs,
              settings: stripSecret(doc.settings), notes: doc.notes || {}, mypairs: doc.mypairs || [],
-             meta: doc.meta || {} };
+             meta: doc.meta || {}, comp: doc.comp || null };
   }
   async function readText(name) {
     var fh = await dirHandle.getFileHandle(name).catch(function () { return null; });
@@ -260,6 +262,37 @@
     out.sort(function (x, y) { return (y.at || 0) - (x.at || 0); });
     return out;
   }
+  /* 按 id 合并记录数组：同一条取 rev 大的；rev 相同取更新时间大的。历史不会被覆盖。 */
+  function mergeById(x, y) {
+    var idx = {}, out = [];
+    (x || []).concat(y || []).forEach(function (it) {
+      if (!it || !it.id) return;
+      var at = idx[it.id];
+      if (at == null) { idx[it.id] = out.length; out.push(it); return; }
+      var cur = out[at];
+      var dr = (it.rev || 0) - (cur.rev || 0);
+      var t1 = it.updatedAt || it.submittedAt || 0;
+      var t2 = cur.updatedAt || cur.submittedAt || 0;
+      if (dr > 0 || (dr === 0 && t1 > t2)) out[at] = it;
+    });
+    out.sort(function (p, q) { return (p.createdAt || 0) - (q.createdAt || 0); });
+    return out;
+  }
+  function mergeComp(a, b) {
+    if (!a) return b || null;
+    if (!b) return a;
+    return {
+      v: Math.max(a.v || 1, b.v || 1),
+      attempts: mergeById(a.attempts, b.attempts),
+      templates: mergeById(a.templates, b.templates),
+      errors: mergeById(a.errors, b.errors),
+      vocab: mergeById(a.vocab, b.vocab),
+      improvements: mergeById(a.improvements, b.improvements),
+      memos: mergeById(a.memos, b.memos),
+      imports: mergeById(a.imports, b.imports),
+      ui: Object.assign({}, b.ui || {}, a.ui || {})
+    };
+  }
   function mergeDoc(file) {
     var out = {
       schema: 2, updatedAt: Math.max(doc.updatedAt || 0, (file && file.updatedAt) || 0),
@@ -267,7 +300,8 @@
       notes: mergeNotes(doc.notes, file && file.notes),
       mypairs: mergePairs(doc.mypairs, file && file.mypairs),
       settings: Object.assign({}, (file && file.settings) || {}, stripSecret(doc.settings) || {}),
-      meta: Object.assign({}, (file && file.meta) || {}, doc.meta || {})
+      meta: Object.assign({}, (file && file.meta) || {}, doc.meta || {}),
+      comp: mergeComp(doc.comp, file && file.comp)
     };
     var ids = {};
     Object.keys((file && file.papers) || {}).forEach(function (k) { ids[k] = 1; });
@@ -281,7 +315,7 @@
     var m = mergeDoc(file);
     doc.updatedAt = m.updatedAt || Date.now();
     doc.papers = m.papers; doc.srs = m.srs; doc.settings = m.settings; doc.notes = m.notes || {};
-    doc.mypairs = m.mypairs || []; doc.meta = m.meta;
+    doc.mypairs = m.mypairs || []; doc.meta = m.meta; doc.comp = m.comp || null;
     hydrate(); stamp();
     return m;
   }
@@ -374,6 +408,7 @@
     doc.mypairs = file.mypairs || [];
     doc.updatedAt = file.updatedAt || Date.now();
     doc.meta = file.meta || {};
+    doc.comp = file.comp || null;
     hydrate();
     ss("meta", { updatedAt: doc.updatedAt });
   }
@@ -387,6 +422,7 @@
   function syncSRS(obj) { doc.srs = obj; stamp(); schedule(); }
   function syncNotes(obj) { doc.notes = obj || {}; stamp(); schedule(); }
   function syncPairs(obj) { doc.mypairs = obj || []; stamp(); schedule(); }
+  function syncComp(obj) { doc.comp = obj || null; stamp(); schedule(); }
   function syncSettings(obj) { doc.settings = stripSecret(obj); stamp(); schedule(); }
   /* 导入的卷（docx + 答案库）：存在 meta.imports 里，跟 study.json 一起走 */
   function syncImports(obj) {
@@ -424,6 +460,7 @@
     init: init, connect: connect, requestPermission: requestPermission,
     writeNow: writeNow, syncPaper: syncPaper, syncSRS: syncSRS, syncSettings: syncSettings, syncNotes: syncNotes,
     syncPairs: syncPairs,
+    syncComp: syncComp,
     adopt: adopt, adoptFromFile: function (f) { return importAll(f); },
     adoptMerged: adoptMerged, mergeDoc: mergeDoc, mergeSRS: mergeSRS,
     listHistory: listHistory, readHistory: readHistory,

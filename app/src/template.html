@@ -18,6 +18,7 @@
   <div class="tools">
     <select id="scope" title="练习范围"></select>
     <button id="btn-hist">记录</button>
+    <button id="btn-comp" title="作文训练（2010–2026 英语二写作真题）">作文<i id="comp-badge"></i></button>
     <button id="btn-srs">背单词<i id="srs-badge"></i></button>
     <button id="btn-wdonly" style="display:none" title="背单词模式：只留生词高亮，隐藏批注、答案、译文、划线与解析">只背生词</button>
     <button id="btn-syn">同义</button>
@@ -44,6 +45,10 @@
 <aside id="cmp" hidden aria-hidden="true"></aside>
 <div id="locbar" hidden></div>
 <div id="pop" hidden></div>
+<!-- 同义组编辑器：正文框选后点「同义」打开；a = b = c 都在这里改 -->
+<div id="syned" hidden></div>
+<!-- 作文训练：真题选择 / 限时写作 / 历史作答（全屏面板，与背单词同构） -->
+<div id="comp" hidden></div>
 <div id="modal"></div>
 
 <!-- 标注仪表盘：可拖动 · 加粗/下划线/自由画笔/橡皮/颜色/粗细/撤销/还原/清空 -->
@@ -153,6 +158,8 @@
 <script>__PDFTEXT__</script>
 <script>__ANNOTJS__</script>
 <script>__STOREJS__</script>
+<script>__COMPPROMPT__</script>
+<script>__COMPJS__</script>
 <script>__DASHJS__</script>
 <script>__APPJS__</script>
 </body>

@@ -1,0 +1,232 @@
+<script>
+/* 真浏览器验收：作文 AI 批改（两段式 + 复核裁决 + 定位 + 归档）
+ * 不联网：把 fetch 换成桩，按 system 内容分辨"批改"与"复核"，返回预置 JSON。
+ * 这样验的是**管线与校验逻辑**，不是模型水平。
+ */
+(async function () {
+  var T = [];
+  function t(ok, m) { T.push((ok ? "OK  " : "NG  ") + m); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function $(s) { return document.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function click(el) { if (el) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window })); }
+  function waitFor(fn, n) {
+    return (async function () {
+      for (var i = 0; i < (n || 200); i++) { if (fn()) return true; await sleep(50); }
+      return false;
+    })();
+  }
+  function done() {
+    var bad = T.filter(function (x) { return x.indexOf("NG") === 0; }).length;
+    document.documentElement.setAttribute("data-result",
+      JSON.stringify({ t: T, errs: window.__ERRS || [], fails: bad }));
+    document.title = "DONE fails=" + bad;
+  }
+  window.confirm = function () { return true; };
+
+  var ESSAY = "As is shown in the chart, more and more people likes to study abroad. "
+    + "Many student choose to go abroad every year. In my opion, this trend is good for us. "
+    + "We should improve our knowledge and learn more about the world. "
+    + "This totally nonexistent phrase is here to test locating.";
+  var attemptsMade = 0;
+
+  /* 第一轮：4 条错误（语法/拼写/表达优化/无法定位） */
+  var GRADE_JSON = {
+    schema_version: "1.0",
+    estimated_score: { min: 7, max: 8, max_score: 10, note: "AI估分，仅供参考" },
+    dimensions: {
+      content_completion: { score: 7, note: "两点都写了，但缺具体例子" },
+      language_accuracy: { score: 6, note: "主谓一致与拼写有错" },
+      grammar_spelling: { score: 6, note: "" },
+      vocabulary_expression: { score: 7, note: "" },
+      structure_coherence: { score: 8, note: "" }
+    },
+    grammar_corrections: [
+      { id: "G001", original: "people likes", corrected: "people like", error_type: "grammar",
+        explanation_zh: "people 是复数，谓语要用原形 like。", severity: "major", confidence: 0.98 },
+      { id: "G002", original: "In my opion", corrected: "In my opinion", error_type: "spelling",
+        explanation_zh: "opinion 拼写少了一个 i。", severity: "major", confidence: 0.99 },
+      { id: "G003", original: "improve our knowledge", corrected: "enhance our knowledge", error_type: "expression",
+        explanation_zh: "可以用更地道的搭配。", severity: "minor", confidence: 0.6 },
+      { id: "G004", original: "totally nonexistent phrase", corrected: "nothing", error_type: "grammar",
+        explanation_zh: "这条原文里其实找不到，用来测定位校验。", severity: "major", confidence: 0.5 }
+    ],
+    content_review: {
+      requirements: [
+        { index: 1, requirement: "describe and interpret the chart", status: "partial",
+          evidence: "As is shown in the chart, more and more people likes to study abroad.",
+          problem: "只说了趋势，没有读出具体数据变化。", suggestion: "补一句从 2010 到 2020 的具体变化。" },
+        { index: 2, requirement: "give your comments", status: "done",
+          evidence: "In my opion, this trend is good for us.", problem: "", suggestion: "" }
+      ],
+      missing_points: [], off_topic_points: ["This totally nonexistent phrase"],
+      redundant_points: [], overall_comment: "结构完整，论证偏空。"
+    },
+    content_improvements: [{ original: "this trend is good for us", suggested: "this trend benefits us in two ways",
+      reason_zh: "空泛", type: "task_fulfillment" }],
+    minimal_corrected_essay: "As is shown in the chart, more and more people like to study abroad. Many student choose to go abroad every year. In my opinion, this trend is good for us.",
+    polished_reference_essay: "As the chart indicates, studying abroad has gained growing popularity. In my view, this trend brings both personal and social benefits.",
+    template_candidates: [{ category_path: ["大作文", "第一段", "社会现象"], cue_zh: "如图所示｜某现象日益流行",
+      english: "As the chart indicates, studying abroad has gained growing popularity.",
+      translation_zh: "如图所示，出国留学越来越受欢迎。", usage_notes: "图表作文开头", priority: "core" }],
+    vocabulary_candidates: [{ english: "gain popularity", chinese: "变得流行", example: "", tags: ["趋势"] }],
+    summary: "内容切题但论证单薄，语法有两处硬伤。",
+    needs_human_review: true
+  };
+
+  /* 第二轮：删掉误报的表达优化、修正一条、补一条漏报 */
+  var REVIEW_JSON = {
+    schema_version: "1.0",
+    error_verdicts: [
+      { id: "G001", verdict: "keep", reason_zh: "主谓一致确实错" },
+      { id: "G002", verdict: "keep", reason_zh: "拼写错" },
+      { id: "G003", verdict: "drop", reason_zh: "improve our knowledge 本身正确，属表达偏好不是错误" },
+      { id: "G004", verdict: "drop", reason_zh: "原文中找不到该片段" }
+    ],
+    missed_errors: [{ original: "Many student", corrected: "Many students",
+      error_type: "grammar", explanation_zh: "Many 后接可数名词复数。", severity: "major", confidence: 0.9 }],
+    requirement_verdicts: [{ index: 1, status: "partial", reason_zh: "确实缺数据" }],
+    essay_notes: { minimal: "", polished: "" },
+    summary: "删 2 条误报，补 1 条漏报。"
+  };
+
+  /* ---- fetch 桩 ---- */
+  var calls = [];
+  window.fetch = function (url, opt) {
+    var body = {};
+    try { body = JSON.parse((opt && opt.body) || "{}"); } catch (e) {}
+    var sys = ((body.messages || [])[0] || {}).content || "";
+    var isReview = /独立的复核教师/.test(sys);
+    calls.push({ url: String(url), review: isReview, model: body.model, rf: !!(body.response_format) });
+    var payload = isReview ? REVIEW_JSON : GRADE_JSON;
+    return Promise.resolve({
+      ok: true, status: 200,
+      json: function () {
+        return Promise.resolve({
+          choices: [{ message: { content: JSON.stringify(payload) } }],
+          usage: { prompt_tokens: 100, completion_tokens: 200 }
+        });
+      },
+      text: function () { return Promise.resolve(""); }
+    });
+  };
+
+  try {
+    await waitFor(function () { return !!window.__booted; });
+    t(!!window.__booted, "boot 完成");
+
+    /* 配一个假 Key（复用阅读模块的 settings 通道） */
+    localStorage.setItem("ky2:settings", JSON.stringify({
+      apiKey: "sk-test-only", baseUrl: "https://api.deepseek.com", modelWord: "deepseek-chat"
+    }));
+    t(!!window.KY.compPrompt, "提示词模块已加载");
+    t(/grade-v1\.0/.test(KY.compPrompt.version), "提示词版本号可读：" + KY.compPrompt.version);
+
+    /* 造一条已交卷记录 */
+    click(document.getElementById("btn-comp"));
+    await sleep(150);
+    click($('#comp [data-c="pick"][data-qid="2023-english-two-b"]'));
+    await sleep(200);
+    var ta = $("#cw-text");
+    ta.value = ESSAY;
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    await sleep(200);
+    click($('#comp [data-c="submit"]'));
+    await sleep(250);
+    var st = KY.comp.state();
+    var a = st.attempts.filter(function (x) { return x.status === "submitted"; }).slice(-1)[0];
+    t(!!a, "已生成一条交卷记录");
+
+    /* ---------- 1. 两段式调用 ---------- */
+    click($('#comp [data-c="grade"]'));
+    await waitFor(function () { return !!(a.grade) || KY.comp.state().attempts.slice(-1)[0].gradeStatus === "error"; }, 200);
+    a = KY.comp.state().attempts.filter(function (x) { return x.id === a.id; })[0];
+    t(calls.length === 2, "发了两次请求（批改 + 复核），实际 " + calls.length);
+    t(calls[0] && calls[0].review === false, "第一次是批改");
+    t(calls[1] && calls[1].review === true, "第二次是独立复核");
+    t(calls[0] && calls[0].rf === true, "批改请求带 response_format=json_object");
+    t(calls[0] && calls[0].model === "deepseek-chat", "使用的模型来自现有设置：" + (calls[0] && calls[0].model));
+    t(!!a.grade, "批改结果已落库");
+    t(a.grade && /grade-v1\.0/.test(a.grade.ver), "记录里带提示词版本");
+
+    /* ---------- 2. 复核裁决真的生效 ---------- */
+    var ids = (a.grade.corrections || []).map(function (c) { return c.id; });
+    t(ids.indexOf("G003") < 0, "复核判 drop 的表达优化已从错误里移除（improve 未被当语法错）");
+    t(ids.indexOf("G004") < 0, "复核判 drop 的不可定位条目已移除");
+    t(ids.indexOf("G001") >= 0 && ids.indexOf("G002") >= 0, "真错误保留 G001/G002");
+    var missed = (a.grade.corrections || []).filter(function (c) { return c.from_review; });
+    t(missed.length === 1 && missed[0].original === "Many student", "复核补漏的 1 条已并入（id=" + (missed[0] && missed[0].id) + "）");
+    t(a.grade.review && a.grade.review.stats.drop === 2 && a.grade.review.stats.missed === 1,
+      "复核统计正确：删 " + (a.grade.review && a.grade.review.stats.drop) + " 补 " + (a.grade.review && a.grade.review.stats.missed));
+
+    /* ---------- 3. 定位与高亮 ---------- */
+    var located = (a.grade.corrections || []).filter(function (c) { return c.start >= 0; });
+    t(located.length === (a.grade.corrections || []).length, "全部错误都能在原文定位（" + located.length + "/" + a.grade.corrections.length + "）");
+    t($$("#comp mark.cw-mk").length === located.length, "正文里渲染了 " + $$("#comp mark.cw-mk").length + " 处标记");
+    var mark = $("#comp mark.cw-mk");
+    t(mark && /people likes/.test(mark.textContent), "第一处标记就是 people likes");
+    t(mark && mark.classList.contains("err"), "语法错误用红色（err）类");
+
+    /* ---------- 4. 评分与内容核对 ---------- */
+    t(/7–8/.test($("#comp .cw-gscore").textContent), "显示估分区间 7–8");
+    t($$("#comp .cw-req-i").length === 2, "要求逐项列出 2 条");
+    t($("#comp .cw-req-i.partial") && $("#comp .cw-req-i.done"), "状态区分 partial / done");
+    t(/没有读出具体数据变化/.test($("#comp").textContent), "partial 项给了具体问题");
+    t($$("#comp .cw-dim").length === 5, "五个评分维度都在");
+    t(/最小修改版/.test($("#comp").textContent) && /完整润色版/.test($("#comp").textContent), "两份参考作文都在");
+    t(/值得背的句子/.test($("#comp").textContent), "可积累句子单独列出");
+
+    /* ---------- 5. 错题归档：累计不重复 ---------- */
+    var state0 = KY.comp.state();
+    var n0 = state0.errors.length;
+    var btn = $('#comp [data-c="err-take"]');
+    click(btn);
+    await sleep(120);
+    var s1 = KY.comp.state();
+    t(s1.errors.length === n0 + 1, "加入错题本 → 新增 1 条");
+    t(s1.errors.slice(-1)[0].count === 1, "计数从 1 开始");
+    click($('#comp [data-c="err-take"]'));      // 同一按钮再点＝撤销
+    await sleep(120);
+    var s2 = KY.comp.state();
+    t(s2.errors.length === n0, "再点一次 → 撤销，不残留");
+    click($('#comp [data-c="err-take"]'));
+    await sleep(120);
+    var s3 = KY.comp.state();
+    t(s3.errors.length === n0 + 1, "再次加入只有 1 条（按 原文+改法 去重）");
+
+    /* ---------- 6. 复制复核材料 ---------- */
+    var mat = KY.comp._gpt(a.id);
+    t(/人工复核请求/.test(mat), "复核材料有标题");
+    t(/更多.*people likes|people likes/.test(mat), "材料含我的原文");
+    t(/"grammar_corrections"/.test(mat), "材料含统一 JSON 结构");
+    t(/小作文 \/ 书信/.test(mat), "材料含模板库真实分类（导入时按它校验模板候选）");
+    t(/attempt_id: /.test(mat) && /question_id: /.test(mat), "材料带 attempt_id / question_id（防串号）");
+
+    /* ---------- 7. 重新批改会再调一次 ---------- */
+    var before = calls.length;
+    click($('#comp [data-c="grade"][data-force="1"]'));
+    await waitFor(function () { return calls.length > before; }, 100);
+    await sleep(300);
+    t(calls.length === before + 2, "重新批改又发了 2 次请求（" + (calls.length - before) + "）");
+
+    /* ---------- 8. 失败要说清楚，不能假装成功 ---------- */
+    window.fetch = function () {
+      return Promise.resolve({ ok: false, status: 401, text: function () { return Promise.resolve("invalid api key"); },
+        json: function () { return Promise.resolve({}); } });
+    };
+    var a2 = KY.comp.state().attempts.filter(function (x) { return x.id === a.id; })[0];
+    a2.grade = null;
+    a2.gradeStatus = "";
+    await KY.comp._grade(a.id);
+    a2 = KY.comp.state().attempts.filter(function (x) { return x.id === a.id; })[0];
+    t(a2.gradeStatus === "error", "401 时标记为失败");
+    t(/401|api key/i.test(a2.gradeErr || ""), "错误信息带状态码：" + (a2.gradeErr || "").slice(0, 60));
+    t(!a2.grade, "失败时不写入半截批改结果");
+
+    done();
+  } catch (e) {
+    t(false, "脚本异常：" + (e && e.message));
+    done();
+  }
+})();
+</script>
