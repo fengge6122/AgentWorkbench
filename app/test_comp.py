@@ -11,6 +11,7 @@
     python app/test_comp.py --v5      # V1.7 替换词组 / 报告编辑 / 提示词中心
     python app/test_comp.py --v11     # V1.11 批1：清空/快捷键/删候选/原句开关/图意/组头
     python app/test_comp.py --v11b    # V1.11 批2：校对屏版式 + 为什么错
+    python app/test_comp.py --v11c    # V1.11 批3：目录可编辑 + 多选默写
     python app/test_comp.py --pack    # 一键打包 md（整库整理稿）
     python app/test_comp.py --keep     # 保留临时 html 便于手动看
 """
@@ -75,6 +76,8 @@ def main():
         post_name = "test_comp_v11_post.html"
     elif "--v11b" in sys.argv:
         post_name = "test_comp_v11b_post.html"
+    elif "--v11c" in sys.argv:
+        post_name = "test_comp_v11c_post.html"
     elif "--pack" in sys.argv:
         post_name = "test_comp_pack_post.html"
     else:

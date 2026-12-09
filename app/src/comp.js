@@ -2873,6 +2873,11 @@
   }
 
   /* 路径 → 深度优先序号（主区分组就按这个排，而不是数组顺序） */
+  function resolveAlias(p) {
+    var a = C.ui.pathAlias || {}, n = 0;
+    while (a[p] && n++ < 6) p = a[p];
+    return p;
+  }
   function tplPathOrder() {
     var m = {}, i = 0;
     (function walk(node) {
@@ -2881,7 +2886,222 @@
         walk(k);
       });
     })(tplTree());
+    /* 改名后新路径不在骨架上 → 用别名找回原来的序位，别让整组掉到列表末尾 */
+    Object.keys(C.ui.pathAlias || {}).forEach(function (np) {
+      if (m[np] != null) return;
+      var op = resolveAlias(np);
+      if (m[op] != null) m[np] = m[op];
+    });
     return m;
+  }
+
+  /* ---------------- R6b：多选分类一起默写 ---------------- */
+  function catsSel() {
+    return Array.isArray(C.ui.memoCats) ? C.ui.memoCats.slice() : [];
+  }
+  function setCats(list) {
+    C.ui.memoCats = (list || []).filter(Boolean);
+    save();
+  }
+  function inPrefix(p, pre) {
+    return p === pre || p.indexOf(pre + " / ") === 0;
+  }
+  function coveredBy(sel, p) {
+    for (var i = 0; i < sel.length; i++) if (inPrefix(p, sel[i])) return sel[i];
+    return "";
+  }
+  /* 0 未选 / 1 半选（有子孙被勾）/ 2 全选（自己或祖先被勾） */
+  function selState(node, sel) {
+    var p = node.path.join(" / ");
+    if (coveredBy(sel || catsSel(), p)) return 2;
+    for (var i = 0; i < (sel || catsSel()).length; i++) {
+      if ((sel || catsSel())[i].indexOf(p + " / ") === 0) return 1;
+    }
+    return 0;
+  }
+  function toggleCat(path) {
+    var sel = catsSel(), cov = coveredBy(sel, path);
+    if (cov) {
+      /* 已选（自己或祖先）→ 连同覆盖它的那一条一起取消，并把子孙清掉 */
+      setCats(sel.filter(function (x) { return x !== cov && !inPrefix(x, path); }));
+      return;
+    }
+    setCats(sel.filter(function (x) { return !inPrefix(x, path); }).concat([path]));
+  }
+  function selStat() {
+    var sel = catsSel(), seen = {}, v = 0, pend = 0;
+    (load().templates || []).forEach(function (t) {
+      var p = (t.category_path || []).join(" / ");
+      if (!coveredBy(sel, p) || seen[t.id]) return;
+      seen[t.id] = 1;
+      if (t.status === "verified") v++;
+      else if (t.status === "pending") pend++;
+    });
+    return { n: sel.length, v: v, pend: pend };
+  }
+  function catStat(pre) {
+    var v = 0, pend = 0, subs = {};
+    (load().templates || []).forEach(function (t) {
+      var p = (t.category_path || []).join(" / ");
+      if (!inPrefix(p, pre)) return;
+      if (t.status === "verified") v++;
+      else if (t.status === "pending") pend++;
+      var rest = p.slice(pre.length).replace(/^ \/ /, "");
+      if (rest && rest.indexOf(" / ") >= 0) subs[rest.split(" / ")[0]] = 1;
+    });
+    return { v: v, pend: pend, subs: Object.keys(subs).length, total: v + pend };
+  }
+  /* 批量改写 category_path：fn(oldPathArray) → newPathArray；同时记下别名保住排序 */
+  function rewriteCats(oldPath, fn) {
+    var c = load(), oldFull = oldPath.join(" / "), alias = C.ui.pathAlias || (C.ui.pathAlias = {}), n = 0;
+    (c.templates || []).forEach(function (t) {
+      var p = t.category_path || [], s = p.join(" / ");
+      if (!inPrefix(s, oldFull)) return;
+      var np = fn(p.slice());
+      if (!np || !np.length) return;
+      var nf = np.join(" / ");
+      if (nf === s) return;
+      alias[nf] = s;
+      t.category_path = np;
+      t.updatedAt = Date.now();
+      t.rev = (t.rev || 1) + 1;
+      n++;
+    });
+    /* 展开状态也要跟着改名，否则改名后子树是收起的，点不到里面 */
+    if (C.ui.tplOpen && typeof C.ui.tplOpen === "object") {
+      var no = {};
+      Object.keys(C.ui.tplOpen).forEach(function (k) {
+        if (inPrefix(k, oldFull)) no[fn(k.split(" / ")).join(" / ")] = C.ui.tplOpen[k];
+        else no[k] = C.ui.tplOpen[k];
+      });
+      C.ui.tplOpen = no;
+    }
+    /* 选中态 / 当前定位也跟着走 */
+    if (C.ui.memoCats && C.ui.memoCats.length) {
+      C.ui.memoCats = C.ui.memoCats.map(function (x) { return inPrefix(x, oldFull) ? fn(x.split(" / ")).join(" / ") : x; });
+    }
+    if (C.ui.tplCur && inPrefix(C.ui.tplCur, oldFull)) C.ui.tplCur = fn(C.ui.tplCur.split(" / ")).join(" / ");
+    save();
+    return n;
+  }
+  function allCatPaths() {
+    return catAllPaths(tplTree()).map(function (x) { return x.path.join(" / "); });
+  }
+  /* 目录节点 ⋯ 菜单 */
+  function treeMenu(path) {
+    var pp = String(path || "").split(" / ").filter(Boolean);
+    if (!pp.length) return;
+    var st = catStat(pp.join(" / "));
+    var html = '<div class="cw-sheet"><div class="cw-sheet-t">' + esc(pp[pp.length - 1]) + "</div>" +
+      '<div class="cw-sheet-b">' +
+        '<div class="cw-hint">' + esc(pp.join(" › ")) + " · " + st.v + " 条已确认" +
+          (st.pend ? " · " + st.pend + " 条待校对" : "") + (st.subs ? " · " + st.subs + " 个子分类" : "") + "</div>" +
+        '<div class="cw-cat-ops">' +
+          '<button class="cw-cat-op" data-c="cat-op" data-op="rename" data-path="' + esc(pp.join(" / ")) + '">重命名</button>' +
+          '<button class="cw-cat-op" data-c="cat-op" data-op="move" data-path="' + esc(pp.join(" / ")) + '">移动到…</button>' +
+          '<button class="cw-cat-op" data-c="cat-op" data-op="merge" data-path="' + esc(pp.join(" / ")) + '">合并到…</button>' +
+          '<button class="cw-cat-op danger" data-c="cat-op" data-op="del" data-path="' + esc(pp.join(" / ")) + '">删除</button>' +
+        "</div>" +
+        '<div class="cw-hint">改名 / 移动会批量改这一层下面所有条目的分类路径；历史错点里的旧路径不追改。</div>' +
+      '</div><div class="cw-sheet-f"><button class="mini primary" data-c="sheet-close">关闭</button></div></div>';
+    sheet(html);
+  }
+  function treePickTargets(path, forMerge) {
+    var self = String(path || "");
+    var list = allCatPaths().filter(function (p) {
+      if (p === self) return false;
+      if (p.indexOf(self + " / ") === 0) return false;      /* 不能移到自己的子孙里 */
+      return true;
+    });
+    return '<option value="">（顶层）</option>' + list.map(function (p) {
+      return '<option value="' + esc(p) + '">' + esc(p.split(" / ").join(" › ")) + "</option>";
+    }).join("");
+  }
+  function catOpSheet(path, op) {
+    var pp = String(path || "").split(" / ").filter(Boolean);
+    if (!pp.length) return;
+    var full = pp.join(" / "), st = catStat(full);
+    var title = { rename: "重命名", move: "移动到", merge: "合并到", del: "删除" }[op] || "";
+    var body = "";
+    if (op === "rename") {
+      body = '<label class="lf">新的这一层名字</label>' +
+        '<input id="cat-op-name" value="' + esc(pp[pp.length - 1]) + '">' +
+        '<div class="cw-hint">将影响 <b>' + st.total + "</b> 条（已确认 " + st.v + " / 待校对 " + st.pend + "）" +
+          (st.subs ? "，涉及 " + st.subs + " 个子分类" : "") + "。</div>";
+    } else if (op === "move" || op === "merge") {
+      body = '<label class="lf">' + (op === "move" ? "挂到哪个父分类下" : "合并进哪个分类") + "</label>" +
+        '<select id="cat-op-to">' + treePickTargets(full, op === "merge") + "</select>" +
+        '<div class="cw-hint">将影响 <b>' + st.total + "</b> 条（已确认 " + st.v + " / 待校对 " + st.pend + "）。" +
+          (op === "merge" ? "两边同名的会并到目标分类里。" : "") + "</div>";
+    } else {
+      body = '<div class="cw-hint">这个分类下还有 <b>' + st.total + "</b> 条（已确认 " + st.v + " / 待校对 " + st.pend + "）。" +
+        "非空分类不能直接删——先把条目移走或合并到别处。</div>";
+    }
+    var html = '<div class="cw-sheet"><div class="cw-sheet-t">' + title + " · " + esc(pp[pp.length - 1]) + "</div>" +
+      '<div class="cw-sheet-b cw-form">' + body + "</div>" +
+      '<div class="cw-sheet-f">' +
+        '<button class="mini" data-c="sheet-close">取消</button>' +
+        (op === "del"
+          ? (st.total ? '<button class="mini" disabled>先移走条目</button>'
+                      : '<button class="mini primary" data-c="cat-op-do" data-op="del" data-path="' + esc(full) + '">确认删除</button>')
+          : '<button class="mini primary" data-c="cat-op-do" data-op="' + op + '" data-path="' + esc(full) + '">确认</button>') +
+      "</div></div>";
+    sheet(html);
+  }
+  function catOpDo(path, op) {
+    var pp = String(path || "").split(" / ").filter(Boolean);
+    if (!pp.length) return;
+    var full = pp.join(" / ");
+    if (op === "rename") {
+      var nm = String((($("#cat-op-name") || {}).value) || "").trim();
+      if (!nm) { toast("先写个新名字"); return; }
+      if (nm.indexOf("/") >= 0) { toast("名字里不要带 /"); return; }
+      if (nm === pp[pp.length - 1]) { closeSheet(); return; }
+      var n1 = rewriteCats(pp, function (p) {
+        return p.slice(0, pp.length - 1).concat([nm]).concat(p.slice(pp.length));
+      });
+      SHEET_DIRTY = 1;
+      closeSheet();
+      renderTpl();
+      toast("已改名，影响 " + n1 + " 条");
+      return;
+    }
+    if (op === "move") {
+      var to = String((($("#cat-op-to") || {}).value) || "");
+      var base = to ? to.split(" / ") : [];
+      /* 保留节点自己这一层：挂到新父目录下，而不是把它压平掉 */
+      var n2 = rewriteCats(pp, function (p) { return base.concat(p.slice(pp.length - 1)); });
+      SHEET_DIRTY = 1;
+      closeSheet();
+      renderTpl();
+      toast("已移动，影响 " + n2 + " 条");
+      return;
+    }
+    if (op === "merge") {
+      var to2 = String((($("#cat-op-to") || {}).value) || "");
+      if (!to2) { toast("先选一个目标分类"); return; }
+      var base2 = to2.split(" / ");
+      var n3 = rewriteCats(pp, function (p) { return base2.concat(p.slice(pp.length)); });
+      C.ui.memoCats = catsSel().filter(function (x) { return !inPrefix(x, full); });
+      SHEET_DIRTY = 1;
+      closeSheet();
+      renderTpl();
+      toast("已合并，影响 " + n3 + " 条");
+      return;
+    }
+    if (op === "del") {
+      var st2 = catStat(full);
+      if (st2.total) { toast("下面还有 " + st2.total + " 条，先移走再删"); return; }
+      var alias = C.ui.pathAlias || {};
+      Object.keys(alias).forEach(function (k) { if (k === full || k.indexOf(full + " / ") === 0) delete alias[k]; });
+      C.ui.memoCats = catsSel().filter(function (x) { return x !== full; });
+      save();
+      SHEET_DIRTY = 1;
+      closeSheet();
+      renderTpl();
+      toast("空分类已移除");
+      return;
+    }
   }
 
   /* 目录树 HTML。搜索时只保留命中路径及其祖先，免得树比结果还长 */
@@ -2907,7 +3127,10 @@
       })(root, 1);
       save();
     }
+    var sel = catsSel();
     var out = '<div class="cw-tree-h">目录' +
+      '<button class="mini cw-tree-q" data-c="tree-sel-all" title="勾上全部末级分类">全选</button>' +
+      '<button class="mini cw-tree-q" data-c="tree-sel-none">清空</button>' +
       '<button class="mini cw-tree-x" data-c="tree-open">收起</button></div>';
     var any = false;
     (function walk(node, lv) {
@@ -2917,11 +3140,15 @@
         if (!subCount(k)) return;
         any = true;
         var isOpen = !!open[kp];
+        var ck = selState(k, sel);
         out += '<div class="cw-tn-row" style="--lv:' + (k.path.length - 1) + '">' +
+          '<button class="cw-tn-ck' + (ck === 2 ? " on" : ck === 1 ? " half" : "") + '" data-c="tree-sel" data-path="' + esc(kp) +
+            '" title="勾上 = 连同全部子分类一起默写">' + (ck === 2 ? "☑" : ck === 1 ? "▣" : "☐") + "</button>" +
           '<button class="cw-tn-ar' + (k.kids.length ? "" : " leaf") + '" data-c="tree-fold" data-path="' + esc(kp) + '" title="展开 / 折叠">' +
             (k.kids.length ? (isOpen ? "▾" : "▸") : "·") + "</button>" +
           '<button class="cw-tn' + (C.ui.tplCur === kp ? " on" : "") + '" data-c="tree-go" data-path="' + esc(kp) + '">' +
             esc(k.name) + '<span class="cw-tn-n">' + subCount(k) + "</span></button>" +
+          '<button class="cw-tn-more" data-c="tree-menu" data-path="' + esc(kp) + '" title="改名 / 移动 / 合并 / 删除">⋯</button>' +
         "</div>";
         if (isOpen) walk(k, lv + 1);
       });
@@ -3149,6 +3376,25 @@
     sheet(html);
   }
 
+  /* 底部选中条：只在勾了分类时出现 */
+  function memoSelBar() {
+    var sel = catsSel();
+    if (!sel.length) return "";
+    var st = selStat();
+    var lim = C.ui.memoLimit == null ? 20 : +C.ui.memoLimit;
+    return '<div class="cw-selbar">' +
+      '<div class="cw-selbar-t">已选 <b>' + st.n + "</b> 个分类 · 已确认 <b>" + st.v + "</b> 句" +
+        (st.pend ? ' · <span class="cw-hint">另有 ' + st.pend + " 条待校对不参与</span>" : "") + "</div>" +
+      '<div class="cw-selbar-a">' +
+        '<span class="cw-hint">上限</span>' +
+        [[20, "20"], [50, "50"], [0, "全部"]].map(function (x) {
+          return '<button class="cw-chip' + (lim === x[0] ? " on" : "") + '" data-c="memo-limit" data-v="' + x[0] + '">' + x[1] + "</button>";
+        }).join("") +
+        '<button class="mini" data-c="memo-sel-clear">清空</button>' +
+        '<button class="mini primary" data-c="memo-sel-start"' + (st.v ? "" : " disabled") + ">开始默写</button>" +
+      "</div></div>";
+  }
+
   function renderTpl() {
     var c = ensureTemplates();
     var all = c.templates;
@@ -3274,6 +3520,7 @@
     html += '<div class="cw-tpl-body" id="tpl-list">' + rows() + "</div>";
     html += "</div>";
     if (C.ui.tplTreeOpen) html += '<div class="cw-tree-mask" data-c="tree-close"></div>';
+    html += memoSelBar();
     if (TPL_NOTES.length) {
       html += '<div class="cw-foot">另有 ' + TPL_NOTES.length +
         " 段原文未能自动配对（讲解、要点、例句混合），保留在 app/data/templates_bank.json 的 notes 里，未强行生成模板。可在「积累」里查看。</div>";
@@ -3355,6 +3602,9 @@
       });
     }
     TEDIT_PF = null;
+    /* 新分类第一次出现时把它和祖先都展开，否则树上看不到刚建的那一组 */
+    C.ui.tplOpen = C.ui.tplOpen || {};
+    for (var oi = 1; oi <= cat.length; oi++) C.ui.tplOpen[cat.slice(0, oi).join(" / ")] = 1;
     save();
     closeSheet();
     if (VIEW === "attempt") renderAttempt(); else renderTpl();
@@ -3702,7 +3952,19 @@
     }
     var pool = (c.templates || []).filter(function (t) { return t.status === "verified"; });
     if (oneId) pool = pool.filter(function (t) { return t.id === oneId; });
-    if (cat) pool = pool.filter(function (t) { return (t.category_path || []).join(" / ") === cat; });
+    if (cat) {
+      var cats = Array.isArray(cat) ? cat.filter(Boolean) : [String(cat)];
+      if (cats.length) {
+        pool = pool.filter(function (t) {
+          var p = (t.category_path || []).join(" / ");
+          for (var i = 0; i < cats.length; i++) {
+            var c0 = cats[i];
+            if (p === c0 || p.indexOf(c0 + " / ") === 0) return true;
+          }
+          return false;
+        });
+      }
+    }
     if (mode === "mine") {
       /* 自己积累的：手动新增、从报告收录、从正文选中——不含 md 导入的那批 */
       pool = pool.filter(function (t) {
@@ -3721,8 +3983,9 @@
     });
   }
 
-  function startMemo(mode, oneId, cat) {
+  function startMemo(mode, oneId, cat, limit) {
     mode = mode || "all";
+    var cats = Array.isArray(cat) ? cat.filter(Boolean) : null;
     var cards = memoPool(mode, oneId, cat);
     if (!cards.length) {
       toast(mode === "err" ? "错题本还是空的，先去批改报告里收几条。"
@@ -3732,11 +3995,13 @@
       return;
     }
     cards.sort(function (a, b) { return priorityOf(b.ref) - priorityOf(a.ref); });
+    var lim = limit == null ? (C.ui.memoLimit == null ? 20 : +C.ui.memoLimit) : +limit;
     MEMO = {
       mode: mode,
-      cat: cat || "",
+      cat: cats && cats.length > 1 ? "已选 " + cats.length + " 个分类" : (cat || ""),
+      cats: cats || (cat ? [cat] : []),
       from: mode === "err" ? "err" : mode === "vocab" ? "vocab" : "tpl",
-      queue: cards.slice(0, 20), i: 0, cur: null, checked: null,
+      queue: lim > 0 ? cards.slice(0, lim) : cards, poolN: cards.length, i: 0, cur: null, checked: null,
       phase: "write",            // write → checked →(drill)→ passed
       pass: 0, passNeed: 2,      // 连续 2 次全对才算过（Q3）
       peekN: 0, peeks: [], peekOn: false,
@@ -4941,6 +5206,21 @@
       renderTpl();
       return;
     }
+    if (c === "tree-sel") { toggleCat(t.dataset.path); renderTpl(); return; }
+    if (c === "tree-sel-all") {
+      var leaves = catAllPaths(tplTree()).filter(function (x) { return x.leaf; })
+        .map(function (x) { return x.path.join(" / "); });
+      setCats(leaves);
+      renderTpl();
+      return;
+    }
+    if (c === "tree-sel-none") { setCats([]); renderTpl(); return; }
+    if (c === "tree-menu") { treeMenu(t.dataset.path); return; }
+    if (c === "cat-op") { catOpSheet(t.dataset.path, t.dataset.op); return; }
+    if (c === "cat-op-do") { catOpDo(t.dataset.path, t.dataset.op); return; }
+    if (c === "memo-limit") { C.ui.memoLimit = +t.dataset.v; save(); renderTpl(); return; }
+    if (c === "memo-sel-clear") { setCats([]); renderTpl(); return; }
+    if (c === "memo-sel-start") { startMemo("all", "", catsSel()); return; }
     if (c === "tree-go") {
       var gk = t.dataset.path;
       C.ui.tplCur = gk;
