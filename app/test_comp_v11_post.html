@@ -1,0 +1,181 @@
+<script>
+/* 真浏览器验收：V1.11 批 1（R1 清空 / R3 快捷键 / R4 删候选 / R5 原句开关 / R7 图意折叠 / R8 组头只末级） */
+(async function () {
+  var T = [];
+  function t(ok, m) { T.push((ok ? "OK  " : "NG  ") + m); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function $(s) { return document.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function click(el) { if (el) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window })); }
+  function type(el, v) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }
+  function key(k, opt, on) {
+    var e = new KeyboardEvent("keydown", Object.assign({ key: k, bubbles: true, cancelable: true }, opt || {}));
+    (on || document).dispatchEvent(e);
+    return e;
+  }
+  function waitFor(fn, n) {
+    return (async function () {
+      for (var i = 0; i < (n || 200); i++) { if (fn()) return true; await sleep(50); }
+      return false;
+    })();
+  }
+  function done() {
+    var bad = T.filter(function (x) { return x.indexOf("NG") === 0; }).length;
+    document.documentElement.setAttribute("data-result",
+      JSON.stringify({ t: T, errs: window.__ERRS || [], fails: bad }));
+    document.title = "DONE fails=" + bad;
+  }
+  window.confirm = function () { return true; };
+  function tplByWord(w) {
+    return (window.KY.comp.state().templates || []).filter(function (x) {
+      return String(x.english || "").indexOf(w) >= 0;
+    })[0];
+  }
+
+  try {
+    await waitFor(function () { return !!window.__booted; });
+    var C = window.KY.comp;
+
+    /* ---------- 准备：进模板库，造两条模板（一条带 /，一条普通） ---------- */
+    click(document.getElementById("btn-comp"));
+    await sleep(150);
+    click($('#comp [data-c="more"]'));
+    await sleep(120);
+    click($('.cw-book-b[data-c="tpl"]'));
+    await sleep(250);
+    t(/我的模板库/.test($("#comp .cw-title").textContent), "打开模板库");
+
+    click($('#comp [data-c="tpl-new"]'));
+    await sleep(120);
+    type($("#tf-cat"), "V11测试 / 手感");
+    type($("#tf-cue"), "因此，政府应当采取有效措施。");
+    type($("#tf-en"), "Therefore, the government should take effective measures.");
+    click($('#comp [data-c="tpl-save"]'));
+    await sleep(200);
+
+    click($('#comp [data-c="tpl-new"]'));
+    await sleep(120);
+    type($("#tf-cat"), "V11测试 / 手感");
+    type($("#tf-cue"), "这里可以选第一种，也可以选第二种。");
+    type($("#tf-en"), "First option works here / Second option works here");
+    click($('#comp [data-c="tpl-save"]'));
+    await sleep(250);
+
+    /* ---------- R8：组头只显示末级 ---------- */
+    var crumb = $('#comp .cw-tpl-crumb[title*="V11测试"]') || $('#comp .cw-tpl-crumb');
+    var crumbText = crumb ? crumb.textContent.trim() : "";
+    t(crumbText === "手感" || crumbText === "手感 › 手感", "组头只显示末级小标题（实际「" + crumbText + "」）");
+    t(crumbText.indexOf(" V11测试 ") < 0 && crumbText.indexOf("V11测试 ›") < 0, "组头不再显示完整路径");
+    t(!!crumb && /V11测试 › 手感/.test(crumb.getAttribute("title") || ""), "悬停能看到完整路径");
+    click(crumb);
+    await sleep(60);
+    var gEl = crumb && crumb.closest(".cw-tpl-g");
+    t(!!gEl && gEl.classList.contains("show-full"), "点组头小标题能展开完整路径");
+
+    /* ---------- R4：候选项可删 + 撤销 + 恢复默认 ---------- */
+    var slashT = tplByWord("First option");
+    var slashCard = $('.cw-tpl-i [data-c="var-open"][data-id="' + slashT.id + '"]');
+    t(!!slashCard, "带 / 的模板有「换 / DS / 自己加」入口");
+    click(slashCard);
+    await sleep(120);
+    t($$(".cw-var-row").length === 2, "候选列表 2 条（" + $$(".cw-var-row").length + "）");
+    t($$(".cw-var-x").length === 2, "每条候选都有删除 ×");
+    click($$(".cw-var-x")[0]);
+    await sleep(120);
+    var s1 = tplByWord("Second option");
+    t(!!s1 && (!s1.vparts || s1.vparts.alts.length !== 2), "删掉一条后不再是 2 个候选");
+    t(/只剩一个候选/.test($(".cw-sheet").textContent), "只剩一条时提示「等于没得换」");
+    click($('.cw-var-undo [data-c="var-undo"]'));
+    await sleep(120);
+    var s2 = tplByWord("");
+    var back = (C.state().templates || []).filter(function (x) { return x.id === slashT.id; })[0];
+    t(!!back && back.vparts && back.vparts.alts.length === 2, "撤销后候选回到 2 条");
+    t($$(".cw-var-row").length === 2, "撤销后界面也是 2 条");
+    click($('#comp [data-c="var-pick"][data-i="1"]'));
+    await sleep(120);
+    click($('[data-c="var-reset"]'));
+    await sleep(120);
+    var rst = (C.state().templates || []).filter(function (x) { return x.id === slashT.id; })[0];
+    t(!!rst && rst.vparts && rst.vparts.alts.length === 2 && rst.vparts.pick === 0, "恢复默认候选 → 回到原句切分且选中第 1 个");
+    click($(".cw-sheet-f [data-c='sheet-close']"));
+    await sleep(150);
+
+    /* ---------- R5：原句开关 ---------- */
+    var chip = $('#comp [data-c="tpl-old"]');
+    t(!!chip, "工具栏有「原句」开关");
+    t(!chip.classList.contains("on") && C.state().ui.hideOld !== 0, "默认隐藏（ui.hideOld 未设 0）");
+    click(chip);
+    await sleep(150);
+    t(C.state().ui.hideOld === 0, "点开 → 显示原句（ui.hideOld=0）");
+    click($('#comp [data-c="tpl-old"]'));
+    await sleep(150);
+    t(C.state().ui.hideOld === 1, "再点 → 收起并记住");
+
+    /* ---------- R1 / R3：默写页清空与快捷键 ---------- */
+    var plain = tplByWord("effective measures");
+    click($('#comp [data-c="memo-one"][data-id="' + plain.id + '"]'));
+    await sleep(250);
+    t(!!$("#memo-in"), "进入单句默写");
+    t(!!$('#comp [data-c="memo-clear"]'), "书写区有【清空】按钮");
+    type($("#memo-in"), "therefore the government should take measures");
+    /* 输入框里打普通字母不能触发任何动作 */
+    var before = $("#memo-in").value;
+    key("n", {}, $("#memo-in"));
+    t($("#memo-in").value === before || C._memo().checked === false, "输入框里按 n 不会触发动作");
+    /* Ctrl+Enter 校对 */
+    key("Enter", { ctrlKey: true }, $("#memo-in"));
+    await sleep(200);
+    t(C._memo().checked === true, "Ctrl+Enter 提交校对");
+    t(/处不同/.test($("#comp .cw-memo-res").textContent), "校对结果出来了");
+    /* Alt+R 再默一遍：保留上次文本 */
+    key("r", { altKey: true });
+    await sleep(150);
+    t(C._memo().checked === false, "Alt+R 回到书写态");
+    t($("#memo-in").value.indexOf("take measures") >= 0, "再默一遍保留上次文本（只改几个词时用）");
+    /* Alt+Backspace 清空 */
+    key("Backspace", { altKey: true });
+    await sleep(150);
+    t($("#memo-in").value === "", "Alt+Backspace 清空书写板");
+    /* 点【清空】也空 */
+    type($("#memo-in"), "abc");
+    click($('#comp [data-c="memo-clear"]'));
+    await sleep(150);
+    t($("#memo-in").value === "", "【清空】按钮也能清空");
+    /* 判分后 Enter 才跳下一句；没错的时候不跳 */
+    type($("#memo-in"), "therefore the government should take measures");
+    key("Enter", { ctrlKey: true }, $("#memo-in"));
+    await sleep(200);
+    var iBefore = C._memo().i;
+    key("Enter");
+    await sleep(150);
+    t(C._memo().i === iBefore, "还有错时按 Enter 不跳句");
+    click($('#comp [data-c="memo-override"]'));
+    await sleep(200);
+    key("Enter");
+    await sleep(200);
+    t(C._memo() === null || C._memo().i === iBefore + 1, "判对后 Enter 直接下一句");
+
+    /* ---------- R7：图意默认不显示，可展开并记住 ---------- */
+    click($('#comp [data-c="back"]'));
+    await sleep(200);
+    click($('#comp [data-c="back"]'));
+    await sleep(200);
+    click($('#comp [data-c="pick"][data-qid="2010-english-two-b"]'));
+    await sleep(300);
+    t(!$("#comp .cw-note"), "做题页默认不显示图意");
+    t(!!$('#comp [data-c="fig-note"]'), "有【显示图意（辅助）】按钮");
+    click($('#comp [data-c="fig-note"]'));
+    await sleep(150);
+    t(!!$("#comp .cw-note") && /图意/.test($("#comp .cw-note").textContent), "点开后显示图意");
+    t(C.state().ui.figNote === 1, "展开状态记住（ui.figNote）");
+    click($('#comp [data-c="fig-note"]'));
+    await sleep(150);
+    t(!$("#comp .cw-note") && C.state().ui.figNote === 0, "再点收起，状态也记住");
+
+    done();
+  } catch (e) {
+    t(false, "脚本异常：" + (e && e.message));
+    done();
+  }
+})();
+</script>

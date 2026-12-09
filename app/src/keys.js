@@ -12,6 +12,7 @@
     { id: "root", name: "词根" },
     { id: "syn", name: "同义词速记" },
     { id: "paper", name: "做题 / 复盘" },
+    { id: "memo", name: "默写" },
     { id: "global", name: "全局" }
   ];
 
@@ -57,6 +58,11 @@
     { id: "dash.select", label: "选择 / 浏览", scope: "paper", def: "Alt+v" },
     { id: "dash.undo", label: "撤销上一步（标注/画笔）", scope: "paper", def: "Ctrl+z" },
     { id: "dash.redo", label: "还原（重做）", scope: "paper", def: "Ctrl+Shift+z" },
+    { id: "memo.submit", label: "提交校对", scope: "memo", def: "Ctrl+Enter", note: "输入框里也能用" },
+    { id: "memo.next", label: "下一句", scope: "memo", def: "Enter", note: "判分后生效；焦点在输入框时按 Enter 仍是换行" },
+    { id: "memo.retry", label: "再默一遍", scope: "memo", def: "Alt+R", note: "保留上次文本，只改错处时用" },
+    { id: "memo.clear", label: "清空书写板", scope: "memo", def: "Alt+Backspace", note: "输入框里也能用；不动历史错点" },
+    { id: "memo.peek", label: "偷看答案", scope: "memo", def: "?", note: "未判分时可用；Alt+P 同效" },
     { id: "mode.do", label: "切到「做题」", scope: "global", def: "Alt+1" },
     { id: "mode.fix", label: "切到「订正」", scope: "global", def: "Alt+2" },
     { id: "mode.review", label: "切到「复盘」", scope: "global", def: "Alt+3" },
@@ -163,8 +169,8 @@
     if (!a) return "";
     if (!k) return a.def ? "" : "";                     /* 允许留空（= 不绑） */
     if (RESERVED[k]) return "「" + label(k) + "」被浏览器占用（" + RESERVED[k] + "），换了也不会生效";
-    if (a.scope === "paper" && k.split("+").length === 1 && /^[a-z0-9]$/.test(k)) {
-      return "做题/复盘里的单键会和输入、点词冲突，请加 Ctrl 或 Alt";
+    if ((a.scope === "paper" || a.scope === "memo") && k.split("+").length === 1 && /^[a-z0-9]$/.test(k)) {
+      return "做题/复盘/默写里的单键会和输入、点词冲突，请加 Ctrl 或 Alt";
     }
     if (map) {
       for (var id2 in map) {

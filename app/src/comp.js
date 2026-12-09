@@ -205,6 +205,40 @@
     };
   }
 
+  /* ---- 默写快捷键（R3）：与阅读模块共用同一份键位设置（localStorage ky2:settings.keys） ---- */
+  function keyMapNow() {
+    var K = root.KY && root.KY.keys;
+    if (!K) return {};
+    var s = {};
+    try { s = JSON.parse(localStorage.getItem("ky2:settings") || "{}") || {}; } catch (e) { s = {}; }
+    return K.apply(K.defaults(), s.keys || {});
+  }
+  function kLab(id) {
+    var K = root.KY && root.KY.keys;
+    if (!K) return "";
+    return K.label(keyMapNow()[id] || "");
+  }
+  /* 返回 "memo.xxx"。同时接受两套写法：归一后的组合键，以及字面单字符（"?" 会被 fromEvent 写成 Shift+?） */
+  function memoKeyAct(e) {
+    var K = root.KY && root.KY.keys;
+    if (!K) return "";
+    var cands = [];
+    var normed = K.norm(K.fromEvent(e) || "");
+    if (normed) cands.push(normed);
+    var raw = String(e.key == null ? "" : e.key);
+    if (raw) {
+      var n2 = K.norm(raw);
+      if (n2 && cands.indexOf(n2) < 0) cands.push(n2);
+    }
+    var map = keyMapNow(), list = K.list;
+    for (var i = 0; i < list.length; i++) {
+      var a = list[i];
+      if (a.scope !== "memo" || !map[a.id]) continue;
+      if (cands.indexOf(map[a.id]) >= 0) return a.id;
+    }
+    return "";
+  }
+
   async function dsCall(system, user, tag) {
     var cfg = aiSettings();
     if (!cfg.key) throw new Error("还没配置 DeepSeek API Key：点右上角 ⚙ 填入后重试");
@@ -778,7 +812,18 @@
         return '<img src="' + esc(typeof src === "string" ? src : src.url) + '" alt="题目配图">';
       }).join("") + "</div>";
     }
-    if (q.figure_note_zh) html += '<div class="cw-note"><b>图意</b>' + esc(q.figure_note_zh) + "</div>";
+    /* R7：图意默认折叠——大作文第一段就是描述图表，先把中文摆出来等于把答案给了。
+       兜底：万一以后出现「只有图意、没有图」的题，仍然直接显示，不然题干是空的。 */
+    if (q.figure_note_zh) {
+      var hasFig = !!(q.images && q.images.length);
+      if (C.ui.figNote || !hasFig) {
+        html += '<div class="cw-note"><b>图意</b>' + esc(q.figure_note_zh) + "</div>";
+        if (hasFig) html += '<div class="cw-note-fold"><button class="mini" data-c="fig-note">收起图意</button></div>';
+      } else {
+        html += '<div class="cw-note-fold"><button class="mini" data-c="fig-note">显示图意（辅助）</button>' +
+          '<span class="cw-hint">先自己看图——这段是写完之后对照用的</span></div>';
+      }
+    }
     if (q.requirements && q.requirements.length) {
       html += '<div class="cw-reqs"><b>本题要求</b><ol>' + q.requirements.map(function (r) {
         return "<li>" + esc(r) + "</li>";
@@ -2906,7 +2951,7 @@
    * 这里保守切分：整句按 / 拆 2–5 段，每段必须以字母开头，含日期/URL 的一律不切。 */
   function tplVars(t) {
     if (!t) return null;
-    if (t.vparts && t.vparts.alts && t.vparts.alts.length > 1) return t.vparts;
+    if (t.vparts && t.vparts.alts && t.vparts.alts.length >= 1) return t.vparts;
     if (t.noVar) return null;
     var s0 = String(t.english || "");
     if (s0.indexOf("/") < 0) return null;
@@ -2915,7 +2960,8 @@
     var segs = s0.split("/").map(function (x) { return x.trim(); }).filter(Boolean);
     if (segs.length < 2 || segs.length > 5) { t.noVar = 1; return null; }
     if (!segs.every(function (x) { return /[A-Za-z]/.test(x.charAt(0)); })) { t.noVar = 1; return null; }
-    t.vparts = { alts: segs, pick: 0 };
+    t.vparts = { alts: segs, pick: 0, raw: s0 };
+    t.vraw = s0;                    /* 记住带 / 的原串，删候选删到只剩一条后还能「恢复默认」 */
     return t.vparts;
   }
   function tplPickVar(id, i, by) {
@@ -2932,22 +2978,100 @@
     var mask = $(".cw-mask");
     if (mask && !mask.hidden) varSheet(id); else renderTpl();
   }
+  var VAR_UNDO = null;            /* 删候选的 10 秒撤销位 */
+  var SHEET_DIRTY = 0;            /* 弹层里改过模板，关掉时要重绘列表 */
   function varSheet(id) {
     var t = tplOf(id), v = tplVars(t);
     if (!v) { toast("这句没有可替换的词组"); return; }
+    var undo = (VAR_UNDO && VAR_UNDO.id === id && Date.now() - VAR_UNDO.at < 10500)
+      ? '<div class="cw-var-undo">已删掉一个候选<button class="mini" data-c="var-undo" data-id="' + esc(id) + '">撤销</button></div>'
+      : "";
     var html = '<div class="cw-sheet"><div class="cw-sheet-t">替换这个词组</div>' +
       '<div class="cw-sheet-b">' +
-        '<div class="cw-hint">点一个候选就换上；换完这句回到「待校对」，等校验通过再用。</div>' +
+        '<div class="cw-hint">点一个候选就换上；换完这句回到「待校对」，等校验通过再用。右边的 × 删掉不想要的候选。</div>' +
+        undo +
         v.alts.map(function (x, i) {
-          return '<button class="cw-var-row' + (v.pick === i ? " on" : "") + '" data-c="var-pick" data-id="' + esc(id) + '" data-i="' + i + '">' +
-            (v.pick === i ? "✓ " : "") + esc(x) + "</button>";
+          return '<div class="cw-var-line">' +
+            '<button class="cw-var-row' + (v.pick === i ? " on" : "") + '" data-c="var-pick" data-id="' + esc(id) + '" data-i="' + i + '">' +
+            '<span class="cw-var-n">' + (i + 1) + "</span>" +
+            (v.pick === i ? "✓ " : "") + esc(x) + "</button>" +
+            '<button class="mini cw-var-x" data-c="var-del" data-id="' + esc(id) + '" data-i="' + i + '" title="删掉这个候选">×</button>' +
+            "</div>";
         }).join("") +
+        (v.alts.length <= 1 ? '<div class="cw-hint">只剩一个候选，等于没得换；再删这句就回到普通句子。</div>' : "") +
         '<div class="cw-var-add"><input id="var-new" placeholder="自己加一个（完整片段）">' +
           '<button class="mini" data-c="var-add" data-id="' + esc(id) + '">加入</button></div>' +
         '<div class="cw-var-ds"><button class="mini" data-c="var-ds" data-id="' + esc(id) + '">让 DS 再换 3 个</button>' +
+          '<button class="mini" data-c="var-reset" data-id="' + esc(id) + '" title="按原句里的 / 重新切分">恢复默认候选</button>' +
           '<span class="cw-hint" id="var-ds-note"></span></div>' +
       '</div><div class="cw-sheet-f"><button class="mini" data-c="sheet-close">关闭</button></div></div>';
     sheet(html);
+  }
+  /* R4：删候选（可撤销 10 秒） */
+  function varDel(id, i) {
+    var t = tplOf(id), v = tplVars(t);
+    if (!t || !v) return;
+    i = parseInt(i, 10);
+    if (isNaN(i) || !v.alts[i]) return;
+    if (v.alts.length <= 1) { toast("只剩一个候选了；想还原就点「恢复默认候选」"); return; }
+    VAR_UNDO = {
+      id: id, at: Date.now(),
+      before: { alts: v.alts.slice(), pick: v.pick, en: t.english, status: t.status, hasV: v.alts.length > 1 }
+    };
+    v.alts.splice(i, 1);
+    if (v.pick >= v.alts.length || v.pick === i) v.pick = 0;
+    t.english = v.alts[v.pick];
+    t.vparts = v;
+    t.status = "pending";
+    t.updatedAt = Date.now();
+    t.rev = (t.rev || 1) + 1;
+    SHEET_DIRTY = 1;
+    save();
+    varSheet(id);
+    setTimeout(function () {
+      if (!VAR_UNDO || VAR_UNDO.id !== id) return;
+      VAR_UNDO = null;
+      var mm = $(".cw-mask");
+      if (mm && !mm.hidden) varSheet(id);
+    }, 10000);
+  }
+  function varUndo(id) {
+    if (!VAR_UNDO || VAR_UNDO.id !== id) return;
+    var t = tplOf(id), b = VAR_UNDO.before;
+    if (!t || !b) return;
+    if (b.alts.length >= 2) {
+      t.vparts = { alts: b.alts.slice(), pick: b.pick, raw: t.vraw || b.en };
+      t.english = b.alts[b.pick] || b.en;
+    } else {
+      t.vparts = null;
+      t.english = b.en;
+    }
+    t.status = b.status || "pending";
+    t.updatedAt = Date.now();
+    t.rev = (t.rev || 1) + 1;
+    VAR_UNDO = null;
+    SHEET_DIRTY = 1;
+    save();
+    varSheet(id);
+  }
+  /* R4：按原句里的 / 重新切分（丢掉删过/加过的） */
+  function varReset(id) {
+    var t = tplOf(id);
+    if (!t) return;
+    var raw = t.vraw || (t.vparts && t.vparts.raw) || "";
+    VAR_UNDO = null;
+    t.vparts = null;
+    t.noVar = 0;
+    if (raw) t.english = raw;
+    var v2 = tplVars(t);
+    if (!v2) { toast("这条没有可恢复的默认候选"); renderTpl(); return; }
+    t.status = "pending";
+    t.updatedAt = Date.now();
+    t.rev = (t.rev || 1) + 1;
+    SHEET_DIRTY = 1;
+    save();
+    varSheet(id);
+    toast("已恢复默认候选");
   }
   function varAdd(id) {
     var t = tplOf(id), v = tplVars(t);
@@ -3009,6 +3133,22 @@
     toast(dir < 0 ? "已上移" : "已下移");
   }
 
+  /* R5：被替换前的原句默认隐藏（列表能多看到一半句子）；要核对随时能点开 */
+  function showOld() { return C.ui.hideOld === 0; }
+  function oldPeek(id) {
+    var t = tplOf(id);
+    if (!t) return;
+    var old = (t.englishBeforeFix || [])[(t.englishBeforeFix || []).length - 1];
+    if (!old) { toast("这条没有旧句"); return; }
+    var html = '<div class="cw-sheet"><div class="cw-sheet-t">被替换前的原句</div>' +
+      '<div class="cw-sheet-b"><div class="cw-tpl-old" style="display:block">' + esc(old.en) + "</div>" +
+      (old.at ? '<div class="cw-hint">改于 ' + new Date(old.at).toLocaleString() + "</div>" : "") +
+      '</div><div class="cw-sheet-f">' +
+        '<button class="mini" data-c="tpl-rollback" data-id="' + esc(id) + '">用回原句</button>' +
+        '<button class="mini primary" data-c="sheet-close">关闭</button></div></div>';
+    sheet(html);
+  }
+
   function renderTpl() {
     var c = ensureTemplates();
     var all = c.templates;
@@ -3037,16 +3177,27 @@
         return x - y;
       });
       var out = "";
+      /* R8：同名末级自动补上一级做前缀，避免两行「细节描述 | 动图图」分不清 */
+      var lastN = {};
+      order.forEach(function (k) {
+        var nm0 = k === "（未分类）" ? k : k.split(" / ").slice(-1)[0];
+        lastN[nm0] = (lastN[nm0] || 0) + 1;
+      });
       order.forEach(function (k) {
         var items = g[k].sort(function (a, b) { return tplSeqOf(a) - tplSeqOf(b); });
         var lv = k === "（未分类）" ? 0 : k.split(" / ").length;
+        var parts = k === "（未分类）" ? [k] : k.split(" / ");
+        var nm = parts[parts.length - 1];
+        var up = parts.length > 1 ? parts[parts.length - 2] : "";
+        var label = (lastN[nm] > 1 && up) ? up + " › " + nm : nm;
         out += '<div class="cw-tpl-g" data-path="' + esc(k) + '" style="--lv:' + lv + '">' +
           '<div class="cw-tpl-h">' +
-            '<span class="cw-tpl-crumb">' + esc(k.split(" / ").join(" › ")) + "</span>" +
+            '<button class="cw-tpl-crumb" data-c="tpl-crumb" title="' + esc(k.split(" / ").join(" › ")) + '">' + esc(label) + "</button>" +
             '<span class="cw-hint">' + items.length + " 条</span>" +
             '<button class="mini cw-tpl-plus" data-c="tpl-new" data-cat="' + esc(k) + '" title="在这一组里加一句">＋</button>' +
             '<button class="mini" data-c="memo-cat" data-cat="' + esc(k) + '">练这一组</button>' +
-          "</div>";
+          "</div>" +
+          '<div class="cw-tpl-full">' + esc(k.split(" / ").join(" › ")) + "</div>";
         items.forEach(function (t) {
           var tag = t.status === "rejected"
             ? '<span class="cw-sev bad">已剔除</span>'
@@ -3064,7 +3215,8 @@
               }).join("") +
               '<button class="mini cw-var-more" data-c="var-open" data-id="' + esc(t.id) + '">换 / DS / 自己加</button>' +
             "</div>" : "") +
-            (old ? '<div class="cw-tpl-old">原句：' + esc(old.en) + "</div>" : "") +
+            (old && showOld() ? '<div class="cw-tpl-old">原句：' + esc(old.en) + "</div>"
+              : old ? '<button class="cw-old-peek" data-c="tpl-old-peek" data-id="' + esc(t.id) + '">原句</button>' : "") +
             '<div class="cw-tpl-zh">' + esc(t.cue_zh) + "</div>" +
             '<div class="cw-tpl-m">' +
               tag +
@@ -3108,6 +3260,7 @@
       [["all", "全部"], ["pending", "待校对"], ["verified", "已确认"], ["rejected", "已剔除"], ["small", "小作文"], ["big", "大作文"]].map(function (x) {
         return '<button class="cw-chip' + (TFIL.scope === x[0] ? " on" : "") + '" data-c="tpl-scope" data-v="' + x[0] + '">' + x[1] + "</button>";
       }).join("") +
+      '<button class="cw-chip' + (showOld() ? " on" : "") + '" data-c="tpl-old" title="显示 / 隐藏被替换前的划线原句">原句</button>' +
       "</div>" +
       '<input id="tpl-q" class="cw-search" placeholder="搜英文 / 中文 / 分类" value="' + esc(TFIL.q) + '">' +
       "</div>";
@@ -3536,8 +3689,10 @@
       return;
     }
     var t = MEMO.cur;
+    var cp = (t.category_path || []);
+    var cFull = cp.join(" / ");
     html += '<div class="cw-memo">';
-    html += '<div class="cw-memo-cat">' + esc((t.category_path || []).join(" / ")) +
+    html += '<div class="cw-memo-cat" title="' + esc(cFull) + '">' + esc(cp.length ? cp[cp.length - 1] : "") +
       (pass ? '<span class="cw-memo-pass">本句 ' + pass + "/" + need + "</span>" : "") +
       ((MEMO.peekN || 0) ? '<span class="cw-memo-peeked">偷看 ' + MEMO.peekN + " 次</span>" : "") + "</div>";
     html += '<div class="cw-memo-cue">' + esc(t.cue_zh) + "</div>";
@@ -3641,6 +3796,7 @@
           ">只练勾选的（" + drillPicked().length + "）</button>" +
           '<button class="mini" data-c="memo-retry">整句重默</button>' +
           '<button class="mini" data-c="memo-skip">跳过这句</button>' +
+          '<button class="mini" data-c="memo-clear" title="清空输入框，历史错点不动">清空</button>' +
           '<button class="mini" data-c="memo-ai">让 AI 看一遍</button>' +
           '<button class="mini" data-c="memo-override">我写对了（标点/大小写差异）</button>';
       }
@@ -3648,22 +3804,20 @@
     } else {
       html += '<div class="cw-memo-a"><button class="mini primary" data-c="memo-check">提交校对</button>' +
         '<button class="mini" data-c="memo-peek">' + (MEMO.peekOn ? "收起答案" : "偷看答案") + "</button>" +
+        '<button class="mini" data-c="memo-clear" title="清空输入框，历史错点不动">清空</button>' +
         '<button class="mini" data-c="memo-show">直接看答案</button></div>' +
-        '<div class="cw-hint cw-memo-tip">快捷键：<code>?</code> 偷看 · <code>Ctrl+Enter</code> 校对</div>';
+        '<div class="cw-hint cw-memo-tip">快捷键：<code>' + esc(kLab("memo.submit")) + "</code> 校对 · <code>" +
+          esc(kLab("memo.retry")) + "</code> 再默 · <code>" + esc(kLab("memo.clear")) + "</code> 清空 · <code>" +
+          esc(kLab("memo.peek")) + "</code> 偷看 · <code>" + esc(kLab("memo.next")) + "</code> 下一句</div>";
     }
     html += "</div></div>";
     paint('<div class="cw-wrap cw-wrap-w">' + html + "</div>");
     var ta = $("#memo-in");
     if (ta) {
-      ta.focus();
+      /* 判分后不再抢焦点：Enter 才能直接落到「下一句」，也不至于让你接着往答案后面打字 */
+      if (!MEMO.checked) ta.focus();
       /* 偷看会重绘，草稿必须留在 MEMO 里，否则重绘就把你写的清空了 */
       ta.addEventListener("input", function () { if (MEMO) MEMO.draft = ta.value; });
-      ta.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!MEMO.checked) memoCheck(); return; }
-        if (e.key === "?" || (e.altKey && String(e.key || "").toLowerCase() === "p")) {
-          if (!MEMO.checked) { e.preventDefault(); memoPeek(); }
-        }
-      });
     }
   }
 
@@ -3891,6 +4045,16 @@
     MEMO.checked = null;
     MEMO.phase = "write";
     MEMO.peekOn = false;
+    renderMemo();
+  }
+  /* R1：清空书写板 —— 只清输入框和本次判定，历史错点 / 对错次数 / 偷看次数都不动 */
+  function memoClear() {
+    if (!MEMO || !MEMO.cur) return;
+    MEMO.checked = null;
+    MEMO.phase = "write";
+    MEMO.peekOn = false;
+    MEMO.ai = null;
+    MEMO.draft = "";
     renderMemo();
   }
   function normWord(s) {
@@ -4230,6 +4394,11 @@
   function closeSheet() {
     var box = $(".cw-mask");
     if (box) { box.hidden = true; box.innerHTML = ""; }
+    /* 弹层里改过模板（删/恢复候选）→ 关掉时把列表刷一遍，别留着旧候选 */
+    if (SHEET_DIRTY) {
+      SHEET_DIRTY = 0;
+      if (VIEW === "tpl") { renderTpl(); return; }
+    }
   }
 
   /* 可点一下的提示（误触回列表后「回到批改报告」用这个，比确认框轻） */
@@ -4443,6 +4612,7 @@
     if (c === "indent") { indentParagraphs(); return; }
     if (c === "save") { save(); toast("已保存"); return; }
     if (c === "fold") { setFold(!el().classList.contains("w-fold")); return; }
+    if (c === "fig-note") { C.ui.figNote = C.ui.figNote ? 0 : 1; save(); renderWrite(); return; }
     if (c === "aln-l") { if (!alignLine("left")) toast("光标先放到要摆的那一行"); return; }
     if (c === "aln-c") { if (!alignLine("center")) toast("光标先放到要摆的那一行"); return; }
     if (c === "aln-r") { if (!alignLine("right")) toast("光标先放到要摆的那一行"); return; }
@@ -4450,6 +4620,13 @@
     if (c === "more") { moreSheet(); return; }
     if (c === "tpl") { navTo("tpl"); render(); return; }
     if (c === "tpl-scope") { TFIL.scope = v; renderTpl(); return; }
+    if (c === "tpl-old") { C.ui.hideOld = showOld() ? 1 : 0; save(); renderTpl(); return; }
+    if (c === "tpl-old-peek") { oldPeek(t.dataset.id); return; }
+    if (c === "tpl-crumb") {
+      var gEl = t.closest(".cw-tpl-g");
+      if (gEl) gEl.classList.toggle("show-full");
+      return;
+    }
     if (c === "tpl-cat") { TFIL.cat = v || ""; renderTpl(); return; }
     if (c === "tpl-new") {
       var preCat = t.dataset.cat;
@@ -4460,6 +4637,9 @@
     if (c === "tpl-dn") { tplMove(t.dataset.id, 1); return; }
     if (c === "var-open") { varSheet(t.dataset.id); return; }
     if (c === "var-pick") { tplPickVar(t.dataset.id, +t.dataset.i, "user"); return; }
+    if (c === "var-del") { varDel(t.dataset.id, t.dataset.i); return; }
+    if (c === "var-undo") { varUndo(t.dataset.id); return; }
+    if (c === "var-reset") { varReset(t.dataset.id); return; }
     if (c === "var-add") { varAdd(t.dataset.id); return; }
     if (c === "var-ds") { varDs(t.dataset.id); return; }
     if (c === "prompt-open") { promptView(t.dataset.k || "grade"); return; }
@@ -4565,6 +4745,7 @@
     if (c === "memo-one") { startMemo("all", t.dataset.id); return; }
     if (c === "memo-mode") { startMemo(v); return; }
     if (c === "memo-check") { memoCheck(false); return; }
+    if (c === "memo-clear") { memoClear(); return; }
     if (c === "memo-peek") { memoPeek(); return; }
     if (c === "memo-retry") { memoRetry(); return; }
     if (c === "memo-drill") { drillStart(); return; }
@@ -4707,6 +4888,56 @@
         setTimeout(function () { item.classList.remove("flash"); }, 1200);
       }
       return;
+    }
+  });
+
+  /* R3：默写页的键盘分发（只在默写视图生效，且不抢打字）
+   * 输入框聚焦时：单键 / Enter 一律当字符，只有带 Ctrl/Alt 的组合和 "?" 才算快捷键。 */
+  document.addEventListener("keydown", function (e) {
+    if (!MEMO || VIEW !== "memo") return;
+    var box = el();
+    if (!box || box.hidden) return;
+    var tag = e.target && e.target.tagName;
+    var typing = tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT";
+    var act = memoKeyAct(e);
+    /* 老习惯兜底：Alt+P 也能偷看（默认键位改掉了也照样能用） */
+    if (!act && e.altKey && String(e.key || "").toLowerCase() === "p") act = "memo.peek";
+    if (!act) return;
+    if (MEMO.mode === "full") {
+      if (act === "memo.submit" && !MEMO.fullRes) { e.preventDefault(); memoFullCheck(); return; }
+      if (act === "memo.retry" && MEMO.fullRes) { e.preventDefault(); MEMO.fullRes = null; renderMemo(); return; }
+      if (act === "memo.clear") {
+        e.preventDefault();
+        var fi = $("#memo-full-in");
+        if (fi) fi.value = "";
+        return;
+      }
+      return;
+    }
+    if (MEMO.phase === "drill" && act !== "memo.clear") return;   /* 专练页只留清空，避免误触跳句 */
+    var combo = /^(Ctrl|Alt)\+/.test(root.KY.keys.norm(root.KY.keys.fromEvent(e) || ""));
+    if (typing && !combo && act !== "memo.peek") return;
+    if (act === "memo.peek" && typing && String(e.key) !== "?") return;
+
+    if (act === "memo.submit") {
+      if (MEMO.checked) return;
+      e.preventDefault(); memoCheck(false); return;
+    }
+    if (act === "memo.next") {
+      if (!MEMO.checked) return;
+      if (MEMO.phase !== "passed" && !MEMO.checked.ok) return;
+      e.preventDefault(); memoNext(); return;
+    }
+    if (act === "memo.retry") {
+      if (!MEMO.checked) return;
+      e.preventDefault(); memoRetry(); return;
+    }
+    if (act === "memo.clear") {
+      e.preventDefault(); memoClear(); return;
+    }
+    if (act === "memo.peek") {
+      if (MEMO.checked) return;
+      e.preventDefault(); memoPeek(); return;
     }
   });
 
