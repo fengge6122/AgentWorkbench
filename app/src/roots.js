@@ -351,7 +351,7 @@
         '<div class="rt-front">' + esc(r.root) + "</div>";
       if (!RU.shown) {
         h += '<div class="srs-blank" data-root="flip"><div class="srs-hint">这个前缀/词根是什么意思？</div>' +
-          '<div class="srs-kbd">Space / 点击空白处</div></div>';
+          '<div class="srs-kbd">Space / 回车 翻面 · R 朗读</div></div>';
       } else {
         h += '<div class="srs-ans"><div class="rt-mean">' + esc(r.meaning) + "</div>" +
           '<div class="rt-wlist">' + (r.words || []).map(function (w) {
@@ -376,7 +376,7 @@
       '<div class="rt-form2">拆解：' + esc(w.formula || "") + "</div>";
     if (!RU.shown) {
       h2 += '<div class="srs-blank" data-root="flip"><div class="srs-hint">它是什么意思？</div>' +
-        '<div class="srs-kbd">Space / 点击空白处</div></div>';
+        '<div class="srs-kbd">Space / 回车 翻面 · R 朗读</div></div>';
     } else {
       h2 += '<div class="srs-ans">' +
         '<div class="srs-g">' + esc((w.zh || []).join(" / ") || "（这个词条没有中文）") + "</div>" +
@@ -401,7 +401,7 @@
       "</div>" +
       '<div class="srs-foot"><button class="mini" data-root="undo">撤销 Ctrl+Z</button>' +
       '<button class="mini" data-root="g4">太熟了（0）</button>' +
-      '<span class="srs-kbd">1 不认识 · 2 模糊 · 3 认识 · 0 太熟 · Esc 退出</span></div>';
+      '<span class="srs-kbd">1 不认识 · 2 模糊 · 3 认识 · 回车 认识 · R 朗读 · Esc 退出</span></div>';
   }
   function pv(c, g) {
     var r = SRS.grade(c, g, Date.now());
@@ -530,17 +530,44 @@
   function keyAct(a) {
     if (!RU) return false;
     if (a === "root.exit") { close(); return true; }
+
+    /* 没进卡片：「学」页的 R / 回车都是「去背」——和背单词那边一个手感 */
     if (RU.tab !== "card" || !RU.started) {
-      if (a === "root.start") { RU.tab = "card"; start(); render(); return true; }
+      if (a === "root.start" || a === "root.say") {
+        RU.tab = "card";
+        if (!RU.started || RU.i >= RU.qlist.length) start();
+        render();
+        return true;
+      }
       return false;
     }
+    /* 背完一轮：回车再来一组 */
+    if (RU.i >= RU.qlist.length) {
+      if (a === "root.start") { start(); render(); return true; }
+      return false;
+    }
+    if (a === "root.say") { sayCurrent(); return true; }
     if (a === "root.flip") { flip(); return true; }
+    if (a === "root.start") {
+      if (!RU.shown) { flip(); return true; }
+      grade(3);                                   /* 翻开了，回车 = 认识 */
+      return true;
+    }
     if (a === "root.g1") { if (RU.shown) grade(1); else flip(); return true; }
     if (a === "root.g2") { if (RU.shown) grade(2); else flip(); return true; }
     if (a === "root.g3") { if (RU.shown) grade(3); else flip(); return true; }
     if (a === "root.g4") { if (RU.shown) grade(4); return true; }
     if (a === "root.undo") { undo(); return true; }
     return false;
+  }
+
+  /* R：例词卡读例词，词根卡读词根本身 */
+  function sayCurrent() {
+    if (!RU || RU.i >= RU.qlist.length) return;
+    var x = RU.qlist[RU.i], it = cardOfQ(x);
+    if (!it) return;
+    if (it.kind === "ex") say(String(it.word.w).toLowerCase());
+    else say(String(it.root.root || "").replace(/[^A-Za-z]/g, ""));
   }
 
   /* 搜索框 / 筛选 / 开关：事件绑定（内容重渲染后重绑，用委托更稳） */

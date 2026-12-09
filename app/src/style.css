@@ -444,6 +444,24 @@ textarea.paste { min-height: 90px; margin-top: 6px; font-size: 12.5px; line-heig
 .srs-tmr { margin-left: 8px; color: #9a9388; }
 .srs-head > .mini:first-child { margin-right: 2px; }
 
+/* 词书切换：生词本 / 高频词汇 / 考研词库，各带自己的待复习与未学数字 */
+.srs-books {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  padding: 8px 16px 0; border-bottom: 1px solid var(--line);
+  background: rgba(255, 253, 249, .96);
+}
+.srs-books .sb {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  min-width: 132px; padding: 6px 12px 5px; cursor: pointer;
+  border: 1px solid var(--line); border-bottom: 0; border-radius: 10px 10px 0 0;
+  background: #f7f4ec; color: var(--sub); font-size: 12px; line-height: 1.35;
+}
+.srs-books .sb b { color: var(--ink); font-size: 13px; }
+.srs-books .sb span { color: #9a9388; }
+.srs-books .sb:hover { border-color: var(--accent); }
+.srs-books .sb.on { background: #fff; border-color: var(--accent); box-shadow: inset 0 2px 0 var(--accent); }
+.srs-books .sb.on b, .srs-books .sb.on span { color: var(--accent); }
+
 .srs-prog { height: 3px; background: #eae5db; }
 .srs-prog i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s ease; }
 

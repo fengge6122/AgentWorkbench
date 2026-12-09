@@ -127,7 +127,7 @@
 <div id="srs" hidden>
   <div class="srs-head">
     <button class="mini" data-srs="close">← 返回</button>
-    <div class="srs-title">间隔背诵</div>
+    <div class="srs-title" id="srs-title">背单词</div>
     <div class="srs-cfg">
       <span>新词</span>
       <button data-srs="new-">−</button><b id="srs-new-limit">20</b><button data-srs="new+">+</button>
@@ -136,12 +136,13 @@
       <button data-srs="rev-">−</button><b id="srs-rev-limit">100</b><button data-srs="rev+">+</button>
       <span class="srs-tmr">明日预计 <b id="srs-next">0</b> 张</span>
     </div>
-    <button class="mini" data-srs="list">生词库</button>
+    <button class="mini" id="srs-listbtn" data-srs="list">生词库</button>
     <div class="srs-srch">
       <input id="srs-q" type="text" placeholder="搜单词 / 中文 / 短语" autocomplete="off" spellcheck="false">
       <kbd>Ctrl K</kbd>
     </div>
   </div>
+  <div class="srs-books" id="srs-books"></div>
   <div id="srs-sr" hidden></div>
   <div class="srs-prog"><i id="srs-prog"></i></div>
   <div class="srs-body" id="srs-body"></div>

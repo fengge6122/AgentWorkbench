@@ -17,6 +17,7 @@
 
   var ACTS = [
     { id: "srs.flip", label: "翻面（看释义）", scope: "srs", def: "Space", note: "点击空白处同效" },
+    { id: "srs.enter", label: "翻面 / 认识（回车继续）", scope: "srs", def: "Enter", note: "没翻面就翻面；翻开了直接算「认识」" },
     { id: "srs.g1", label: "不认识", scope: "srs", def: "1" },
     { id: "srs.g2", label: "模糊", scope: "srs", def: "2" },
     { id: "srs.g3", label: "认识", scope: "srs", def: "3" },
@@ -28,12 +29,13 @@
     { id: "srs.undo", label: "撤销上次评级", scope: "srs", def: "Ctrl+z" },
     { id: "srs.exit", label: "退出背单词", scope: "srs", def: "Esc" },
     { id: "root.flip", label: "翻面（看含义）", scope: "root", def: "Space", note: "点击空白处同效" },
+    { id: "root.say", label: "朗读（例词 / 词根）", scope: "root", def: "R", note: "在「学」页按 R 直接去背" },
     { id: "root.g1", label: "不认识", scope: "root", def: "1" },
     { id: "root.g2", label: "模糊", scope: "root", def: "2" },
     { id: "root.g3", label: "认识", scope: "root", def: "3" },
     { id: "root.g4", label: "太熟了，不再出现", scope: "root", def: "0" },
     { id: "root.undo", label: "撤销上次评级", scope: "root", def: "Ctrl+z" },
-    { id: "root.start", label: "开始背 / 再来一轮", scope: "root", def: "Enter" },
+    { id: "root.start", label: "开始背 / 翻面 / 认识（回车）", scope: "root", def: "Enter" },
     { id: "root.exit", label: "退出词根", scope: "root", def: "Esc" },
     { id: "syn.pick1", label: "选 A", scope: "syn", def: "a" },
     { id: "syn.pick2", label: "选 B", scope: "syn", def: "b" },

@@ -376,8 +376,9 @@
       if (act === "srs.list") { srsUI.view = "card"; renderSRS(); srsSave(); return; }
       return;
     }
-    var st = srsLoad(), c = st.cards[srsUI.q[srsUI.i]];
+    var st = pStore(), c = st.cards[srsUI.q[srsUI.i]] || pCard(srsUI.q[srsUI.i]);
     if (act === "srs.exit") { closeSRS(); return; }
+    if (act === "srs.enter") { srsEnter(); return; }
     if (act === "srs.flip") { srsFlip(); return; }
     if (act === "srs.undo") { srsUndo(); return; }
     if (act === "srs.list") { srsUI.view = "list"; renderSRS(); return; }
@@ -640,10 +641,10 @@
     var bh = $("#btn-hist");
     if (bh) bh.textContent = "记录 " + S.rounds.length;
     renderStoreBadge();
-    /* 顶栏角标 = 单词到期 + 词根今天要做的（同义在背诵中心里单独显示） */
+    /* 顶栏角标 = 三本词书到期之和 + 词根今天要做的（同义在背诵中心里单独显示） */
     var badge = $("#srs-badge");
     var nDue = 0;
-    try { nDue = SRS.plan(srsLoad(), Date.now(), srsLoad().cfg).dueAll; } catch (e) { nDue = 0; }
+    try { nDue = booksDueTotal(); } catch (e) { nDue = 0; }
     if (badge) {
       badge.textContent = nDue ? nDue : "";
       badge.style.display = nDue ? "" : "none";
@@ -2657,7 +2658,7 @@
       var en = sx.querySelector(".sx-en");
       ctx = en ? en.textContent : "";
     } else if (el && el.closest && el.closest(".srs-card")) {
-      var c = srsUI && srsUI.q.length ? srsLoad().cards[srsUI.q[srsUI.i]] : null;
+      var c = srsUI && srsUI.q.length ? pCard(srsUI.q[srsUI.i]) : null;
       ctx = (c && c.ex) || "";
     }
     return { text: txt, rect: rect, ctx: ctx };
@@ -3293,6 +3294,128 @@
     srsGuard();                       // 记录水位 + 每小时快照，防止被覆盖后无从恢复
   }
 
+  /* ---------------- 多本词书（生词本 / 高频词汇 / 考研词库） ----------------
+   * 生词本沿用老的 ky2:srs；另外两本各存一份 ky2:srs:hf / ky2:srs:ky。
+   * 词表是内置数据，只有真背过的词才落卡片——不然 5528 张空卡白占几百 KB。
+   * 三本的 day/cfg 也各存一份，所以同一个词在两本书里的排期互不影响。 */
+  var BOOKS = [
+    { id: "vocab", name: "生词本", sub: "复盘时标出来的" },
+    { id: "hf", name: "高频词汇", sub: "1199 个高频词" },
+    { id: "ky", name: "考研词库", sub: "5528 个考研词" }
+  ];
+  var BOOKIDX = {}, BOOKST = {};
+
+  function bookDef(id) {
+    for (var i = 0; i < BOOKS.length; i++) if (BOOKS[i].id === id) return BOOKS[i];
+    return BOOKS[0];
+  }
+  function isBook(id) { return id === "hf" || id === "ky"; }
+
+  function bookIndex(id) {
+    if (!isBook(id)) return null;
+    if (BOOKIDX[id]) return BOOKIDX[id];
+    var map = {}, list = [], seen = {};
+    if (id === "hf") {
+      (D.wordbank || []).forEach(function (r) {
+        var w = String(r[0] || "").trim();
+        if (!w) return;
+        var k = w.toLowerCase();
+        if (seen[k]) return;
+        seen[k] = 1;
+        map[k] = {
+          w: w, cefr: r[1] || "",
+          /* 词表里的释义按词性分段用 | 隔开，卡片上换成中文分号更顺眼（末尾的 … 保留，表示原文就截断了） */
+          g: String(r[2] || "").replace(/\s*\|\s*/g, "；"),
+          freq: r[3] || 0
+        };
+        list.push(map[k]);
+      });
+    } else {
+      var L = D.lex || {};
+      (L.w || []).forEach(function (w, i) {
+        var k = String(w || "").toLowerCase().trim();
+        if (!k || seen[k]) return;
+        seen[k] = 1;
+        map[k] = { w: w, g: (L.b && L.b[i]) || "", cefr: "", freq: (L.f && L.f[k]) || 0 };
+        list.push(map[k]);
+      });
+    }
+    BOOKIDX[id] = { map: map, list: list };
+    return BOOKIDX[id];
+  }
+
+  function bookStore(id) {
+    if (!isBook(id)) return srsLoad();
+    if (BOOKST[id]) return BOOKST[id];
+    var st = ls("srs:" + id, null) || { v: 1, cards: {}, day: {}, cfg: null };
+    st.cards = st.cards || {};
+    st.day = st.day || {};
+    st.cfg = Object.assign({ newPerDay: 20, revPerDay: 100, mix: 4 }, st.cfg || {});
+    BOOKST[id] = st;
+    return st;
+  }
+  function bookSave(id) {
+    if (!isBook(id)) { srsSave(); return; }
+    var st = bookStore(id);
+    ss("srs:" + id, st);
+    if (window.KY.store && window.KY.store.syncBook) window.KY.store.syncBook(id, st);
+  }
+  /* 面板当前停在哪本词书 */
+  function curBook() { return (srsUI && srsUI.book) || "vocab"; }
+  function pStore() { return bookStore(curBook()); }
+  function pSave() { bookSave(curBook()); }
+  function pCard(key) {
+    var st = pStore(), c = st.cards[key];
+    if (c) return c;
+    var idx = bookIndex(curBook());
+    var it = idx && idx.map[key];
+    return it ? SRS.newCard(it) : null;
+  }
+  /* 一本词书今天要做什么。withQueue=false 只算数字（顶栏角标 / 入口卡片用） */
+  function bookPlan(id, withQueue) {
+    var st = bookStore(id);
+    if (!isBook(id)) {
+      var p0 = SRS.plan(st, Date.now(), st.cfg);
+      p0.cfg = st.cfg;
+      return p0;
+    }
+    var now = Date.now(), cfg = st.cfg, cards = st.cards;
+    var idx = bookIndex(id), due = [], news = [], known = 0;
+    Object.keys(cards).forEach(function (k) {
+      var c = cards[k];
+      if (c.st === SRS.KNOWN) { known++; return; }
+      if (c.st === SRS.NEW) news.push(c);
+      else if (SRS.isDue(c, now)) due.push(c);
+    });
+    due.sort(function (a, b) { return (a.due - b.due) || (b.d - a.d); });
+    news.sort(function (a, b) { return (a.added || 0) - (b.added || 0); });
+    /* 一次都没碰过的词 = 词表 - 已有卡（O(1)，别每帧去遍历 5528 个词） */
+    var fresh = Math.max(0, idx.list.length - Object.keys(cards).length);
+    var out = {
+      dueAll: due.length, newAll: fresh + news.length, known: known,
+      total: idx.list.length, cfg: cfg
+    };
+    if (withQueue) {
+      var pick = news.slice(), room = Math.max(0, (cfg.newPerDay || 0) - news.length);
+      for (var i = 0; i < idx.list.length && room > 0; i++) {
+        var it = idx.list[i];
+        if (cards[it.w.toLowerCase()]) continue;
+        pick.push(SRS.newCard(it));
+        room--;
+      }
+      out.due = due.slice(0, cfg.revPerDay || 0);
+      out.news = pick.slice(0, cfg.newPerDay || 0);
+    }
+    return out;
+  }
+  function booksDueTotal() {
+    var n = 0;
+    BOOKS.forEach(function (b) {
+      try { n += bookPlan(b.id, false).dueAll; } catch (e) {}
+    });
+    return n;
+  }
+
   /* 把各卷已标注的生词并入卡片库（同一词只建一次，释义/例句取最新） */
   function srsImport() {
     var st = srsLoad();
@@ -3630,7 +3753,7 @@
     $("#memo").hidden = true;          /* body 仍锁着，直接进下一个面板 */
     if (what === "word") { openSRS(); return; }
     if (what === "book") {
-      openSRS();
+      openSRS("vocab");                /* 生词本入口：直接停在生词本词书的词表 */
       if (srsUI) { srsUI.view = "list"; renderSRS(); }
       return;
     }
@@ -3648,29 +3771,32 @@
   }
 
   function renderMemo() {
-    var st = srsLoad();
-    var p = SRS.plan(st, Date.now(), st.cfg);
     var rs = (window.KY && KY.roots && KY.roots.stats) ? KY.roots.stats() : null;
     var pairs = (D.syn && D.syn.pairs) ? D.syn.pairs.length : 0;
-    var cards = Object.keys(st.cards).length;
+    var vp = bookPlan("vocab", false), hp = bookPlan("hf", false), kp = bookPlan("ky", false);
+    var cards = vp.total;
+    var dueAll = vp.dueAll + hp.dueAll + kp.dueAll;
+    var newAll = vp.newAll + hp.newAll + kp.newAll;
     var sum = $("#memo-sum");
     if (sum) {
-      sum.textContent = "单词待复习 " + p.dueAll + " · 词根今天 " + (rs ? rs.today : 0) + " 张";
+      sum.textContent = "背单词待复习 " + dueAll + " · 词根今天 " + (rs ? rs.today : 0) + " 张";
     }
-    var dueTxt = p.dueAll ? ("待复习 " + p.dueAll + " · 新词 " + p.newAll)
-      : (p.newAll ? "新词 " + p.newAll + " 张没学" : "今天没有到期的");
+    var dueTxt = dueAll ? ("待复习 " + dueAll + " · 新词 " + newAll)
+      : (newAll ? "今天没有到期的（待学 " + newAll + " 个）" : "三本都背完了");
     var h = '<div class="memo-wrap">' +
       '<div class="memo-grid">' +
-        tile("word", "单词", dueTxt, cards ? ("卡片库 " + cards + " 张") : "还没有生词卡", "背单词", p.dueAll + p.newAll > 0) +
+        tile("word", "背单词", dueTxt,
+             "生词本 " + cards + " · 高频 " + hp.total + " · 考研 " + kp.total, "打开", true) +
         tile("root", "词根", rs ? ("已学 " + rs.rootKnown + " / 60") : "数据未加载",
              rs ? ("例词 " + rs.wordKnown + " / " + rs.totalWords + " · 今天 " + rs.today + " 张") : "先构建一次",
              "学 / 背", !!(rs && rs.today)) +
         tile("syn", "同义替换", pairs ? (pairs + " 对") : "没有数据", "同义词学习 + 速记", "去练", false) +
         tile("book", "生词本", cards ? (cards + " 张") : "空的", "搜索 / 按词看卡片", "打开", false) +
       "</div>" +
-      '<div class="memo-tip">背单词和词根的进度分开算：同一个词在两边都有，互不影响。</div>' +
+      '<div class="memo-tip">背单词里三本词书（生词本 / 高频 / 考研）进度各算各的；词根另算，同一个词在两边都有也互不影响。</div>' +
       "</div>";
     $("#memo-body").innerHTML = h;
+    renderHeader();
   }
 
   function tile(go, title, line1, line2, btn, hot) {
@@ -3682,17 +3808,21 @@
       "</div>";
   }
 
-  function openSRS() {
-    srsImport();
+  function openSRS(book) {
+    var b = book || ls("srsBook", "vocab");
+    if (!BOOKS.some(function (x) { return x.id === b; })) b = "vocab";
+    if (b === "vocab") srsImport();     /* 只有生词本需要从各卷标注里补词 */
     srsUI = { q: [], i: 0, shown: false, undo: [], seen: {}, graded: 0, total: 0, view: "card", autoKey: "",
-              lex: !!ls("lex", false) };
+              book: b, lex: !!ls("lex", false) };
     startGroup();
     $("#srs").hidden = false;
     document.body.classList.add("locked");
     srBind();
+    srResetBox();
     renderSRS();
   }
   function closeSRS() {
+    if (srsUI && srsUI.book) ss("srsBook", srsUI.book);
     $("#srs").hidden = true;
     document.body.classList.remove("locked");
     srsUI = null;
@@ -3701,9 +3831,8 @@
   }
 
   function startGroup() {
-    var st = srsLoad();
-    var p = SRS.plan(st, Date.now(), st.cfg);
-    var cards = SRS.buildQueue(p, st.cfg.mix);
+    var p = bookPlan(curBook(), true);
+    var cards = SRS.buildQueue(p, (p.cfg && p.cfg.mix) || 4);
     srsUI.q = cards.map(srsKey);
     srsUI.i = 0; srsUI.total = srsUI.q.length; srsUI.shown = false; srsUI.graded = 0;
     srsUI.seen = {}; srsUI.plan = p;
@@ -3711,15 +3840,14 @@
 
   /* 改数量后：保留已走完的部分，重排剩余 */
   function rebuildRest() {
-    var st = srsLoad();
-    var p = SRS.plan(st, Date.now(), st.cfg);
-    var rest = SRS.buildQueue(p, st.cfg.mix).map(srsKey).filter(function (k) { return !srsUI.seen[k]; });
+    var p = bookPlan(curBook(), true);
+    var rest = SRS.buildQueue(p, (p.cfg && p.cfg.mix) || 4).map(srsKey).filter(function (k) { return !srsUI.seen[k]; });
     srsUI.q = srsUI.q.slice(0, srsUI.i).concat(rest);
     srsUI.total = srsUI.q.length;
   }
 
   function todayStat(now) {
-    var st = srsLoad(), k = SRS.dayKey(now || Date.now());
+    var st = pStore(), k = SRS.dayKey(now || Date.now());
     if (!st.day[k]) st.day[k] = { newDone: 0, revDone: 0, g1: 0, g2: 0, g3: 0, gk: 0 };
     return st.day[k];
   }
@@ -3831,11 +3959,20 @@
 
   function srsFlip() {
     if (!srsUI || srsUI.shown) return;
-    var st = srsLoad(), c = st.cards[srsUI.q[srsUI.i]];
+    var st = pStore(), c = st.cards[srsUI.q[srsUI.i]] || pCard(srsUI.q[srsUI.i]);
     srsUI.shown = true;
     srsUI.exPage = 0;
     renderSRS();
     if (c) srsAutoSay(c, "after");
+  }
+
+  /* 回车一条龙：没翻面就翻面，翻开了就当「认识」进下一张（和词根那边一致） */
+  function srsEnter() {
+    if (!srsUI) return;
+    if (srsUI.view === "list") { srsUI.view = "card"; renderSRS(); return; }
+    if (srsUI.i >= srsUI.q.length) return;
+    if (!srsUI.shown) { srsFlip(); return; }
+    srsRate(3);
   }
 
   /* ---------- 词族：同根 / 派生 / 同义 / 形近 ----------
@@ -4137,10 +4274,16 @@
 
   function srGoto(w) {
     var k = String(w || "").toLowerCase();
-    var st = srsLoad(), c = st.cards[k];
-    if (!c) { addWordToSRS(k); return; }
+    /* 三本词书里找到哪本就去哪本，都没有就先加进生词本 */
+    var hit = "";
+    ["vocab", "hf", "ky"].forEach(function (b) {
+      if (!hit && bookStore(b).cards[k]) hit = b;
+    });
+    if (!hit) { addWordToSRS(k); hit = "vocab"; }
     closeModal(); srClose();
     if (!srsUI) return;
+    srsUI.book = hit;
+    ss("srsBook", hit);
     srsUI.view = "card";
     srsUI.q = [k];
     srsUI.i = 0; srsUI.total = 1; srsUI.graded = 0; srsUI.shown = false;
@@ -4780,9 +4923,30 @@
     return h;
   }
 
+  /* 顶部词书切换：三本各自的待复习 / 未学 / 总数，一眼看出该背哪本 */
+  function renderBookTabs() {
+    var el = $("#srs-books");
+    if (!el) return;
+    var cur = curBook();
+    el.innerHTML = BOOKS.map(function (b) {
+      var p = bookPlan(b.id, false);
+      var on = b.id === cur;
+      var st = p.dueAll ? "待复习 " + p.dueAll : (p.newAll ? "没有到期" : "全部背完");
+      return '<button class="sb' + (on ? " on" : "") + '" data-srs="book:' + b.id + '" title="' + esc(b.sub) + '">' +
+        '<b>' + esc(b.name) + "</b>" +
+        "<span>" + esc(st) + " · 未学 " + p.newAll + " / " + p.total + "</span>" +
+        "</button>";
+    }).join("");
+    var title = $("#srs-title");
+    if (title) title.textContent = "背单词 · " + bookDef(cur).name;
+    var lb = $("#srs-listbtn");
+    if (lb) lb.textContent = isBook(cur) ? "词表" : "生词库";
+  }
+
   function renderSRS() {
     if (!srsUI) return;
-    var st = srsLoad(), now = Date.now();
+    var st = pStore(), now = Date.now();
+    renderBookTabs();
     $("#srs-new-limit").textContent = st.cfg.newPerDay;
     $("#srs-rev-limit").textContent = st.cfg.revPerDay;
     $("#srs-next").textContent = SRS.tomorrowDue(st, now);
@@ -4794,22 +4958,24 @@
 
     var body = $("#srs-body");
     if (srsUI.total === 0) {
-      var all = Object.keys(st.cards).length;
+      var all = isBook(curBook()) ? bookIndex(curBook()).list.length : Object.keys(st.cards).length;
+      var pl = bookPlan(curBook(), false);
       body.innerHTML = '<div class="srs-done"><div class="sd-emoji">' + (all ? "✓" : "＋") + "</div>" +
-        "<h3>" + (all ? "今天的量已经完成了" : "还没有生词卡片") + "</h3>" +
+        "<h3>" + (all ? "今天的量已经完成了" : "这本词书还没有词") + "</h3>" +
         '<div class="sd-line">' + (all
-          ? "卡片库 " + all + " 张：待复习 " + SRS.plan(st, now, st.cfg).dueAll + " · 未学 " + SRS.plan(st, now, st.cfg).newAll + "。可以把上面的数字调大，或明天再来。"
-          : "去「复盘」模式选中不认识的词 → 标生词，保存后就会出现在这里。") + "</div>" +
+          ? "共 " + pl.total + " 个词：待复习 " + pl.dueAll + " · 未学 " + pl.newAll + " · 已掌握 " + pl.known +
+            "。可以把上面的数字调大，或换一本词书。"
+          : "去「复盘」模式选中不认识的词 → 标生词，保存后就会出现在生词本里。") + "</div>" +
         '<div class="srs-f">' +
           (all ? '<button class="mini primary" data-srs="new+">新词 +5</button>' : "") +
-          '<button class="mini" data-srs="list">看生词库</button>' +
+          '<button class="mini" data-srs="list">' + (isBook(curBook()) ? "看词表" : "看生词库") + "</button>" +
           '<button class="mini" data-srs="close">返回做题</button></div></div>';
       $("#srs-prog").style.width = "0%";
       return;
     }
     if (srsUI.i >= srsUI.q.length) { body.innerHTML = srsDoneHTML(); return; }
 
-    var key = srsUI.q[srsUI.i], c = st.cards[key];
+    var key = srsUI.q[srsUI.i], c = st.cards[key] || pCard(key);
     if (!c) { srsUI.i++; renderSRS(); return; }
 
     /* 卡片露面就读一遍（展开前）；同一张卡重渲染不重复读 */
@@ -4833,7 +4999,8 @@
     if (!srsUI.shown) {
       h += '<div class="srs-blank" data-srs="flip">' +
         '<div class="srs-hint">先自己回忆，点这里看释义</div>' +
-        '<div class="srs-kbd">' + esc(kLabel("srs.flip")) + ' / 点击空白处</div></div>';
+        '<div class="srs-kbd">' + esc(kLabel("srs.flip")) + ' / ' + esc(kLabel("srs.enter")) +
+          ' / 点击空白处</div></div>';
     } else {
       var SENT = window.KY && window.KY.sent;
       var exs = SENT ? SENT.pick(c, 7) : [];
@@ -4859,7 +5026,8 @@
           '<button class="mini" data-srs="undo">撤销 ' + esc(kLabel("srs.undo")) + '</button>' +
           '<button class="mini" data-srs="known">太熟了（' + esc(kLabel("srs.g4")) + '）</button>' +
           '<span class="srs-kbd">' + esc(kLabel("srs.g1")) + ' 不认识 · ' + esc(kLabel("srs.g2")) + ' 模糊 · ' +
-            esc(kLabel("srs.g3")) + ' 认识 · ' + esc(kLabel("srs.ex")) + ' 换组例句</span>' +
+            esc(kLabel("srs.g3")) + ' 认识 · ' + esc(kLabel("srs.enter")) + ' 认识下一张 · ' +
+            esc(kLabel("srs.ex")) + ' 换组例句</span>' +
         "</div>";
     }
     h += "</div>";
@@ -4867,10 +5035,10 @@
   }
 
   function srsDoneHTML() {
-    var st = srsLoad(), ds = todayStat();
+    var st = pStore(), ds = todayStat();
     var done = ds.g1 + ds.g2 + ds.g3;
     var rate = done ? Math.round(ds.g3 / done * 100) : 0;
-    var left = SRS.plan(st, Date.now(), st.cfg);
+    var left = bookPlan(curBook(), false);
     return '<div class="srs-done">' +
       '<div class="sd-emoji">✓</div>' +
       "<h3>这一组完成了</h3>" +
@@ -4880,17 +5048,18 @@
         '<div><b>' + rate + "%</b><span>本组认识率</span></div>" +
       "</div>" +
       '<div class="sd-line">认识 ' + ds.g3 + " · 模糊 " + ds.g2 + " · 不认识 " + ds.g1 +
-        "　｜　明日预计复习 <b>" + SRS.tomorrowDue(st) + "</b> 张</div>" +
-      '<div class="sd-line dim">卡片库共 ' + left.total + " 张：复习中 " + (left.total - left.newAll - left.known) +
+        "　｜　明日预计复习 <b>" + SRS.tomorrowDue(st) + "</b> 个</div>" +
+      '<div class="sd-line dim">' + esc(bookDef(curBook()).name) + " 共 " + left.total + " 个词：复习中 " +
+        Math.max(0, left.total - left.newAll - left.known) +
         " · 未学 " + left.newAll + " · 已掌握 " + left.known + "</div>" +
       '<div class="srs-f"><button class="mini primary" data-srs="more">再来 10 个新词</button>' +
-        '<button class="mini" data-srs="list">看生词库</button>' +
+        '<button class="mini" data-srs="list">' + (isBook(curBook()) ? "看词表" : "看生词库") + "</button>" +
         '<button class="mini" data-srs="close">返回做题</button></div>' +
       "</div>";
   }
 
   function renderSRSList() {
-    var st = srsLoad(), now = Date.now();
+    var st = pStore(), now = Date.now();
     var rows = Object.keys(st.cards).map(function (k) { return st.cards[k]; });
     rows.sort(function (a, b) {
       var ra = a.st === SRS.KNOWN ? 3 : a.st === SRS.NEW ? 1 : 2;
@@ -4900,10 +5069,11 @@
     });
     var h = '<div class="srs-list-head">' +
       '<button class="mini" data-srs="back">← 回到卡片</button>' +
-      "<b>生词库 " + rows.length + " 张</b>" +
+      "<b>" + esc(bookDef(curBook()).name) + " · 背过的 " + rows.length + " 个</b>" +
       '<span class="dim">新 ' + rows.filter(function (x) { return x.st === SRS.NEW; }).length +
       " · 复习中 " + rows.filter(function (x) { return x.st === SRS.REVIEW; }).length +
-      " · 已掌握 " + rows.filter(function (x) { return x.st === SRS.KNOWN; }).length + "</span></div>" +
+      " · 已掌握 " + rows.filter(function (x) { return x.st === SRS.KNOWN; }).length +
+      (isBook(curBook()) ? " · 词表共 " + bookIndex(curBook()).list.length : "") + "</span></div>" +
       '<div class="srs-list">';
     rows.forEach(function (c) {
       var k = srsKey(c);
@@ -4926,8 +5096,8 @@
 
   function srsRate(g) {
     if (!srsUI || !srsUI.shown) return;
-    var st = srsLoad(), now = Date.now();
-    var key = srsUI.q[srsUI.i], card = st.cards[key];
+    var st = pStore(), now = Date.now();
+    var key = srsUI.q[srsUI.i], card = st.cards[key] || pCard(key);
     if (!card) return;
     srsUI.undo.push({
       cards: JSON.stringify(st.cards), day: JSON.stringify(st.day),
@@ -4947,16 +5117,16 @@
       srsUI.q.splice(at, 0, key);
     }
     srsUI.graded++; srsUI.i++; srsUI.shown = false;
-    srsSave(); renderSRS();
+    pSave(); renderSRS();
   }
 
   function srsUndo() {
     if (!srsUI || !srsUI.undo.length) { toast("没有可撤销的操作"); return; }
-    var u = srsUI.undo.pop(), st = srsLoad();
+    var u = srsUI.undo.pop(), st = pStore();
     st.cards = JSON.parse(u.cards); st.day = JSON.parse(u.day);
     srsUI.i = u.i; srsUI.q = u.q; srsUI.graded = u.graded; srsUI.shown = true;
     delete srsUI.seen[srsUI.q[u.i]];
-    srsSave(); renderSRS(); toast("已撤销");
+    pSave(); renderSRS(); toast("已撤销");
   }
 
   function srsAct(act, el) {
@@ -4969,8 +5139,18 @@
       if (act === "sr-close") { srClose(); return; }
       return;
     }
-    var st = srsLoad();
+    var st = pStore();
     if (act === "close") { closeSRS(); return; }
+    if (act.indexOf("book:") === 0) {
+      var bk = act.slice(5);
+      if (!BOOKS.some(function (x) { return x.id === bk; })) return;
+      srsUI.book = bk;
+      ss("srsBook", bk);
+      srResetBox();
+      srsUI.undo = []; srsUI.lastKey = ""; srsUI.shown = false; srsUI.view = "card";
+      startGroup(); renderSRS();
+      return;
+    }
     if (act === "flip") { srsFlip(); return; }
     if (act === "exnext") { srsNextEx(); return; }
     if (act === "g1") { srsRate(1); return; }
@@ -4981,20 +5161,20 @@
       srsRate(4); toast("已标记熟知，不再出现"); return;
     }
     if (act === "say") {
-      var c = st.cards[srsUI.q[srsUI.i]]; if (c) srsSay(c.w); return;
+      var c = st.cards[srsUI.q[srsUI.i]] || pCard(srsUI.q[srsUI.i]); if (c) srsSay(c.w); return;
     }
     if (act === "undo") { srsUndo(); return; }
     if (act === "new-" || act === "new+") {
       st.cfg.newPerDay = Math.max(0, Math.min(200, st.cfg.newPerDay + (act === "new+" ? 5 : -5)));
-      srsSave(); rebuildRest(); renderSRS(); return;
+      pSave(); rebuildRest(); renderSRS(); return;
     }
     if (act === "rev-" || act === "rev+") {
       st.cfg.revPerDay = Math.max(0, Math.min(500, st.cfg.revPerDay + (act === "rev+" ? 20 : -20)));
-      srsSave(); rebuildRest(); renderSRS(); return;
+      pSave(); rebuildRest(); renderSRS(); return;
     }
-    if (act === "more") { st.cfg.newPerDay += 10; srsSave(); startGroup(); renderSRS(); return; }
+    if (act === "more") { st.cfg.newPerDay += 10; pSave(); startGroup(); renderSRS(); return; }
     if (act === "list") { srsUI.view = "list"; renderSRS(); return; }
-    if (act === "back") { srsUI.view = "card"; renderSRS(); srsSave(); return; }
+    if (act === "back") { srsUI.view = "card"; renderSRS(); pSave(); return; }
     if (act === "retire" || act === "reset" || act === "del") {
       var k = el.dataset.w;
       if (!k || !st.cards[k]) return;
@@ -5006,7 +5186,7 @@
           cefr: keep.cefr, freq: keep.freq, url: keep.url, ex: keep.ex, added: keep.added
         });
       }
-      srsSave(); renderSRSList(); return;
+      pSave(); renderSRSList(); return;
     }
   }
 
@@ -6062,7 +6242,12 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
   function exportJSON() {
-    var pack = { paper: S.paper, marks: S.marks, answers: S.answers, vocab: S.vocab, longs: S.longs, rounds: S.rounds, elapsed: S.elapsed, srs: srsLoad() };
+    var books = {};
+    ["hf", "ky"].forEach(function (b) {
+      var st = bookStore(b);
+      if (Object.keys(st.cards).length) books[b] = st;
+    });
+    var pack = { paper: S.paper, marks: S.marks, answers: S.answers, vocab: S.vocab, longs: S.longs, rounds: S.rounds, elapsed: S.elapsed, srs: srsLoad(), books: books };
     download("英语二复盘备份-" + S.paper.id + ".json", JSON.stringify(pack));
     toast("已导出备份");
   }
