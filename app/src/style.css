@@ -2524,3 +2524,48 @@ body.locked #dash, body.locked #dash-fab { display: none !important; }
   .rt-dhead .rt-dact { margin-left: 0; }
   .rt-front { font-size: 32px; }
 }
+
+/* ---------- V1.11 批5：偷看按句（R10c）/ 针对性单词（R10d） ---------- */
+.cw-peek { background: #fbf9f3; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.cw-peek-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.cw-peek-h i { font-style: normal; font-size: 11.5px; color: #9a9388; }
+.cw-peek-s {
+  display: flex; gap: 8px; width: 100%; text-align: left; background: none; border: 0;
+  border-bottom: 1px dashed #e8e2d6; padding: 6px 0; cursor: pointer;
+  font-family: Georgia, "Times New Roman", serif; font-size: 14.5px; line-height: 1.7; color: var(--ink);
+}
+.cw-peek-s:last-child { border-bottom: 0; }
+.cw-peek-s b { min-width: 16px; font-size: 11px; color: #a8a196; font-weight: 400; }
+.cw-peek-s .mask { color: #a8a196; }
+.cw-peek-s:hover span { color: var(--accent); }
+
+.cw-mdl { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.cw-mdl-h { font-size: 12px; color: #5b564e; margin-top: 10px; }
+.cw-mdl-i {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; text-align: left;
+  background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px;
+  font-size: 13px; color: var(--ink); cursor: pointer;
+}
+.cw-mdl-i.on { border-color: var(--accent); background: #f2f7f5; }
+.cw-mdl-box { font-size: 13px; color: var(--accent); }
+.cw-mdl-i code { font-family: "SFMono-Regular", Consolas, monospace; font-size: 12.5px; }
+.cw-mdl-i em { font-style: normal; font-size: 11px; color: #a8a196; }
+.cw-mdl-i em.peek { color: var(--accent2); }
+.cw-mdl-u { font-size: 11.5px; color: #8b8477; margin-left: auto; }
+.cw-mdl-u s { color: #a32d2d; }
+
+.cw-word { cursor: pointer; border-bottom: 1px dotted #cfc8ba; padding-bottom: 1px; }
+.cw-word:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.cw-word-a { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.cw-drill-word {
+  font-family: Georgia, "Times New Roman", serif; font-size: 26px; letter-spacing: 2px;
+  color: var(--ink); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+}
+.cw-drill-word .cw-hint { margin-left: 0; font-size: 12px; }
+.cw-drill-in { min-height: 46px; font-size: 18px; }
+
+@media (max-width: 720px) {
+  .cw-drill-word { font-size: 22px; }
+  .cw-mdl-u { margin-left: 0; }
+}

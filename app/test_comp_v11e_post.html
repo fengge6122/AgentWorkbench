@@ -1,0 +1,195 @@
+<script>
+/* 真浏览器验收：V1.11 批 5（R10c 偷看按句可展开 + R10d 针对性单词专练） */
+(async function () {
+  var T = [];
+  function t(ok, m) { T.push((ok ? "OK  " : "NG  ") + m); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function $(s) { return document.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function click(el) { if (el) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window })); }
+  function type(el, v) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }
+  function waitFor(fn, n) {
+    return (async function () {
+      for (var i = 0; i < (n || 200); i++) { if (fn()) return true; await sleep(50); }
+      return false;
+    })();
+  }
+  function done() {
+    var bad = T.filter(function (x) { return x.indexOf("NG") === 0; }).length;
+    document.documentElement.setAttribute("data-result",
+      JSON.stringify({ t: T, errs: window.__ERRS || [], fails: bad }));
+    document.title = "DONE fails=" + bad;
+  }
+  window.confirm = function () { return true; };
+  function parasOf(x) {
+    return String(x == null ? "" : x).split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+  function sentsOf(x) {
+    var s = String(x || "").replace(/\s+/g, " ").trim();
+    if (!s) return [];
+    return (s.match(/[^.!?]+[.!?]*/g) || []).map(function (y) { return y.trim(); })
+      .filter(function (y) { return y.length > 1; });
+  }
+  function txt(el) { return el ? el.textContent : ""; }
+
+  try {
+    await waitFor(function () { return !!window.__booted; });
+    var C = window.KY.comp;
+    var QID = "2023-english-two-b";
+    var q = C.bank().filter(function (x) { return x.id === QID; })[0];
+    var paras = parasOf(q.essay_ref);
+    var P1 = paras[0], S1 = sentsOf(P1);
+
+    click(document.getElementById("btn-comp"));
+    await sleep(150);
+    click($('#comp [data-c="pick"][data-qid="' + QID + '"]'));
+    await sleep(300);
+    click($('#comp [data-c="memo-full"]'));
+    await sleep(200);
+    click($('#comp [data-c="full-gran"][data-v="para"]'));
+    await sleep(300);
+    t(C._full().at === 0, "从第 1 段开始");
+
+    /* ---------- 1. 段级偷看：先按句列出，点哪句才展开哪句 ---------- */
+    click($('#comp [data-c="memo-seg-peek"]'));
+    await sleep(200);
+    t(!!$("#comp .cw-peek"), "偷看后出现答案面板");
+    var rows = $$(".cw-peek-s");
+    t(rows.length === S1.length, "按句列出来（" + rows.length + " / " + S1.length + " 句）");
+    t(rows.every(function (x) { return !!x.querySelector(".mask"); }), "一进来都是遮着的（不给整段答案）");
+    t(!/illustrates|proportion/.test(txt($("#comp .cw-peek.hidden") || $("#comp .cw-peek"))), "遮着的时候看不到原句");
+
+    click($$(".cw-peek-s")[0]);
+    await sleep(200);
+    t($$(".cw-peek-s.on").length === 1, "点第 1 句 → 只展开这一句");
+    t(!$$(".cw-peek-s.on")[0].querySelector(".mask") && txt($$(".cw-peek-s.on")[0]).indexOf(S1[0].split(" ")[1]) > 0,
+      "展开的这句是完整英文");
+    t($$(".cw-peek-s").filter(function (x) { return !!x.querySelector(".mask"); }).length === S1.length - 1,
+      "其它句还是遮着");
+
+    click($('#comp [data-c="seg-peek-all"]'));
+    await sleep(200);
+    t($$(".cw-peek-s.on").length === S1.length, "「整段都看」→ 全展开");
+    click($('#comp [data-c="seg-peek-all"]'));
+    await sleep(200);
+    t($$(".cw-peek-s.on").length === 0, "再点一下「收起整段」→ 全遮回去");
+    t(C._wd() === null, "还没进单词专练");
+
+    click($('#comp [data-c="memo-seg-peek"]'));
+    await sleep(200);
+    t(!$("#comp .cw-peek"), "偷看面板能收起，但记录还在（校对后进词单）");
+
+    /* ---------- 2. 故意写错这一段（含长度 ≥7 的真错词） ---------- */
+    var BAD = P1
+      .replace("illustrates", "illustrate")
+      .replace("changing", "change")
+      .replace("climbed steadily", "climb steady");
+    type($("#memo-seg-in"), BAD);
+    click($('#comp [data-c="memo-seg-check"]'));
+    await sleep(300);
+    t(!!$("#comp .cw-memo-res.bad"), "判错并给出结论");
+    var open = $('#comp [data-c="word-open"]');
+    t(!!open, "校对后底部出现「练这几个词」");
+    var n0 = open ? +((txt(open).match(/（(\d+)）/) || [0, 0])[1]) : 0;
+    t(n0 > 0, "清单里有词（" + n0 + " 个）");
+
+    /* ---------- 3. 词单三类来源 ---------- */
+    var pool = C._wordPool();
+    t(pool.some(function (x) { return x.src === "wrong"; }), "① 写错/漏的词进了清单");
+    t(pool.some(function (x) { return x.src === "peek"; }), "② 偷看过的句子里的长词进了清单");
+    t(pool.every(function (x) { return x.w.length >= 3; }), "词都规整（>=3 字母）");
+
+    click($('#comp [data-c="word-open"]'));
+    await sleep(200);
+    var items = $$(".cw-mdl-i");
+    t(items.length === n0, "弹层清单条数对得上（" + items.length + "）");
+    t(items.some(function (x) { return /写错/.test(txt(x.querySelector("em"))); }), "标出「写错/漏」");
+    t(items.some(function (x) { return /偷看过/.test(txt(x.querySelector("em"))); }), "标出「偷看过」");
+    t($$(".cw-mdl-i.on").length > 0, "默认勾好一批");
+    t(pool.length <= 12, "清单有上限，不会被长词灌满（" + pool.length + "）");
+
+    /* 勾选切换不能把弹层弄丢；勾上的能取消，没勾的能勾上 */
+    var before = $$(".cw-mdl-i.on").length;
+    var off = items.filter(function (x) { return !x.classList.contains("on"); })[0] || items[0];
+    var oi = items.indexOf(off), wasOn = off.classList.contains("on");
+    click(off);
+    await sleep(200);
+    t(!!$("#comp .cw-sheet"), "勾选后弹层还在");
+    t($$(".cw-mdl-i.on").length === before + (wasOn ? -1 : 1),
+      "点一下就切换勾选（" + before + " → " + $$(".cw-mdl-i.on").length + "）");
+    click($$(".cw-mdl-i")[oi]);
+    await sleep(200);
+    t($$(".cw-mdl-i.on").length === before, "再点一下回到原样");
+
+    /* ---------- 4. 开始练：只判这个词 ---------- */
+    var pickN = C._wordPool().filter(function (x) { return x.pick; }).length;
+    click($$('#comp [data-c="word-start"]')[0]);
+    await sleep(300);
+    var W = C._wd();
+    t(!!W && W.n === pickN, "进入单词专练（" + pickN + " 个）");
+    t(/^[a-z]/i.test(txt($(".cw-drill-word")).trim()), "挖空只给首字母");
+    t(/_/.test(txt($(".cw-drill-word"))), "带下划线与词长提示");
+    t(/针对性单词/.test(txt($("#comp .cw-title"))), "标题是针对性单词");
+
+    /* 写错 → 连对清零，并给出正确答案 */
+    type($("#wd-in"), "zzz" + W.w + "x");
+    click($('#comp [data-c="wd-check"]'));
+    await sleep(200);
+    var W0 = C._wd();
+    t(W0.err && W0.hit === 0, "写错 → 这一处连对清零");
+    t(/正确答案/.test(txt($(".cw-memo-res"))), "写错时把正确词给出来");
+    click($('#comp [data-c="wd-next"]'));
+    await sleep(200);
+
+    /* ---------- 5. 连对 2 次算过：打两轮全对 ---------- */
+    async function round() {
+      for (var g = 0; g < 40; g++) {
+        var X = C._wd();
+        if (!X || !X.w || X.at >= X.n) return;
+        if (X.next) { click($('#comp [data-c="wd-next"]')); await sleep(120); continue; }
+        type($("#wd-in"), X.w);
+        click($('#comp [data-c="wd-check"]'));
+        await sleep(120);
+        var Y = C._wd();
+        if (!Y || !Y.next) { t(false, "判分后没进结果态（" + X.w + "）"); return; }
+        click($('#comp [data-c="wd-next"]'));
+        await sleep(120);
+      }
+    }
+    var first = C._wd();
+    t(first.hit === 0, "第一个词刚才写错过，现在还是 0/2");
+    await round();
+    await round();
+    var rowsOk = $$(".cw-full-row.ok");
+    t(rowsOk.length === pickN, "两轮全对 → 这批词全过（" + rowsOk.length + " / " + pickN + "）");
+    t($$(".cw-full-row").filter(function (x) { return /过了/.test(txt(x)); }).length === pickN, "每个词都标「过了」");
+    t(/这批词练完了/.test(txt($("#comp .cw-memo"))), "给出小结");
+
+    click($('#comp [data-c="wd-back"]'));
+    await sleep(250);
+    t(!!$("#memo-seg-in"), "「回这一段」回到段落默写");
+    t(!!$(".cw-memo-res.bad"), "刚才的判分结果还在（没让你整段重写）");
+
+    /* ---------- 6. 自己点词加进清单（第三类来源） ---------- */
+    var hit = null;
+    $$(".cw-full-r .cw-word").forEach(function (x) {
+      if (!hit && /^[A-Za-z]{4,}$/.test(x.dataset.w)) hit = x;
+    });
+    t(!!hit, "标准句里的词可以做成的点击点");
+    var wd = hit ? hit.dataset.w : "";
+    var had = C._wordPool().some(function (x) { return x.w.toLowerCase() === wd.toLowerCase(); });
+    click(hit);
+    await sleep(250);
+    var now = C._wordPool().filter(function (x) { return x.w.toLowerCase() === wd.toLowerCase(); })[0];
+    t(!!now, "点一下就进清单：" + wd);
+    t(had ? !!now : (now && now.src === "mine" && now.pick === 1), "自己点的词默认勾上且标「自己点的」");
+
+    click($('#comp .cw-head [data-c="memo-end"]'));
+    await sleep(200);
+    done();
+  } catch (e) {
+    t(false, "脚本异常：" + (e && e.message));
+    done();
+  }
+})();
+</script>

@@ -13,6 +13,7 @@
     python app/test_comp.py --v11b    # V1.11 批2：校对屏版式 + 为什么错
     python app/test_comp.py --v11c    # V1.11 批3：目录可编辑 + 多选默写
     python app/test_comp.py --v11d    # V1.11 批4：自编辑范文 + 按段/按句默写
+    python app/test_comp.py --v11e    # V1.11 批5：偷看按句 + 针对性单词
     python app/test_comp.py --pack    # 一键打包 md（整库整理稿）
     python app/test_comp.py --keep     # 保留临时 html 便于手动看
 """
@@ -81,6 +82,8 @@ def main():
         post_name = "test_comp_v11c_post.html"
     elif "--v11d" in sys.argv:
         post_name = "test_comp_v11d_post.html"
+    elif "--v11e" in sys.argv:
+        post_name = "test_comp_v11e_post.html"
     elif "--pack" in sys.argv:
         post_name = "test_comp_pack_post.html"
     else:

@@ -4025,6 +4025,7 @@
   function renderMemo() {
     var html = '';
     if (!MEMO) { VIEW = "tpl"; return render(); }
+    if (MEMO.wd) return renderMemoWord();
     if (MEMO.mode === "full") return MEMO.gran === "whole" ? renderMemoFull() : renderMemoSeg();
     if (MEMO.phase === "drill") return renderMemoDrill();
     var total = MEMO.queue.length;
@@ -4831,7 +4832,8 @@
         q: q, ref: e.ref, zh: e.zh, mine: !!e.mine,
         paras: parasOf(e.ref), zhs: parasOf(e.zh)
       },
-      fs: { i: 0, res: {}, drafts: {}, sum: false },
+      fs: { i: 0, res: {}, drafts: {}, sum: false, peek: {}, mine: {}, pool: {} },
+      wd: null,
       fullRes: null, queue: [], i: 0, cur: null, checked: null
     };
     VIEW = "memo";
@@ -4871,6 +4873,7 @@
     var r = memoSegEval(it, user);
     MEMO.fs.res[MEMO.fs.i] = r;
     MEMO.fs.drafts[MEMO.fs.i] = user;
+    if (MEMO.fs.pool) delete MEMO.fs.pool[MEMO.fs.i];   /* 重判了，词单要跟着重算 */
     if (r.ok && MEMO.fs.i < items.length - 1) {
       MEMO.fs.i++;
       renderMemo();
@@ -4892,7 +4895,9 @@
     if (!MEMO || !MEMO.fs) return;
     delete MEMO.fs.res[MEMO.fs.i];
     delete MEMO.fs.drafts[MEMO.fs.i];
+    if (MEMO.fs.pool) delete MEMO.fs.pool[MEMO.fs.i];
     MEMO.fs.sum = false;
+    MEMO.wd = null;
     renderMemo();
   }
   function renderMemoSeg() {
@@ -4925,7 +4930,19 @@
       html += '<div class="cw-hint">译文已藏起来（点右上「显示译文」再展开）</div>';
     }
     if (MEMO.segPeek) {
-      html += '<div class="cw-peek"><i>答案（偷看过的位置之后会进「针对性单词」）</i>' + esc(it.ref) + "</div>";
+      /* R10c：先按句列出来（序号 + 句首两词），点哪句才展开哪句；「整段都看」= 一次全展开 */
+      var pk = peekOf(i), sl = sentencesOf(it.ref);
+      html += '<div class="cw-peek">' +
+        '<div class="cw-peek-h"><i>答案 · 偷看过的位置之后会进「练这几个词」</i>' +
+        '<button class="mini" data-c="seg-peek-all">' + (pk.all ? "收起整段" : "整段都看") + "</button></div>" +
+        sl.map(function (s, k) {
+          var open = pk.all || pk.s[k];
+          var head = s.split(/\s+/).slice(0, 2).join(" ");
+          return '<button class="cw-peek-s' + (open ? " on" : "") + '" data-c="seg-peek-s" data-s="' + k + '">' +
+            "<b>" + (k + 1) + "</b>" +
+            (open ? "<span>" + esc(s) + "</span>" : '<span class="mask">' + esc(head) + " …</span>") +
+            "</button>";
+        }).join("") + "</div>";
     }
     html += '<textarea id="memo-seg-in" class="cw-text cw-memo-in" placeholder="凭译文写出这' + unit +
       '的英文（不要求标点完全一致）">' + esc(res ? res.user : (fs.drafts[i] || "")) + "</textarea>";
@@ -4937,8 +4954,15 @@
         var label = !row.ans ? "缺这句" : (row.chk && row.chk.ok ? "对" : "有错");
         return '<div class="cw-full-row ' + kind + '">' +
           '<div class="cw-full-h"><b>' + (ri + 1) + "</b><em>" + label + "</em></div>" +
-          '<div class="cw-full-r"><i>标准句</i>' + esc(row.ref) + "</div></div>";
+          '<div class="cw-full-r"><i>标准句</i>' + wordSpans(row.ref) + "</div></div>";
       }).join("") + "</div>";
+      /* R10d：校对后就能挑词单练，不必重默整段 */
+      var pl = wordPool(i), pickN = pl.items.filter(function (x) { return x.pick; }).length;
+      if (pl.items.length) {
+        html += '<div class="cw-word-a">' +
+          '<button class="mini primary" data-c="word-open" data-i="' + i + '">练这几个词（' + pl.items.length + "）</button>" +
+          '<span class="cw-hint">点标准句里的词也能自己加；一个词连对 2 次算过</span></div>';
+      }
     }
     html += '<div class="cw-memo-a">';
     if (!res) {
@@ -4975,9 +4999,274 @@
       '<div class="cw-sheet-f"><button class="mini primary" data-c="sheet-close">继续练</button></div></div>';
     sheet(html);
   }
+
+  /* ================= R10c：偷看 ================= */
+  /* 偷看分两层：all/s 只是「现在展开着哪些」，seen 才是「看过哪些」——收起后记录不清，
+     校对时按 seen 把这些句子里的长词送进词单（偷看的代价 = 这几处自己再写一遍）。 */
+  function peekOf(i) {
+    var fs = MEMO && MEMO.fs;
+    if (!fs) return { all: 0, s: {}, seen: {} };
+    fs.peek = fs.peek || {};
+    if (!fs.peek[i]) fs.peek[i] = { all: 0, s: {}, seen: {} };
+    var p = fs.peek[i];
+    p.s = p.s || {};
+    p.seen = p.seen || {};
+    return p;
+  }
+  function segPeekToggle(k) {
+    if (!MEMO || !MEMO.fs) return;
+    var p = peekOf(MEMO.fs.i);
+    if (p.s[k]) delete p.s[k];
+    else { p.s[k] = 1; p.seen[k] = 1; }
+    delete poolCache()[MEMO.fs.i];
+    renderMemo();
+  }
+  function segPeekAll() {
+    if (!MEMO || !MEMO.fs) return;
+    var p = peekOf(MEMO.fs.i);
+    if (p.all) { p.all = 0; p.s = {}; }
+    else {
+      p.all = 1;
+      sentencesOf(memoSegItems()[MEMO.fs.i].ref).forEach(function (_, k) { p.seen[k] = 1; });
+    }
+    delete poolCache()[MEMO.fs.i];
+    renderMemo();
+  }
+  function poolCache() { MEMO.fs.pool = MEMO.fs.pool || {}; return MEMO.fs.pool; }
+
+  /* ================= R10d：针对性单词 ================= */
+  var HF_SET = null;
+  function hfSet() {
+    if (HF_SET) return HF_SET;
+    HF_SET = {};
+    (D.wordbank || []).forEach(function (r) {
+      var k = normWord(r && r[0]);
+      if (k) HF_SET[k] = 1;
+    });
+    return HF_SET;
+  }
+  /* 英文词（带位置）；' 和连字符留在词里，别把 don't 拆成两个 */
+  function wordsIn(text) {
+    var out = [], re = /[A-Za-z][A-Za-z'\-]*/g, m = null, s = String(text || "");
+    while ((m = re.exec(s))) out.push({ w: m[0], a: m.index, b: m.index + m[0].length });
+    return out;
+  }
+  /* 难词口径：≥7 个字母且不在高频 1199 —— 词表本来就内联着，不用新数据 */
+  function isHard(w) {
+    var k = normWord(w);
+    return k.length >= 7 && !hfSet()[k];
+  }
+  /* 标准句里每个词都做成可点（R10d 第三类来源：自己点的词） */
+  function wordSpans(text) {
+    var s = String(text || ""), out = "", last = 0;
+    wordsIn(s).forEach(function (x) {
+      out += esc(s.slice(last, x.a)) +
+        '<span class="cw-word" data-c="word-add" data-w="' + esc(x.w) + '">' + esc(x.w) + "</span>";
+      last = x.b;
+    });
+    return out + esc(s.slice(last));
+  }
+  function wordPool(i) {
+    var fs = MEMO.fs;
+    var pool = poolCache();
+    if (pool[i]) return pool[i];
+    var items = [], seen = {};
+    function add(w, src, cue) {
+      var clean = String(w || "").replace(/^[^A-Za-z]+/, "").replace(/[^A-Za-z'\-]+$/, "");
+      var k = normWord(clean);
+      if (!k || k.length < 3) return null;
+      if (seen[k]) return items[seen[k] - 1];
+      seen[k] = items.length + 1;
+      var it = { w: clean, src: src, cue: cue || "", pick: src === "hard" ? 0 : 1 };
+      items.push(it);
+      return it;
+    }
+    var res = fs.res[i], it = memoSegItems()[i];
+    /* ① 你写错 / 漏的词：零配置，默认勾 */
+    if (res) res.rows.forEach(function (row) {
+      var parts = (row.chk && row.chk.parts) || [];
+      parts.forEach(function (p) {
+        if (p.kind === "correct") return;
+        if (p.std) add(p.std, "wrong", p.user ? "你写的是「" + p.user + "」" : "漏了这一处");
+      });
+    });
+    /* ② 偷看过的句子里的长词：偷看的代价就是这几处自己再写一遍 */
+    var pk = (fs.peek || {})[i];
+    if (pk && it) {
+      sentencesOf(it.ref).forEach(function (s, k) {
+        if (!(pk.seen && pk.seen[k])) return;
+        wordsIn(s).forEach(function (x) { if (isHard(x.w)) add(x.w, "peek", "偷看时看过这句"); });
+      });
+    }
+    /* ③ 自己点的词 */
+    var mine = (fs.mine || {})[i] || {};
+    Object.keys(mine).forEach(function (k) {
+      var e = add(mine[k], "mine", "自己点的");
+      if (e) e.pick = 1;
+    });
+    /* ④ 本段难词：只有前几类太少时才补，免得清单被长词灌满 */
+    if (it && items.length < 4) {
+      wordsIn(it.ref).forEach(function (x) { if (isHard(x.w)) add(x.w, "hard", "本段难词"); });
+    }
+    if (items.length > 12) items = items.slice(0, 12);
+    pool[i] = { items: items };
+    return pool[i];
+  }
+  function wordAdd(w) {
+    if (!MEMO || !MEMO.fs) return;
+    var i = MEMO.fs.i;
+    var fs = MEMO.fs;
+    fs.mine = fs.mine || {};
+    fs.mine[i] = fs.mine[i] || {};
+    var k = normWord(w);
+    if (!k) return;
+    if (fs.mine[i][k]) { delete fs.mine[i][k]; }
+    else {
+      fs.mine[i][k] = String(w);
+      var pl = wordPool(i);
+      var hit = pl.items.filter(function (x) { return normWord(x.w) === k; })[0];
+      if (hit) hit.pick = 1;      /* 已经在清单里（别的原因是错的）→ 直接勾上 */
+    }
+    delete poolCache()[i];
+    var off = !fs.mine[i][k];
+    /* 移出「自己点的」之后，如果是写错/偷看来的词，它其实还在清单里——提示要说明白 */
+    var keep = wordPool(i).items.filter(function (x) { return normWord(x.w) === k; })[0];
+    renderMemo();
+    toast(off ? (keep ? "从「自己点的」移出，但它是错词/偷看来的，仍在清单里" : "已从清单移出")
+      : "已加进「练这几个词」");
+  }
+  function wordPoolSheet(i) {
+    var pool = wordPool(i);
+    var SRC = { wrong: "写错/漏", peek: "偷看过", hard: "难词", mine: "自己点的" };
+    var pickN = pool.items.filter(function (x) { return x.pick; }).length;
+    var html = '<div class="cw-sheet"><div class="cw-sheet-t">练这几个词</div><div class="cw-sheet-b">' +
+      '<div class="cw-hint" style="margin-left:0">默认勾「写错/漏」和「偷看过」；难词想练自己勾。只判这几处，一个词连对 2 次算过。</div>' +
+      '<div class="cw-mdl">' + pool.items.map(function (x, k) {
+        return '<button class="cw-mdl-i' + (x.pick ? " on" : "") + '" data-c="word-tog" data-k="' + k + '">' +
+          '<span class="cw-mdl-box">' + (x.pick ? "☑" : "☐") + "</span>" +
+          "<code>" + esc(x.w) + "</code>" +
+          '<em class="' + (x.src === "peek" ? "peek" : "") + '">' + (SRC[x.src] || "") + "</em>" +
+          (x.cue ? '<span class="cw-mdl-u">' + esc(x.cue) + "</span>" : "") +
+          "</button>";
+      }).join("") + "</div></div>" +
+      '<div class="cw-sheet-f"><button class="mini primary" data-c="word-start" data-i="' + i + '"' +
+        (pickN ? "" : " disabled") + ">开始练 " + pickN + " 个</button>" +
+        '<button class="mini" data-c="sheet-close">先不练</button></div></div>';
+    sheet(html);
+  }
+  function wordTog(k) {
+    var i = MEMO.fs.i, pl = wordPool(i);
+    var it = pl.items[k];
+    if (!it) return;
+    it.pick = it.pick ? 0 : 1;
+    wordPoolSheet(i);       /* 只重画弹层，不 renderMemo —— paint 会把弹层冲掉 */
+  }
+  function wordStart(i) {
+    var pl = wordPool(i);
+    var list = pl.items.filter(function (x) { return x.pick; });
+    if (!list.length) { toast("至少勾一个词"); return; }
+    closeSheet();
+    MEMO.wd = { at: 0, items: list, hit: {}, next: false, err: false, seg: i };
+    renderMemo();
+  }
+  function wdCur() {
+    var d = MEMO && MEMO.wd;
+    return d ? (d.items[d.at] || null) : null;
+  }
+  function wdHit(w) { return ((MEMO.wd && MEMO.wd.hit[poolKeyOf(w)]) || 0); }
+  function poolKeyOf(w) { return normWord(w); }
+  function wdCheck() {
+    var d = MEMO && MEMO.wd, it = wdCur();
+    if (!d || !it) return;
+    var u = (($("#wd-in") || {}).value || "").trim();
+    if (!u) { toast("先写一下这个词"); return; }
+    var k = poolKeyOf(it.w);
+    if (normWord(u) === k) { d.hit[k] = (d.hit[k] || 0) + 1; d.err = false; }
+    else { d.hit[k] = 0; d.err = true; }
+    d.next = true;
+    renderMemo();
+  }
+  function wdNext() {
+    var d = MEMO && MEMO.wd;
+    if (!d) return;
+    d.at++;
+    d.next = false;
+    d.err = false;
+    if (d.at >= d.items.length) {
+      if (wdLeft() > 0) { d.at = 0; toast("还有 " + wdLeft() + " 个没连对 2 次，再过一轮"); }
+    }
+    renderMemo();
+  }
+  function wdSkip() {
+    var d = MEMO && MEMO.wd;
+    if (!d) return;
+    d.at++; d.next = false; d.err = false;
+    if (d.at >= d.items.length && wdLeft() > 0) d.at = 0;
+    renderMemo();
+  }
+  function wdLeft() {
+    var d = MEMO && MEMO.wd;
+    if (!d) return 0;
+    return d.items.filter(function (x) { return (d.hit[poolKeyOf(x.w)] || 0) < 2; }).length;
+  }
+  function renderMemoWord() {
+    var d = MEMO.wd;
+    var SRC = { wrong: "写错/漏", peek: "偷看过", hard: "难词", mine: "自己点的" };
+    var html = '<div class="cw-head">' +
+      '<button class="mini" data-c="wd-back">← 回这一段</button>' +
+      '<div class="cw-title">针对性单词<small>只判这个词 · 连对 2 次算过</small></div>' +
+      '<div class="cw-prog">' + Math.min(d.at + 1, d.items.length) + " / " + d.items.length + "</div>" +
+      '<button class="mini" data-c="memo-end">结束</button></div>';
+    html += '<div class="cw-memo-wrap"><div class="cw-memo">';
+    if (d.at >= d.items.length) {
+      var left = wdLeft();
+      html += '<div class="cw-memo-cat">这批词练完了</div>' +
+        '<div class="cw-full-rows">' + d.items.map(function (x) {
+          var n = d.hit[poolKeyOf(x.w)] || 0;
+          return '<div class="cw-full-row ' + (n >= 2 ? "ok" : "bad") + '">' +
+            '<div class="cw-full-h"><b>' + esc(x.w) + "</b><em>" + (n >= 2 ? "过了" : "连对 " + n + "/2") + "</em></div></div>";
+        }).join("") + "</div>" +
+        '<div class="cw-memo-a">' +
+          (left ? '<button class="mini primary" data-c="wd-again">再打一轮（错 ' + left + "）</button>" : "") +
+          '<button class="mini" data-c="wd-back">回这一段</button></div>';
+      html += "</div></div>";
+      paint('<div class="cw-wrap cw-wrap-w">' + html + "</div>");
+      return;
+    }
+    var it = d.items[d.at], word = String(it.w || "");
+    var masked = word.charAt(0) + new Array(Math.max(2, word.length)).join("_");
+    html += '<div class="cw-memo-cat">第 ' + (d.at + 1) + " 个 · " + (SRC[it.src] || "") +
+      " · 已连对 " + wdHit(word) + "/2</div>";
+    if (MEMO.full && MEMO.full.q) html += '<div class="cw-memo-cue">' + esc(MEMO.full.q.title || "") + "</div>";
+    html += '<div class="cw-drill-word">' + esc(masked) +
+      '<span class="cw-hint">' + word.length + " 个字母" + (it.cue ? " · " + esc(it.cue) : "") + "</span></div>";
+    html += '<textarea id="wd-in" class="cw-text cw-drill-in" placeholder="只写这个词">' +
+      (d.next ? esc(word) : "") + "</textarea>";
+    if (d.next) {
+      html += '<div class="cw-memo-res ' + (d.err ? "bad" : "ok") + '">' + (d.err
+        ? "✗ 正确答案：<b>" + esc(word) + "</b> · 连对清零"
+        : (wdHit(word) >= 2 ? "✓ 过了 · 连对 2 次" : "✓ 对了 · 再对一次就过")) + "</div>";
+      html += '<div class="cw-memo-a"><button class="mini primary" data-c="wd-next">' +
+        (d.at + 1 >= d.items.length ? "看小结" : "下一个") + "</button></div>";
+    } else {
+      html += '<div class="cw-memo-a"><button class="mini primary" data-c="wd-check">对一下</button>' +
+        '<button class="mini" data-c="wd-skip">跳过这个</button></div>';
+    }
+    html += "</div></div>";
+    paint('<div class="cw-wrap cw-wrap-w">' + html + "</div>");
+    var ta = $("#wd-in");
+    if (ta) {
+      ta.focus();
+      ta.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          if (d.next) wdNext(); else wdCheck();
+        }
+      });
+    }
+  }
   function renderMemoFull() {
-    var F = MEMO.full, R = MEMO.fullRes, q = F.q;
-    var refS = sentencesOf(F.ref);
+    var F = MEMO.full, R = MEMO.fullRes, q = F.q;    var refS = sentencesOf(F.ref);
     var html = '<div class="cw-head">' +
       '<button class="mini" data-c="back">← 返回</button>' +
       '<div class="cw-title">全文默写<small>' + esc(q.title || "") + (F.mine ? " · 你的版本" : "") + " · 参考范文 " +
@@ -5614,6 +5903,24 @@
       if (MEMO) { MEMO.segPeek = MEMO.segPeek ? 0 : 1; renderMemo(); }
       return;
     }
+    if (c === "seg-peek-s") { segPeekToggle(+t.dataset.s); return; }
+    if (c === "seg-peek-all") { segPeekAll(); return; }
+    if (c === "word-add") { wordAdd(t.dataset.w); return; }
+    if (c === "word-open") { wordPoolSheet(+t.dataset.i); return; }
+    if (c === "word-tog") { wordTog(+t.dataset.k); return; }
+    if (c === "word-start") { wordStart(+t.dataset.i); return; }
+    if (c === "wd-check") { wdCheck(); return; }
+    if (c === "wd-next") { wdNext(); return; }
+    if (c === "wd-skip") { wdSkip(); return; }
+    if (c === "wd-again") {
+      if (MEMO && MEMO.wd) {
+        MEMO.wd.items = MEMO.wd.items.filter(function (x) { return (MEMO.wd.hit[poolKeyOf(x.w)] || 0) < 2; });
+        MEMO.wd.at = 0; MEMO.wd.next = false; MEMO.wd.err = false;
+        renderMemo();
+      }
+      return;
+    }
+    if (c === "wd-back") { if (MEMO) { MEMO.wd = null; renderMemo(); } return; }
     if (c === "full-zh") { C.ui.hideZh = C.ui.hideZh ? 0 : 1; save(); renderMemo(); return; }
     if (c === "memo-full-check") { memoFullCheck(); return; }
     if (c === "memo-full-retry") { MEMO.fullRes = null; renderMemo(); return; }
@@ -5793,6 +6100,14 @@
     /* 老习惯兜底：Alt+P 也能偷看（默认键位改掉了也照样能用） */
     if (!act && e.altKey && String(e.key || "").toLowerCase() === "p") act = "memo.peek";
     if (!act) return;
+    if (MEMO.wd) {
+      /* 单词专练：Enter 提交/下一个（输入框里自己也会处理，这里兜没聚焦时） */
+      if (act === "memo.submit" || act === "memo.next") {
+        e.preventDefault();
+        if (MEMO.wd.next) wdNext(); else wdCheck();
+      }
+      return;
+    }
     if (MEMO.mode === "full") {
       if (MEMO.gran !== "whole") {
         if (act === "memo.submit") { e.preventDefault(); memoSegCheck(); return; }
@@ -6031,6 +6346,27 @@
         base.wrongSent = R.wrongSent; base.inv = R.inv; base.extra = R.extra;
       }
       return base;
+    },
+    /* 批5：针对性单词的会话状态（测试与自检用） */
+    _wd: function () {
+      if (!MEMO || !MEMO.wd) return null;
+      var d = MEMO.wd, it = d.items[d.at] || null;
+      var pk = (MEMO.fs && MEMO.fs.peek && MEMO.fs.peek[d.seg]) || null;
+      pk = pk ? { all: pk.all, s: pk.seen || {} } : null;
+      return {
+        at: d.at, n: d.items.length, left: wdLeft(),
+        w: it ? it.w : "", src: it ? it.src : "",
+        hit: it ? (d.hit[normWord(it.w)] || 0) : 0,
+        next: !!d.next, err: !!d.err,
+        peeked: pk ? Object.keys(pk.s).length : 0
+      };
+    },
+    /* 当前段的词单（含来源与勾选），给测试核对来源分类 */
+    _wordPool: function () {
+      if (!MEMO || MEMO.mode !== "full" || MEMO.gran === "whole") return [];
+      return wordPool(MEMO.fs.i).items.map(function (x) {
+        return { w: x.w, src: x.src, pick: x.pick };
+      });
     },
     _import: function (raw, id) {
       var a = load().attempts.filter(function (x) { return x.id === id; })[0];
