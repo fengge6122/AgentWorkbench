@@ -242,6 +242,13 @@ def main():
         data["syn"] = rj(syn_path)
         print("同义替换:", len(data["syn"]["pairs"]), "对")
 
+    # 词根讲义：tools/import_roots.py 的产物（60 个词根 / 325 个例词）
+    roots_path = os.path.join(ROOT, "data", "roots.json")
+    if os.path.exists(roots_path):
+        rd = rj(roots_path)
+        data["roots"] = rd
+        print("词根:", len(rd["roots"]), "个，例词", sum(len(r["words"]) for r in rd["roots"]))
+
     # 作文题库：tools/fetch_writing.py 的产物（题干 verbatim + 编号要求 + 配图 + 范文 + source_url）
     # 配图压到宽 1200 后内联成 data URL，双击本地文件也能离线审题（大作文没图等于没法写）。
     wq_path = os.path.join(ROOT, "data", "writing_bank.json")
@@ -284,7 +291,7 @@ def main():
     tpl = open(os.path.join(ROOT, "src", "template.html"), encoding="utf-8").read()
     css = open(os.path.join(ROOT, "src", "style.css"), encoding="utf-8").read()
     js = {}
-    for name in ("paper", "docx", "srs", "tts", "keys", "sent", "search", "text", "pdftext", "annot", "answerbank", "store", "comp_prompts", "comp", "dash", "app"):
+    for name in ("paper", "docx", "srs", "roots", "tts", "keys", "sent", "search", "text", "pdftext", "annot", "answerbank", "store", "comp_prompts", "comp", "dash", "app"):
         js[name] = safe_js(open(os.path.join(ROOT, "src", name + ".js"), encoding="utf-8").read())
 
     pdfjs = open(os.path.join(ROOT, "src", "vendor", "pdf.min.js"), encoding="utf-8").read()
@@ -298,6 +305,7 @@ def main():
                .replace("__PAPERJS__", js["paper"])
                .replace("__DOCXJS__", js["docx"])
                .replace("__SRSJS__", js["srs"])
+               .replace("__ROOTSJS__", js["roots"])
                .replace("__TTSJS__", js["tts"])
                .replace("__KEYSJS__", js["keys"])
                .replace("__SENTJS__", js["sent"])

@@ -9,6 +9,7 @@
 
   var SCOPES = [
     { id: "srs", name: "背单词" },
+    { id: "root", name: "词根" },
     { id: "syn", name: "同义词速记" },
     { id: "paper", name: "做题 / 复盘" },
     { id: "global", name: "全局" }
@@ -26,6 +27,14 @@
     { id: "srs.list", label: "打开生词库", scope: "srs", def: "L" },
     { id: "srs.undo", label: "撤销上次评级", scope: "srs", def: "Ctrl+z" },
     { id: "srs.exit", label: "退出背单词", scope: "srs", def: "Esc" },
+    { id: "root.flip", label: "翻面（看含义）", scope: "root", def: "Space", note: "点击空白处同效" },
+    { id: "root.g1", label: "不认识", scope: "root", def: "1" },
+    { id: "root.g2", label: "模糊", scope: "root", def: "2" },
+    { id: "root.g3", label: "认识", scope: "root", def: "3" },
+    { id: "root.g4", label: "太熟了，不再出现", scope: "root", def: "0" },
+    { id: "root.undo", label: "撤销上次评级", scope: "root", def: "Ctrl+z" },
+    { id: "root.start", label: "开始背 / 再来一轮", scope: "root", def: "Enter" },
+    { id: "root.exit", label: "退出词根", scope: "root", def: "Esc" },
     { id: "syn.pick1", label: "选 A", scope: "syn", def: "a" },
     { id: "syn.pick2", label: "选 B", scope: "syn", def: "b" },
     { id: "syn.pick3", label: "选 C", scope: "syn", def: "c" },

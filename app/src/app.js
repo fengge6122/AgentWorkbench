@@ -52,7 +52,76 @@
   /* ---------------- 存储 ---------------- */
   var KB = "ky2:";
   function ls(k, d) { try { var v = localStorage.getItem(KB + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
-  function ss(k, v) { try { localStorage.setItem(KB + k, JSON.stringify(v)); } catch (e) { toast("保存失败：本地存储可能已满，请先导出备份"); } }
+
+  /* localStorage 只是"同步镜像"，真数据在磁盘 study.json。
+     配额（同源约 5MB）满时，旧版只会弹一句"保存失败"然后什么都不做，
+     而每小时快照 srsBak 又是"先判断要新建→新建失败→旧的一个也删不掉"的死锁：
+     一旦写满，就再也恢复不了。下面这版：先清掉可再生的快照腾地方，再重试。 */
+  var QUOTA_TOAST_AT = 0;
+  function lsKeys(prefix) {
+    var out = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && (!prefix || k.indexOf(prefix) === 0)) out.push(k);
+      }
+    } catch (e) {}
+    return out;
+  }
+  function lsUsage() {
+    var n = 0, items = [];
+    try {
+      lsKeys("").forEach(function (k) {
+        var v = localStorage.getItem(k) || "";
+        n += k.length + v.length;
+        items.push({ k: k, n: k.length + v.length });
+      });
+    } catch (e) {}
+    items.sort(function (a, b) { return b.n - a.n; });
+    return { chars: n, items: items };
+  }
+  /* 只删"可再生"的东西：srsBak 每小时快照（真进度在 ky2:srs 与 study.json 里） */
+  function purgeBaks(keep) {
+    var ks = lsKeys(KB + "srsBak:");
+    ks.sort();
+    var freed = 0;
+    while (ks.length > keep) {
+      var k = ks.shift();
+      try { freed += (localStorage.getItem(k) || "").length; localStorage.removeItem(k); } catch (e) {}
+    }
+    return freed;
+  }
+  function isQuotaErr(e) {
+    return !!(e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+      e.code === 22 || e.code === 1014));
+  }
+  function ss(k, v) {
+    var text;
+    try { text = JSON.stringify(v); } catch (e) { return false; }
+    try { localStorage.setItem(KB + k, text); return true; } catch (e) {
+      if (!isQuotaErr(e)) { toast("保存失败：浏览器本地存储异常（磁盘文件不受影响）"); return false; }
+    }
+    var steps = [2, 0], ok = false;
+    for (var i = 0; i < steps.length && !ok; i++) {
+      purgeBaks(steps[i]);
+      try { localStorage.setItem(KB + k, text); ok = true; } catch (e2) {}
+    }
+    if (ok) return true;
+    if (Date.now() - QUOTA_TOAST_AT > 60000) {
+      QUOTA_TOAST_AT = Date.now();
+      toast("浏览器缓存已满（约 " + Math.round(lsUsage().chars / 10240) / 100 + " 万字符）· 磁盘文件照常保存");
+    }
+    return false;
+  }
+  /* 启动体检：缓存超量就先清可再生快照，别让整个会话卡在"写不进"里 */
+  function compactLocal(force) {
+    var u = lsUsage();
+    var LIMIT = 3200000;                       /* 约 5MB 配额的 6 成多 */
+    if (!force && u.chars < LIMIT) return 0;
+    var dir = false;
+    try { dir = !!(window.KY.store && window.KY.store.getStatus().mode === "dir"); } catch (e) {}
+    return purgeBaks(dir ? 1 : 3);             /* 有目录：磁盘已有小时快照，浏览器只留 1 份兜底 */
+  }
   function save() {
     if (!S) return;
     var payload = {
@@ -544,9 +613,8 @@
     var done = qs.filter(function (q) { return S.answers[q.no]; }).length;
     var sc = scoreOf(S.answers);
     var last = S.rounds.length ? S.rounds[S.rounds.length - 1] : null;
-    var modeName = { do: "做题", check: "订正", review: "复盘", again: "二刷" }[S.mode];
+    /* 模式名不在这里重复显示：上面 #modes 那组按钮已经有高亮态了 */
     $("#hstat").innerHTML =
-      '<span class="pill">' + modeName + "</span>" +
       '<span class="pill">已答 <b>' + done + "</b>/" + qs.length + "</span>" +
       '<span class="pill">计时 <b id="clock">' + mmss(S.elapsed) + "</b></span>" +
       (last ? '<span class="pill">上轮' + (last.scopeLabel ? "·" + esc(last.scopeLabel) : "") + ' <b>' + fmt(last.score) + "</b>/" + fmt(last.total) + "</span>" : "");
@@ -572,12 +640,21 @@
     var bh = $("#btn-hist");
     if (bh) bh.textContent = "记录 " + S.rounds.length;
     renderStoreBadge();
+    /* 顶栏角标 = 单词到期 + 词根今天要做的（同义在背诵中心里单独显示） */
     var badge = $("#srs-badge");
+    var nDue = 0;
+    try { nDue = SRS.plan(srsLoad(), Date.now(), srsLoad().cfg).dueAll; } catch (e) { nDue = 0; }
     if (badge) {
-      var nDue = 0;
-      try { nDue = SRS.plan(srsLoad(), Date.now(), srsLoad().cfg).dueAll; } catch (e) { nDue = 0; }
       badge.textContent = nDue ? nDue : "";
       badge.style.display = nDue ? "" : "none";
+    }
+    var mb = $("#memo-badge");
+    if (mb) {
+      var rn = 0;
+      try { rn = (window.KY && KY.roots && KY.roots.pending) ? KY.roots.pending() : 0; } catch (e) { rn = 0; }
+      var all = nDue + rn;
+      mb.textContent = all ? all : "";
+      mb.style.display = all ? "" : "none";
     }
   }
 
@@ -1302,9 +1379,10 @@
 
   /* ---------------- 交互 ---------------- */
   document.addEventListener("click", function (e) {
-    var t = e.target.closest("button, [data-close], [data-vocab], [data-scope], [data-grp], [data-srs], [data-long], [data-syn], [data-an]");
+    var t = e.target.closest("button, [data-close], [data-vocab], [data-scope], [data-grp], [data-srs], [data-long], [data-syn], [data-an], [data-memo]");
     if (!t) return;
     if (t.dataset.an) { annotAct(t.dataset.an, t); return; }
+    if (t.dataset.memo) { memoAct(t.dataset.memo); return; }
     if (t.dataset.srs) { srsAct(t.dataset.srs, t); return; }
     if (t.dataset.syn) { synAct(t.dataset.syn, t); return; }
     if (t.dataset.pop) { popAct(t.dataset.pop); return; }
@@ -1327,6 +1405,7 @@
     }
     if (t.id === "btn-hist") { openHistory(); return; }
     if (t.id === "btn-comp") { if (window.KY && KY.comp) KY.comp.open(); return; }
+    if (t.id === "btn-memo") { openMemo(); return; }
     if (t.id === "btn-srs") { openSRS(); return; }
     if (t.id === "btn-syn") { openSyn(); return; }
     if (t.id === "btn-data") { openData(); return; }
@@ -2175,6 +2254,17 @@
     var tag = e.target && e.target.tagName;
     var typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 
+    /* 词根面板：只认 root 作用域的键 */
+    if (window.KY && KY.roots && KY.roots.isOpen()) {
+      if (typing) return;
+      var actR = matchAction(e, "root");
+      if (!actR) return;
+      e.preventDefault();
+      if (e.repeat && actR.indexOf("root.g") === 0) return;
+      KY.roots.keyAct(actR);
+      return;
+    }
+
     /* 背单词弹层：只认 srs 作用域的键，其它一律吞掉，避免误触标注 */
     if (srsIsOpen() && srsUI) {
       if (typing) return;
@@ -2199,6 +2289,7 @@
 
     /* 关弹层：Esc 永远可用（设置里改了 exit 键也留着这条后路） */
     if (e.key === "Escape") {
+      if (memoIsOpen()) { e.preventDefault(); closeMemo(); return; }
       var compEl = document.getElementById("comp");
       if (compEl && !compEl.hidden) return;      /* 作文面板自己处理 Esc，别顺手关掉别人的弹层 */
       if (SE) { closeSynEditor(); e.preventDefault(); return; }
@@ -3517,6 +3608,80 @@
   }
   function srsKey(c) { return String(c.w || "").toLowerCase().trim(); }
 
+  /* ---------------- 背诵中心：单词 / 词根 / 同义 / 生词本 ----------------
+   * 顶栏只留一个「背诵」入口；这四个面板关闭时回到中心，不直接掉回复盘页。 */
+  var memoReturn = false;
+
+  function memoIsOpen() { var el = $("#memo"); return !!el && !el.hidden; }
+
+  function openMemo() {
+    $("#memo").hidden = false;
+    document.body.classList.add("locked");
+    renderMemo();
+  }
+  function closeMemo() {
+    $("#memo").hidden = true;
+    document.body.classList.remove("locked");
+    memoReturn = false;
+    renderHeader();
+  }
+  function memoGo(what) {
+    memoReturn = true;
+    $("#memo").hidden = true;          /* body 仍锁着，直接进下一个面板 */
+    if (what === "word") { openSRS(); return; }
+    if (what === "book") {
+      openSRS();
+      if (srsUI) { srsUI.view = "list"; renderSRS(); }
+      return;
+    }
+    if (what === "root") {
+      if (window.KY && KY.roots) KY.roots.open();
+      else { memoReturn = false; openMemo(); toast("词根数据没打包进来，先跑一次 build.py"); }
+      return;
+    }
+    if (what === "syn") { openSyn(); return; }
+  }
+
+  function memoAct(a) {
+    if (a === "close") { closeMemo(); return; }
+    if (a.indexOf("go:") === 0) { memoGo(a.slice(3)); return; }
+  }
+
+  function renderMemo() {
+    var st = srsLoad();
+    var p = SRS.plan(st, Date.now(), st.cfg);
+    var rs = (window.KY && KY.roots && KY.roots.stats) ? KY.roots.stats() : null;
+    var pairs = (D.syn && D.syn.pairs) ? D.syn.pairs.length : 0;
+    var cards = Object.keys(st.cards).length;
+    var sum = $("#memo-sum");
+    if (sum) {
+      sum.textContent = "单词待复习 " + p.dueAll + " · 词根今天 " + (rs ? rs.today : 0) + " 张";
+    }
+    var dueTxt = p.dueAll ? ("待复习 " + p.dueAll + " · 新词 " + p.newAll)
+      : (p.newAll ? "新词 " + p.newAll + " 张没学" : "今天没有到期的");
+    var h = '<div class="memo-wrap">' +
+      '<div class="memo-grid">' +
+        tile("word", "单词", dueTxt, cards ? ("卡片库 " + cards + " 张") : "还没有生词卡", "背单词", p.dueAll + p.newAll > 0) +
+        tile("root", "词根", rs ? ("已学 " + rs.rootKnown + " / 60") : "数据未加载",
+             rs ? ("例词 " + rs.wordKnown + " / " + rs.totalWords + " · 今天 " + rs.today + " 张") : "先构建一次",
+             "学 / 背", !!(rs && rs.today)) +
+        tile("syn", "同义替换", pairs ? (pairs + " 对") : "没有数据", "同义词学习 + 速记", "去练", false) +
+        tile("book", "生词本", cards ? (cards + " 张") : "空的", "搜索 / 按词看卡片", "打开", false) +
+      "</div>" +
+      '<div class="memo-tip">背单词和词根的进度分开算：同一个词在两边都有，互不影响。</div>' +
+      "</div>";
+    $("#memo-body").innerHTML = h;
+  }
+
+  function tile(go, title, line1, line2, btn, hot) {
+    return '<div class="memo-card' + (hot ? " hot" : "") + '">' +
+      '<div class="mc-t">' + esc(title) + "</div>" +
+      '<div class="mc-l1">' + esc(line1) + "</div>" +
+      '<div class="mc-l2">' + esc(line2) + "</div>" +
+      '<button class="mini' + (hot ? " primary" : "") + '" data-memo="go:' + go + '">' + esc(btn) + "</button>" +
+      "</div>";
+  }
+
   function openSRS() {
     srsImport();
     srsUI = { q: [], i: 0, shown: false, undo: [], seen: {}, graded: 0, total: 0, view: "card", autoKey: "",
@@ -3532,6 +3697,7 @@
     document.body.classList.remove("locked");
     srsUI = null;
     renderHeader(); renderSide();
+    if (memoReturn) { memoReturn = false; openMemo(); }
   }
 
   function startGroup() {
@@ -4211,6 +4377,7 @@
     $("#syn").hidden = true;
     document.body.classList.remove("locked");
     SYNUI = null;
+    if (memoReturn) { memoReturn = false; openMemo(); }
   }
   function synAct(act) {
     if (!SYNUI) return;
@@ -5071,20 +5238,21 @@
         progressed: Math.max(old.progressed || 0, progressed),
         total: Object.keys(st.cards || {}).length
       });
+      /* 这一小时已经存过、且进度/卡数没变，就不重复写一份（旧版每小时无脑写，30 份≈11MB，直接把配额撑爆） */
+      var sig = progressed + ":" + Object.keys(st.cards || {}).length;
+      if (ls("srsBakSig", "") === sig && ls("srsBakSigAt", 0) === hourOf(Date.now())) return;
       var d = new Date();
       var key = "srsBak:" + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + p2(d.getHours());
-      if (!ls(key, null)) {
-        ss(key, { at: Date.now(), srs: st });
-        var ks = [];
-        for (var i = 0; i < localStorage.length; i++) {
-          var k = localStorage.key(i);
-          if (k && k.indexOf("ky2:srsBak:") === 0) ks.push(k);
-        }
-        ks.sort();
-        while (ks.length > 30) { try { localStorage.removeItem(ks.shift()); } catch (e) {} }
-      }
+      var dir = false;
+      try { dir = !!(window.KY.store && window.KY.store.getStatus().mode === "dir"); } catch (e) {}
+      /* 先腾地方再写：磁盘连上了就别在浏览器里堆快照（history/ 已经每小时一份） */
+      purgeBaks(dir ? 1 : 3);
+      ss(key, { at: Date.now(), srs: st });
+      if (ls(key, null)) { ss("srsBakSig", sig); ss("srsBakSigAt", hourOf(Date.now())); }
+      purgeBaks(dir ? 1 : 3);
     } catch (e) {}
   }
+  function hourOf(t) { return Math.floor(t / 3600000); }
   function srsScanBackups() {
     var out = [];
     try {
@@ -5160,6 +5328,10 @@
           s.name ? "「" + esc(s.name) + "」· 当前写不进去" : "未设置") + "</b></div>" +
       '<div class="dt' + (never ? " bad" : "") + '"><span>上次成功写入</span><b>' + esc(fmtFull(s.lastSave)) + "</b></div>" +
       '<div class="dt"><span>数据量</span><b>' + Math.round(size / 1024) + " KB</b></div>" +
+      '<div class="dt' + (lsUsage().chars > 4000000 ? " bad" : "") + '"><span>浏览器缓存</span><b>' +
+        Math.round(lsUsage().chars / 10000) + " 万字符 / 上限约 500 万</b></div>" +
+      (lsUsage().chars > 4000000 ? '<div class="hint" style="color:#b4331f"><b>注意</b>：浏览器缓存快满了。' +
+        "满了以后只有缓存写不进去（磁盘 study.json 照常写），点下面的【清理缓存】即可腾出空间。</div>" : "") +
       (s.error ? '<div class="dt bad"><span>当前状态</span><b>' +
         (s.error === "no-permission" ? "没有写权限，改动只在浏览器里" : esc(s.error)) + "</b></div>" : "") +
       (never && s.name ? '<div class="hint" style="color:#b4331f"><b>注意</b>：这个目录里从来没有成功写入过。' +
@@ -5171,6 +5343,7 @@
       '<button class="mini' + (s.mode === "dir" ? "" : " primary") + '" id="dt-connect">选择数据目录</button>' +
       '<button class="mini" id="dt-save">立即保存</button>' +
       '<button class="mini" id="dt-history">历史版本 / 恢复</button>' +
+      '<button class="mini" id="dt-purge">清理缓存</button>' +
       '<button class="mini" id="dt-export">导出 JSON</button>' +
       '<button class="mini" id="dt-import">导入 JSON</button>' +
       '<button class="mini" data-close="1">关闭</button></div></div>';
@@ -5203,6 +5376,11 @@
       renderStoreBadge();
     };
     $("#dt-export").onclick = function () { ST.exportAll(); toast("已导出 study.json"); };
+    $("#dt-purge").onclick = function () {
+      var f = compactLocal(true);
+      toast(f > 0 ? "已清理缓存 " + Math.round(f / 10000) + " 万字符（快照会按小时重新生成）" : "缓存已经很干净了");
+      openData();
+    };
     $("#dt-import").onclick = function () { $("#jfile").click(); };
     if ($("#dt-history")) $("#dt-history").onclick = function () { openDataHistory(); };
   }
@@ -5226,7 +5404,7 @@
       '<div class="hint">恢复是<b>合并</b>：只把缺的进度/词条补回来，不会删掉你现在更多的东西。</div>' +
       '<div class="his-h">数据目录 · study.json 快照（每小时，留 40 份）</div>' +
       (fh || '<div class="hint">还没有（需要写权限生效并且跨过一个整点）</div>') +
-      '<div class="his-h">浏览器 · 背诵进度备份（每小时，留 30 份）</div>' +
+      '<div class="his-h">浏览器 · 背诵进度备份（每小时，留 3 份；连了数据目录只留 1 份）</div>' +
       (bh || '<div class="hint">还没有</div>') +
       '<div class="vw-f"><button class="mini" data-close="1">关闭</button></div></div>');
     $$("#modal .his").forEach(function (el) {
@@ -6046,6 +6224,10 @@
   }
 
   async function boot() {
+    /* 启动先体检浏览器缓存：旧版留下的几十份整份快照会把配额占满，
+       导致此后的每次保存都写不进去（就是"一直显示内存满"的那个） */
+    var freed0 = 0;
+    try { freed0 = compactLocal(false); } catch (e) {}
     mergeImports(ls("imp", {}));
     loadKey(D.defaultPaper || Object.keys(PAPERS)[0] || "2026-english-two");
     WB = indexWordbank(D.wordbank);
@@ -6090,6 +6272,12 @@
     initDash();
     render();
     window.__booted = true;
+    if (freed0 > 300000) toast("已清理浏览器缓存 " + Math.round(freed0 / 10000) + " 万字符（学习数据未动）");
+    /* 存储体检：供排查/验收用，只读 */
+    window.__KY_STORAGE__ = function () {
+      var u = lsUsage();
+      return { chars: u.chars, limit: 5000000, top: u.items.slice(0, 12) };
+    };
     /* 调试/验收钩子：不参与业务，只读访问内部状态 */
     window.__KY_DEBUG__ = {
       session: function () { return S; },
@@ -6159,6 +6347,23 @@
     pop: openWordPop,
     close: closePop,
     card: openWord
+  };
+
+  /* 词根模块 / 背诵中心要复用的能力（roots.js 不复制第二套查词、加词逻辑） */
+  window.KY.app = {
+    addToSRS: function (w) { addWordToSRS(w); },
+    inBook: function (w) {
+      var k = String(w || "").toLowerCase();
+      return !!(srsLoad().cards[k] || srsLoad().cards[lemma(k)]);
+    },
+    pop: function (w, el) {
+      var r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+      openWordPop({ text: w, ctx: "", paraId: "", start: 0, end: 0, rect: r },
+        r ? r.left : 100, r ? r.bottom : 100, r, { top: true });
+    },
+    say: function (w) { srsSay(w, null, true); },
+    panelClosed: function (name) { renderHeader(); if (memoReturn) { memoReturn = false; openMemo(); } },
+    openSRS: openSRS, openSyn: openSyn
   };
 
   var booted = false;
