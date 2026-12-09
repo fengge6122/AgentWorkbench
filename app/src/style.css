@@ -2249,6 +2249,38 @@ body.comp-open #pop { z-index: 130; }
 }
 .cw-cat-op:hover { border-color: var(--accent); color: var(--accent); }
 .cw-cat-op.danger { color: #a32d2d; }
+.cw-cat-op b { display: block; font-weight: 600; font-size: 13px; }
+.cw-cat-op i { display: block; font-style: normal; font-size: 11.5px; color: #8b8478; margin-top: 3px; line-height: 1.5; }
+.cw-cat-op.on { border-color: var(--accent); background: #f2f8f6; }
+.cw-cat-op.on b { color: var(--accent); }
+
+/* ---------- R9：参考范文（看 / 分段编辑） ---------- */
+.cw-essay .cw-sheet-b { max-height: 62vh; overflow-y: auto; }
+.cw-essay-p { border-left: 3px solid var(--line); padding: 2px 0 2px 10px; margin-bottom: 12px; }
+.cw-essay-p > b { font-size: 11px; color: #b8b1a5; display: block; margin-bottom: 3px; }
+.cw-essay-en { font-family: Georgia, "Times New Roman", serif; font-size: 14.5px; line-height: 1.8; color: var(--ink); overflow-wrap: anywhere; }
+.cw-essay-zh { font-size: 12.5px; line-height: 1.7; color: #8b8478; margin-top: 4px; }
+.cw-essay-e { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+.cw-essay-eh { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 12px; color: var(--sub); }
+.cw-essay-eh b { font-size: 12px; }
+.cw-essay-eh .mini { margin-left: auto; padding: 1px 8px; }
+.cw-essay-eh .mini + .mini { margin-left: 0; }
+.cw-essay-in {
+  width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 6px;
+  padding: 7px 9px; font-family: Georgia, "Times New Roman", serif; font-size: 14px; line-height: 1.65;
+  resize: vertical; outline: none;
+}
+.cw-essay-in:focus { border-color: var(--accent); }
+.cw-essay-zhin {
+  width: 100%; box-sizing: border-box; margin-top: 6px; border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 9px; font-size: 12.5px; color: #6b6459; outline: none;
+}
+.cw-essay-zhin:focus { border-color: var(--accent); }
+
+/* ---------- R10：按段 / 按句默写 ---------- */
+.cw-seg-zh { margin: 6px 0 0; }
+.cw-seg-zh.bad { border-color: #f0d8a8; background: #fffaf0; }
+.cw-full .cw-memo-pass { margin-left: 8px; }
 .cw-selbar {
   position: sticky; bottom: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   background: #fffdf7; border-top: 1px solid var(--line); padding: 8px 14px; z-index: 5;

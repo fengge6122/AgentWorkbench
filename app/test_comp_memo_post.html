@@ -127,6 +127,9 @@
     await sleep(250);
     t(!!$('#comp [data-c="memo-full"]'), "写作页有「默写参考范文」入口");
     click($('#comp [data-c="memo-full"]'));
+    await sleep(200);
+    t(!!$('#comp [data-c="full-gran"]'), "入口先给粒度选择（整篇 / 按段 / 按句）");
+    click($('#comp [data-c="full-gran"][data-v="whole"]'));
     await sleep(250);
     var q = C.bank().filter(function (x) { return x.id === "2023-english-two-b"; })[0];
     var ref = q.essay_ref;

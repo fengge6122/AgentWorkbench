@@ -290,6 +290,21 @@
     out.sort(function (p, q) { return (p.createdAt || 0) - (q.createdAt || 0); });
     return out;
   }
+  /* 范文覆盖层：按 qid 取新（rev 大 / at 新），不按数组合并 */
+  function mergeEssays(a, b) {
+    if (!a) return b || {};
+    if (!b) return a;
+    var out = {};
+    Object.keys(a).forEach(function (k) { out[k] = a[k]; });
+    Object.keys(b).forEach(function (k) {
+      var x = a[k], y = b[k];
+      if (!x) { out[k] = y; return; }
+      var nx = (y.rev || 0) > (x.rev || 0) ||
+        ((y.rev || 0) === (x.rev || 0) && (y.at || 0) > (x.at || 0));
+      out[k] = nx ? y : x;
+    });
+    return out;
+  }
   function mergeComp(a, b) {
     if (!a) return b || null;
     if (!b) return a;
@@ -302,6 +317,7 @@
       improvements: mergeById(a.improvements, b.improvements),
       memos: mergeById(a.memos, b.memos),
       imports: mergeById(a.imports, b.imports),
+      essays: mergeEssays(a.essays, b.essays),
       ui: Object.assign({}, b.ui || {}, a.ui || {})
     };
   }

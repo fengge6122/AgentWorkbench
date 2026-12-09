@@ -43,7 +43,7 @@
   var toastT = null;
 
   function blank() {
-    return { v: 1, attempts: [], templates: [], errors: [], vocab: [], improvements: [], memos: [], imports: [], ui: {} };
+    return { v: 1, attempts: [], templates: [], errors: [], vocab: [], improvements: [], memos: [], imports: [], essays: {}, ui: {} };
   }
   function norm(o) {
     var c = blank();
@@ -52,6 +52,7 @@
     ["attempts", "templates", "errors", "vocab", "improvements", "memos", "imports"].forEach(function (k) {
       c[k] = Array.isArray(o[k]) ? o[k] : [];
     });
+    c.essays = o.essays && typeof o.essays === "object" && !Array.isArray(o.essays) ? o.essays : {};
     c.ui = o.ui && typeof o.ui === "object" ? o.ui : {};
     return c;
   }
@@ -830,7 +831,8 @@
       }).join("") + "</ol></div>";
     }
     html += '<div class="cw-src">来源：<a href="' + esc(q.source_url || "#") + '" target="_blank" rel="noopener">' + esc(q.source_url || "") + "</a>" +
-      (q.essay_ref ? ' <button class="mini" data-c="memo-full" data-qid="' + esc(q.id) + '">默写参考范文</button>' : "") +
+      (q.essay_ref ? ' <button class="mini" data-c="essay-open" data-qid="' + esc(q.id) + '">参考范文</button>' +
+        ' <button class="mini" data-c="memo-full" data-qid="' + esc(q.id) + '">默写参考范文</button>' : "") +
       "</div>";
     html += "</div>";
 
@@ -1736,7 +1738,8 @@
         (a.t && a.t.leaves ? " · 离开 " + a.t.leaves + " 次" : "") +
       "</div>" +
       '<button class="mini" data-c="again" data-qid="' + esc(a.qid) + '">再写一遍</button>' +
-      (q.essay_ref ? '<button class="mini" data-c="memo-full" data-qid="' + esc(a.qid) + '">全文默写范文</button>' : "") +
+      (q.essay_ref ? '<button class="mini" data-c="essay-open" data-qid="' + esc(a.qid) + '">参考范文</button>' +
+        '<button class="mini" data-c="memo-full" data-qid="' + esc(a.qid) + '">全文默写范文</button>' : "") +
       '<button class="mini" data-c="more">积累</button>' +
       '<button class="mini" data-c="del" data-id="' + esc(a.id) + '">删除</button>' +
       "</div>";
@@ -4022,7 +4025,7 @@
   function renderMemo() {
     var html = '';
     if (!MEMO) { VIEW = "tpl"; return render(); }
-    if (MEMO.mode === "full") return renderMemoFull();
+    if (MEMO.mode === "full") return MEMO.gran === "whole" ? renderMemoFull() : renderMemoSeg();
     if (MEMO.phase === "drill") return renderMemoDrill();
     var total = MEMO.queue.length;
     var done = MEMO.i;
@@ -4683,23 +4686,301 @@
     ansS.forEach(function (a, i) { if (!used[i]) extra.push(a); });
     return { pairs: out, extra: extra };
   }
-  function startFull(qid) {
+  /* ---------------- R9：范文按「非空行」分段（题库 34 篇都是单换行分隔） ---------------- */
+  function parasOf(text) {
+    return String(text == null ? "" : text).split(/\r?\n/)
+      .map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+  /* 覆盖层：读的时候优先用你改过的版本，没改过就回落题库原文 */
+  function essays() {
+    var c = load();
+    if (!c.essays || typeof c.essays !== "object") c.essays = {};
+    return c.essays;
+  }
+  function essayOf(q) {
+    var e = q && essays()[q.id];
+    var baseZh = String((q && q.essay_ref_zh) || "").replace(/^【参考译文】\s*/, "");
+    if (e && String(e.ref || "").trim()) {
+      return { ref: e.ref, zh: e.zh || "", mine: true, at: e.at || 0 };
+    }
+    return { ref: String((q && q.essay_ref) || ""), zh: baseZh, mine: false };
+  }
+  function saveEssay(qid, ref, zh) {
+    var es = essays(), old = es[qid] || {};
+    es[qid] = { ref: ref, zh: zh || "", at: Date.now(), rev: (old.rev || 0) + 1 };
+    save();
+    return es[qid];
+  }
+  function restoreEssay(qid) {
+    var es = essays();
+    if (es[qid]) { delete es[qid]; save(); }
+  }
+
+  /* R9：参考范文弹层 —— 看全文 / 分段编辑 / 恢复题库原文 / 开始默写 */
+  var ESS = null;      /* { qid, en:[], zh:[], edit:bool } */
+  function essaySheet(qid) {
+    var q = qById(qid);
+    if (!q || !q.essay_ref) { toast("这道题没有参考范文"); return; }
+    var cur = essayOf(q);
+    ESS = { qid: qid, en: parasOf(cur.ref), zh: parasOf(cur.zh), edit: false };
+    if (!ESS.en.length) ESS.en = [""];
+    paintEssaySheet(cur);
+  }
+  function paintEssaySheet(cur) {
+    var q = qById(ESS.qid);
+    var mine = cur && cur.mine;
+    var html = '<div class="cw-sheet cw-essay"><div class="cw-sheet-t">参考范文' +
+      (mine ? '<span class="cw-sev">你的版本</span>' : "") + "</div>" +
+      '<div class="cw-sheet-b">';
+    if (!ESS.edit) {
+      html += ESS.en.map(function (x, i) {
+        return '<div class="cw-essay-p"><b>' + (i + 1) + "</b>" +
+          '<div class="cw-essay-en">' + esc(x) + "</div>" +
+          (ESS.zh[i] ? '<div class="cw-essay-zh">' + esc(ESS.zh[i]) + "</div>" : "") + "</div>";
+      }).join("");
+      html += '<div class="cw-hint">英文 ' + ESS.en.length + " 段 · 译文 " + ESS.zh.length + " 段" +
+        (ESS.zh.length && ESS.zh.length !== ESS.en.length ? ' <b class="bad">（段数对不上，默写时会提示）</b>' : "") + "</div>";
+    } else {
+      html += ESS.en.map(function (x, i) {
+        return '<div class="cw-essay-e">' +
+          '<div class="cw-essay-eh"><b>第 ' + (i + 1) + " 段</b>" +
+            '<button class="mini" data-c="esheet-up" data-i="' + i + '" title="上移">↑</button>' +
+            '<button class="mini" data-c="esheet-dn" data-i="' + i + '" title="下移">↓</button>' +
+            '<button class="mini" data-c="esheet-del" data-i="' + i + '">删这一段</button></div>' +
+          '<textarea class="cw-essay-in" data-i="' + i + '" rows="3">' + esc(x) + "</textarea>" +
+          '<input class="cw-essay-zhin" data-i="' + i + '" value="' + esc(ESS.zh[i] || "") + '" placeholder="这一段的中文译文（可空）">' +
+          "</div>";
+      }).join("");
+      html += '<div class="cw-hint">按段编辑；英文段数应和译文段数一致（现在是 ' + ESS.en.length + " / " + ESS.zh.length + "）。" +
+        '改完点保存，默写和判分都用你的版本。</div>';
+    }
+    html += '</div><div class="cw-sheet-f">';
+    if (ESS.edit) {
+      html += '<button class="mini" data-c="esheet-add">＋ 加一段</button>' +
+        '<button class="mini" data-c="esheet-cancel">取消编辑</button>' +
+        '<button class="mini primary" data-c="esheet-save">保存</button>';
+    } else {
+      html += '<button class="mini" data-c="esheet-edit">编辑</button>' +
+        (mine ? '<button class="mini" data-c="esheet-restore">恢复题库原文</button>' : "") +
+        '<button class="mini" data-c="esheet-memo" data-qid="' + esc(ESS.qid) + '">默写这篇</button>' +
+        '<button class="mini primary" data-c="sheet-close">关闭</button>';
+    }
+    html += "</div></div>";
+    sheet(html);
+  }
+  function essayCollect() {
+    ESS.en = $$(".cw-essay-in").map(function (x) { return String(x.value || "").trim(); });
+    ESS.zh = $$(".cw-essay-zhin").map(function (x) { return String(x.value || "").trim(); });
+  }
+  /* 段落内容存在 ESS.en/zh 里，改完覆盖层必须重读一遍，否则弹层还显示旧编辑 */
+  function essayReload() {
+    var cur = essayOf(qById(ESS.qid));
+    ESS.en = parasOf(cur.ref);
+    ESS.zh = parasOf(cur.zh);
+    if (!ESS.en.length) ESS.en = [""];
+    ESS.edit = false;
+    paintEssaySheet(cur);
+  }
+  function essayEdit() {
+    ESS.edit = true;
+    ESS.zh = ESS.zh.slice();
+    paintEssaySheet({ mine: true });
+    setTimeout(function () {
+      var a = $$(".cw-essay-in")[0];
+      if (a) a.focus();
+    }, 30);
+  }
+  function essaySave() {
+    essayCollect();
+    var en = ESS.en.filter(Boolean);
+    if (!en.length) { toast("至少要有一段英文"); return; }
+    saveEssay(ESS.qid, en.join("\n"), ESS.zh.filter(Boolean).join("\n"));
+    essayReload();
+    SHEET_DIRTY = 1;
+    toast("已保存你的版本");
+  }
+  /* R10 入口：整篇 / 按段 / 按句 */
+  function fullChooser(qid) {
+    var q = qById(qid);
+    if (!q || !q.essay_ref) { toast("这道题没有参考范文"); return; }
+    var e = essayOf(q), ps = parasOf(e.ref), last = C.ui.fullGran || "para";
+    var html = '<div class="cw-sheet"><div class="cw-sheet-t">默写参考范文</div>' +
+      '<div class="cw-sheet-b">' +
+        '<div class="cw-hint">' + ps.length + " 段 · " + sentencesOf(e.ref).length + " 句" +
+          (e.mine ? " · 用的是你改过的版本" : "") + "</div>" +
+        '<div class="cw-cat-ops">' +
+          [["para", "按段默写", "一段一屏，写完只判这一段（推荐）"],
+           ["sent", "按句默写", "一句一屏，适合刚开始背"],
+           ["whole", "整篇默写", "一次写完整篇，最接近考场"]].map(function (x) {
+            return '<button class="cw-cat-op' + (last === x[0] ? " on" : "") + '" data-c="full-gran" data-v="' + x[0] + '" data-qid="' + esc(qid) + '">' +
+              "<b>" + x[1] + "</b><i>" + x[2] + "</i></button>";
+          }).join("") +
+        "</div>" +
+      '</div><div class="cw-sheet-f"><button class="mini" data-c="sheet-close">取消</button></div></div>';
+    sheet(html);
+  }
+
+  function startFull(qid, gran) {
     var q = qById(qid);
     if (!q || !q.essay_ref) { toast("这道题没有参考范文，换一道再试"); return; }
+    var e = essayOf(q);
+    gran = gran || C.ui.fullGran || "para";
     MEMO = {
-      mode: "full", from: SHOW ? "attempt" : "list", qid: qid,
-      full: { q: q, ref: q.essay_ref, zh: String(q.essay_ref_zh || "").replace(/^【参考译文】\s*/, "") },
+      mode: "full", gran: gran, from: SHOW ? "attempt" : "list", qid: qid,
+      full: {
+        q: q, ref: e.ref, zh: e.zh, mine: !!e.mine,
+        paras: parasOf(e.ref), zhs: parasOf(e.zh)
+      },
+      fs: { i: 0, res: {}, drafts: {}, sum: false },
       fullRes: null, queue: [], i: 0, cur: null, checked: null
     };
     VIEW = "memo";
     render();
+  }
+  /* 当前粒度下的「一小块」：按段 = 段落，按句 = 句子；译文按同一序号对齐 */
+  function memoSegItems() {
+    var F = MEMO && MEMO.full;
+    if (!F) return [];
+    var en = MEMO.gran === "sent" ? sentencesOf(F.ref) : F.paras;
+    var zh = MEMO.gran === "sent" ? sentencesOf(F.zh) : F.zhs;
+    var aligned = zh.length === en.length;
+    return en.map(function (x, i) {
+      return { ref: x, zh: aligned ? (zh[i] || "") : "", at: i };
+    });
+  }
+  function memoSegEval(item, user) {
+    var refS = sentencesOf(item.ref), ansS = sentencesOf(user);
+    var pr = pairSentences(refS, ansS);
+    var rows = pr.pairs.map(function (p) {
+      return { ref: p.ref, ans: p.ans, at: p.at, chk: p.ans ? checkAnswer(p.ref, p.ans, p.ref) : null };
+    });
+    var matched = rows.filter(function (x) { return x.ans; }).length;
+    var wrong = rows.filter(function (x) { return x.chk && !x.chk.ok; }).length;
+    return {
+      user: user, rows: rows, total: refS.length, matched: matched,
+      wrong: wrong, ok: matched === refS.length && wrong === 0 && refS.length > 0
+    };
+  }
+  function memoSegCheck() {
+    if (!MEMO || MEMO.mode !== "full" || MEMO.gran === "whole") return;
+    var items = memoSegItems(), it = items[MEMO.fs.i];
+    if (!it) return;
+    var ta = $("#memo-seg-in");
+    var user = (ta && ta.value) || "";
+    if (!String(user).trim()) { toast("先写这一" + (MEMO.gran === "sent" ? "句" : "段")); return; }
+    var r = memoSegEval(it, user);
+    MEMO.fs.res[MEMO.fs.i] = r;
+    MEMO.fs.drafts[MEMO.fs.i] = user;
+    if (r.ok && MEMO.fs.i < items.length - 1) {
+      MEMO.fs.i++;
+      renderMemo();
+      toast("这一" + (MEMO.gran === "sent" ? "句" : "段") + "对了，进下一" + (MEMO.gran === "sent" ? "句" : "段"));
+      return;
+    }
+    if (r.ok) MEMO.fs.sum = true;
+    renderMemo();
+  }
+  function memoSegMove(d) {
+    if (!MEMO || MEMO.mode !== "full") return;
+    var items = memoSegItems();
+    var i = MEMO.fs.i + d;
+    if (i < 0 || i >= items.length) { toast(d < 0 ? "已经是第一段" : "已经是最后一段"); return; }
+    MEMO.fs.i = i;
+    renderMemo();
+  }
+  function memoSegRetry() {
+    if (!MEMO || !MEMO.fs) return;
+    delete MEMO.fs.res[MEMO.fs.i];
+    delete MEMO.fs.drafts[MEMO.fs.i];
+    MEMO.fs.sum = false;
+    renderMemo();
+  }
+  function renderMemoSeg() {
+    var F = MEMO.full, fs = MEMO.fs;
+    var items = memoSegItems();
+    var unit = MEMO.gran === "sent" ? "句" : "段";
+    var i = Math.min(fs.i, items.length - 1);
+    var it = items[i];
+    if (!it) return renderMemoFull();
+    var res = fs.res[i];
+    var doneN = Object.keys(fs.res).filter(function (k) { return fs.res[k].ok; }).length;
+    var html = '<div class="cw-head">' +
+      '<button class="mini" data-c="back">← 返回</button>' +
+      '<div class="cw-title">范文默写<small>' + esc(F.q.title || "") + " · " + (MEMO.gran === "sent" ? "按句" : "按段") +
+        (F.mine ? " · 你的版本" : "") + "</small></div>" +
+      '<div class="cw-prog">' + (i + 1) + " / " + items.length + "</div>" +
+      '<button class="mini" data-c="memo-end">结束</button></div>';
+    html += '<div class="cw-memo-wrap cw-full"><div class="cw-memo">';
+    html += '<div class="cw-memo-cat">第 ' + (i + 1) + " / " + items.length + " " + unit +
+      " · " + sentencesOf(it.ref).length + " 句" +
+      '<span class="cw-memo-pass">已完成 ' + doneN + "</span>" +
+      '<button class="mini cw-memo-clear" data-c="full-zh" title="藏起译文，纯凭记忆更难">' +
+        (C.ui.hideZh ? "显示译文" : "藏译文") + "</button>" +
+      '<button class="mini cw-memo-clear" data-c="memo-seg-peek">偷看这' + unit + "</button></div>";
+    if (!C.ui.hideZh) {
+      if (it.zh) html += '<div class="cw-full-zh cw-seg-zh">' + esc(it.zh) + "</div>";
+      else if (F.zh) html += '<div class="cw-full-zh cw-seg-zh bad">这段没对上译文，先按整篇看：' + esc(F.zh) + "</div>";
+      else html += '<div class="cw-hint">这道题没有译文，只能凭题目要求写。</div>';
+    } else {
+      html += '<div class="cw-hint">译文已藏起来（点右上「显示译文」再展开）</div>';
+    }
+    if (MEMO.segPeek) {
+      html += '<div class="cw-peek"><i>答案（偷看过的位置之后会进「针对性单词」）</i>' + esc(it.ref) + "</div>";
+    }
+    html += '<textarea id="memo-seg-in" class="cw-text cw-memo-in" placeholder="凭译文写出这' + unit +
+      '的英文（不要求标点完全一致）">' + esc(res ? res.user : (fs.drafts[i] || "")) + "</textarea>";
+    if (res) {
+      if (res.ok) html += '<div class="cw-memo-res ok">✓ 这' + unit + "全对</div>";
+      else html += '<div class="cw-memo-res bad">✗ ' + (res.total - res.matched) + " 句没写上 · " + res.wrong + " 句有错</div>";
+      html += '<div class="cw-full-rows">' + res.rows.map(function (row, ri) {
+        var kind = !row.ans ? "miss" : (row.chk && row.chk.ok ? "ok" : "bad");
+        var label = !row.ans ? "缺这句" : (row.chk && row.chk.ok ? "对" : "有错");
+        return '<div class="cw-full-row ' + kind + '">' +
+          '<div class="cw-full-h"><b>' + (ri + 1) + "</b><em>" + label + "</em></div>" +
+          '<div class="cw-full-r"><i>标准句</i>' + esc(row.ref) + "</div></div>";
+      }).join("") + "</div>";
+    }
+    html += '<div class="cw-memo-a">';
+    if (!res) {
+      html += '<button class="mini primary" data-c="memo-seg-check">校对这' + unit + "</button>";
+    } else {
+      html += '<button class="mini primary" data-c="memo-seg-check">再校一次</button>' +
+        '<button class="mini" data-c="memo-seg-retry">重写这' + unit + "</button>";
+    }
+    html += '<button class="mini" data-c="memo-seg-prev">上一' + unit + "</button>" +
+      '<button class="mini" data-c="memo-seg-next">下一' + unit + "</button>" +
+      '<button class="mini" data-c="memo-seg-sum">看汇总</button></div>';
+    html += "</div></div>";
+    paint('<div class="cw-wrap cw-wrap-w">' + html + "</div>");
+    var ta = $("#memo-seg-in");
+    if (ta) {
+      ta.addEventListener("input", function () { if (MEMO && MEMO.fs) MEMO.fs.drafts[fs.i] = ta.value; });
+      if (!res) ta.focus();
+    }
+    if (fs.sum) html = ""; /* 汇总用弹层，见 memoSegSummary */
+  }
+  function memoSegSummary() {
+    if (!MEMO || MEMO.mode !== "full") return;
+    var items = memoSegItems(), fs = MEMO.fs;
+    var rows = items.map(function (it, i) {
+      var r = fs.res[i];
+      var st = !r ? "还没写" : (r.ok ? "全对" : (r.total - r.matched) + " 缺 · " + r.wrong + " 错");
+      return '<div class="cw-full-row ' + (!r ? "" : r.ok ? "ok" : "bad") + '">' +
+        '<div class="cw-full-h"><b>' + (i + 1) + "</b><em>" + st + "</em></div></div>";
+    }).join("");
+    var doneN = items.filter(function (_, i) { return fs.res[i] && fs.res[i].ok; }).length;
+    var html = '<div class="cw-sheet"><div class="cw-sheet-t">这篇的汇总</div>' +
+      '<div class="cw-sheet-b"><div class="cw-hint">' + items.length + " " + (MEMO.gran === "sent" ? "句" : "段") +
+        " 里全对 " + doneN + ' 个。</div><div class="cw-full-rows">' + rows + "</div></div>" +
+      '<div class="cw-sheet-f"><button class="mini primary" data-c="sheet-close">继续练</button></div></div>';
+    sheet(html);
   }
   function renderMemoFull() {
     var F = MEMO.full, R = MEMO.fullRes, q = F.q;
     var refS = sentencesOf(F.ref);
     var html = '<div class="cw-head">' +
       '<button class="mini" data-c="back">← 返回</button>' +
-      '<div class="cw-title">全文默写<small>' + esc(q.title || "") + " · 参考范文 " +
+      '<div class="cw-title">全文默写<small>' + esc(q.title || "") + (F.mine ? " · 你的版本" : "") + " · 参考范文 " +
         wordCount(F.ref) + " 词 / " + refS.length + " 句</small></div>" +
       '<button class="mini" data-c="memo-end">结束</button>' +
       "</div>";
@@ -4769,7 +5050,7 @@
     };
   }
   function memoFullCheck() {
-    if (!MEMO || MEMO.mode !== "full") return;
+    if (!MEMO || MEMO.mode !== "full" || MEMO.gran !== "whole") return;
     var user = ($("#memo-full-in") || {}).value || "";
     MEMO.fullRes = evalFull(MEMO.full.ref, user);
     renderMemo();
@@ -5290,7 +5571,50 @@
     if (c === "memo-start") { startMemo("all"); return; }
     if (c === "memo-mine") { startMemo("mine"); return; }
     if (c === "memo-cat") { startMemo("all", "", t.dataset.cat || ""); return; }
-    if (c === "memo-full") { startFull(t.dataset.qid); return; }
+    if (c === "memo-full") { fullChooser(t.dataset.qid); return; }
+    if (c === "full-gran") { C.ui.fullGran = v; save(); closeSheet(); startFull(t.dataset.qid, v); return; }
+    if (c === "essay-open") { essaySheet(t.dataset.qid); return; }
+    /* R9 弹层（名字统一带 esheet-，别和批改报告里的 essay-edit/essay-reset 撞） */
+    if (c === "esheet-edit") { essayEdit(); return; }
+    if (c === "esheet-add") {
+      essayCollect(); ESS.en.push(""); ESS.zh.push(""); paintEssaySheet({ mine: true }); return;
+    }
+    if (c === "esheet-del") {
+      essayCollect();
+      var edi = +t.dataset.i;
+      if (ESS.en.length <= 1) { toast("至少留一段"); return; }
+      ESS.en.splice(edi, 1); if (ESS.zh.length > edi) ESS.zh.splice(edi, 1);
+      paintEssaySheet({ mine: true }); return;
+    }
+    if (c === "esheet-up" || c === "esheet-dn") {
+      essayCollect();
+      var ei = +t.dataset.i, ej = ei + (c === "esheet-up" ? -1 : 1);
+      if (ej < 0 || ej >= ESS.en.length) return;
+      var tmpEn = ESS.en[ei]; ESS.en[ei] = ESS.en[ej]; ESS.en[ej] = tmpEn;
+      var tz1 = ESS.zh[ei], tz2 = ESS.zh[ej];
+      ESS.zh[ei] = tz2; ESS.zh[ej] = tz1;
+      paintEssaySheet({ mine: true }); return;
+    }
+    if (c === "esheet-save") { essaySave(); return; }
+    if (c === "esheet-cancel") { essayReload(); return; }
+    if (c === "esheet-restore") {
+      restoreEssay(ESS.qid);
+      essayReload();
+      SHEET_DIRTY = 1;
+      toast("已恢复题库原文");
+      return;
+    }
+    if (c === "esheet-memo") { var eq = ESS.qid; closeSheet(); setTimeout(function () { fullChooser(eq); }, 30); return; }
+    if (c === "memo-seg-check") { memoSegCheck(); return; }
+    if (c === "memo-seg-prev") { memoSegMove(-1); return; }
+    if (c === "memo-seg-next") { memoSegMove(1); return; }
+    if (c === "memo-seg-retry") { memoSegRetry(); return; }
+    if (c === "memo-seg-sum") { memoSegSummary(); return; }
+    if (c === "memo-seg-peek") {
+      if (MEMO) { MEMO.segPeek = MEMO.segPeek ? 0 : 1; renderMemo(); }
+      return;
+    }
+    if (c === "full-zh") { C.ui.hideZh = C.ui.hideZh ? 0 : 1; save(); renderMemo(); return; }
     if (c === "memo-full-check") { memoFullCheck(); return; }
     if (c === "memo-full-retry") { MEMO.fullRes = null; renderMemo(); return; }
     if (c === "memo-one") { startMemo("all", t.dataset.id); return; }
@@ -5470,6 +5794,19 @@
     if (!act && e.altKey && String(e.key || "").toLowerCase() === "p") act = "memo.peek";
     if (!act) return;
     if (MEMO.mode === "full") {
+      if (MEMO.gran !== "whole") {
+        if (act === "memo.submit") { e.preventDefault(); memoSegCheck(); return; }
+        if (act === "memo.retry") { e.preventDefault(); memoSegRetry(); return; }
+        if (act === "memo.clear") {
+          e.preventDefault();
+          var si = $("#memo-seg-in");
+          if (si) si.value = "";
+          if (MEMO && MEMO.fs) MEMO.fs.drafts[MEMO.fs.i] = "";
+          return;
+        }
+        if (act === "memo.peek") { e.preventDefault(); MEMO.segPeek = MEMO.segPeek ? 0 : 1; renderMemo(); return; }
+        return;
+      }
       if (act === "memo.submit" && !MEMO.fullRes) { e.preventDefault(); memoFullCheck(); return; }
       if (act === "memo.retry" && MEMO.fullRes) { e.preventDefault(); MEMO.fullRes = null; renderMemo(); return; }
       if (act === "memo.clear") {
@@ -5681,8 +6018,19 @@
     _full: function () {
       if (!MEMO || MEMO.mode !== "full") return null;
       var R = MEMO.fullRes;
-      return R ? { total: R.total, matched: R.matched, coverage: R.coverage, missing: R.missing,
-        wrongSent: R.wrongSent, inv: R.inv, extra: R.extra } : { total: sentencesOf(MEMO.full.ref).length };
+      var items = MEMO.gran === "whole" ? [] : memoSegItems();
+      var base = {
+        ref: MEMO.full.ref, zh: MEMO.full.zh || "", mine: !!MEMO.full.mine, gran: MEMO.gran,
+        seg: items.length, at: MEMO.fs ? MEMO.fs.i : 0,
+        done: MEMO.fs ? Object.keys(MEMO.fs.res).filter(function (k) { return MEMO.fs.res[k].ok; }).length : 0
+      };
+      if (MEMO.gran !== "whole") { base.total = items.length; return base; }
+      base.total = R ? R.total : sentencesOf(MEMO.full.ref).length;
+      if (R) {
+        base.matched = R.matched; base.coverage = R.coverage; base.missing = R.missing;
+        base.wrongSent = R.wrongSent; base.inv = R.inv; base.extra = R.extra;
+      }
+      return base;
     },
     _import: function (raw, id) {
       var a = load().attempts.filter(function (x) { return x.id === id; })[0];

@@ -221,7 +221,7 @@
     type($("#memo-in"), "people like");
     click($('#comp [data-c="memo-check"]'));
     await sleep(200);
-    t(/正确/.test($("#comp .cw-memo-res").textContent), "写对判对");
+    t(/✓ 对/.test($("#comp .cw-memo-res").textContent), "写对判对");
     /* V1.7：连续 2 次全对才记分 */
     click($('#comp [data-c="memo-retry"]'));
     await sleep(120);
@@ -279,7 +279,7 @@
     type($("#memo-in"), "gain popularity");
     click($('#comp [data-c="memo-check"]'));
     await sleep(200);
-    t(/正确/.test($("#comp .cw-memo-res").textContent), "词汇写对判对");
+    t(/✓ 对/.test($("#comp .cw-memo-res").textContent), "词汇写对判对");
     click($('#comp [data-c="memo-retry"]'));
     await sleep(120);
     type($("#memo-in"), "gain popularity");
