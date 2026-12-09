@@ -8,6 +8,8 @@
     python app/test_comp.py --ai      # V1.1 AI 批改断言（用 fetch 桩，不联网）
     python app/test_comp.py --tpl     # V1.2 模板库与默写断言
     python app/test_comp.py --v4      # V1.7 目录树 / 返回栈 / 缩进 / 搜索中文
+    python app/test_comp.py --v5      # V1.7 替换词组 / 报告编辑 / 提示词中心
+    python app/test_comp.py --pack    # 一键打包 md（整库整理稿）
     python app/test_comp.py --keep     # 保留临时 html 便于手动看
 """
 import html as H
@@ -67,6 +69,8 @@ def main():
         post_name = "test_comp_v4_post.html"
     elif "--v5" in sys.argv:
         post_name = "test_comp_v5_post.html"
+    elif "--pack" in sys.argv:
+        post_name = "test_comp_pack_post.html"
     else:
         post_name = "test_comp_post.html"
     io.open(page, "w", encoding="utf-8").write(build_html(post_name))

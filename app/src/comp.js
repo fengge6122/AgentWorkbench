@@ -2528,6 +2528,134 @@
     else { legacyCopy(md); toast("下载被拦，已复制到剪贴板"); }
   }
 
+  /* ---------------- 一键打包：整个模板库 → 一份可读 md ----------------
+   * 和上面的「导出待校对」不是一回事：这份是给人 / 给 GPT 读的完整积累稿。
+   * 顺序按目录树深度优先（= 原文标题顺序），已剔除的条目不收录，
+   * 末尾附「没配成模板的原文块」。同一套格式也在 tools/export_templates_md.py 里，
+   * 两边输出应逐字一致，改一处记得改另一处。
+   */
+  function pkLine(s) { return String(s == null ? "" : s).split(/\s+/).join(" ").trim(); }
+
+  function pkJunkNote(txt) {
+    var s = pkLine(txt);
+    if (s.length < 6) return true;
+    if (s.length <= 8 && /[：:]$/.test(s)) return true;
+    return s === "➕" || s === "-";
+  }
+
+  function packItem(t, i) {
+    var en = pkLine(t.english), cues = pkLine(t.cue_zh), lines = [];
+    var head = i + ". **" + en + "**";
+    if (t.type === "phrase") head += "（词组）";
+    if (t.status === "pending") head += " · 待校对";
+    lines.push(head);
+    if (cues) lines.push("   - 中文：" + cues);
+    var note = pkLine(t.usage_notes);
+    if (note) lines.push("   - 备注：" + note);
+    var vp = t.vparts || {}, alts = (vp.alts || []).filter(Boolean), pick = vp.pick || 0;
+    if (alts.length && alts[pick] === t.english) {
+      var others = alts.filter(function (x, xi) { return xi !== pick; });
+      if (others.length) lines.push("   - 备选：" + others.join(" ／ "));
+    }
+    var src = pkLine(t.source);
+    if (src && src !== "英语作文.md") lines.push("   - 来源：" + src);
+    return lines;
+  }
+
+  function packMdOf(list) {
+    list = list || [];
+    var ver = 0, pend = 0, rej = 0, keep = [];
+    list.forEach(function (t) {
+      if (t.status === "rejected") { rej++; return; }
+      if (t.status === "verified") ver++; else pend++;
+      keep.push(t);
+    });
+    var d = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; };
+    var stamp = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " +
+      pad(d.getHours()) + ":" + pad(d.getMinutes());
+
+    var out = [];
+    out.push("# 考研英语二作文 · 模板积累");
+    out.push("");
+    out.push("> 个人模板库整理稿，导出于 " + stamp);
+    out.push("> 共 " + list.length + " 条，收录 " + keep.length + " 条（已确认 " + ver +
+      (pend ? " · 待校对 " + pend : "") + "）" + (rej ? "，已剔除 " + rej + " 条不收录" : ""));
+    out.push("> 英文可直接用在作文里；`____`、`A`、`B`、`某活动`、`sth.` 是刻意留的占位符，不是错误。");
+    out.push("");
+    out.push("---");
+
+    var ord = tplPathOrder(), groups = {}, keys = [];
+    keep.forEach(function (t) {
+      var k = (t.category_path || []).filter(Boolean).join(" / ") || "（未分类）";
+      if (!groups[k]) { groups[k] = []; keys.push(k); }
+      groups[k].push(t);
+    });
+    keys.sort(function (a, b) {
+      var x = ord[a] == null ? 1e9 : ord[a], y = ord[b] == null ? 1e9 : ord[b];
+      return x - y;
+    });
+    function subtotal(k) {
+      var n = 0;
+      keys.forEach(function (kk) {
+        if (kk === k || kk.indexOf(k + " / ") === 0) n += groups[kk].length;
+      });
+      return n;
+    }
+
+    var shown = [];
+    keys.forEach(function (k) {
+      var parts = k === "（未分类）" ? ["（未分类）"] : k.split(" / ");
+      var common = 0;
+      while (common < parts.length && common < shown.length && shown[common] === parts[common]) common++;
+      for (var dp = common; dp < parts.length; dp++) {
+        var lv = Math.min(dp + 2, 6);
+        out.push("");
+        out.push(new Array(lv + 1).join("#") + " " + parts[dp] +
+          "（" + subtotal(parts.slice(0, dp + 1).join(" / ")) + " 条）");
+      }
+      shown = parts;
+      out.push("");
+      groups[k].slice().sort(function (a, b) { return tplSeqOf(a) - tplSeqOf(b); })
+        .forEach(function (t, i) { out.push.apply(out, packItem(t, i + 1)); });
+    });
+
+    var by = {}, nk = [];
+    TPL_NOTES.forEach(function (n) {
+      var txt = pkLine(n.text);
+      if (pkJunkNote(txt)) return;
+      var k = (n.category_path || []).filter(Boolean).join(" / ") || "（未分类）";
+      if (!by[k]) { by[k] = []; nk.push(k); }
+      if (by[k].indexOf(txt) < 0) by[k].push(txt);
+    });
+    var total = 0;
+    nk.forEach(function (k) { total += by[k].length; });
+    if (total) {
+      out.push("");
+      out.push("---");
+      out.push("");
+      out.push("## 附：原文里没配成模板的要点与例句（" + total + " 段）");
+      out.push("");
+      out.push("> 来自《英语作文》原文的讲解、提示、多选项混写，解析时没有硬拆成模板，留作参考，不是可直接套用的模板。");
+      nk.forEach(function (k) {
+        out.push("");
+        out.push("### " + k.split(" / ").join(" › ") + "（" + by[k].length + " 段）");
+        out.push("");
+        by[k].forEach(function (txt) { out.push("- " + txt); });
+      });
+    }
+    return out.join("\n").replace(/\s+$/, "") + "\n";
+  }
+
+  function packTemplatesMd() {
+    var c = ensureTemplates();
+    var md = packMdOf(c.templates);
+    var d = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; };
+    var name = "作文模板-积累-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + ".md";
+    var n = c.templates.filter(function (t) { return t.status !== "rejected"; }).length;
+    if (dlText(name, md)) toast("已打包 " + n + " 条 → " + name);
+    else { legacyCopy(md); toast("下载被拦，已复制到剪贴板"); }
+  }
+
   function verifySheet() {
     var c = ensureTemplates();
     var pend = c.templates.filter(function (t) { return t.status !== "verified"; }).length;
@@ -2971,6 +3099,7 @@
       '<button class="mini" data-c="tpl-new">＋ 新增</button>' +
       '<button class="mini" data-c="memo-mine">练积累句</button>' +
       '<button class="mini" data-c="verify-open">校验</button>' +
+      '<button class="mini" data-c="tpl-pack" title="把整个模板库整理成一份 md，发给 GPT 看">打包 md</button>' +
       '<button class="mini cw-tree-btn" data-c="tree-open">目录</button>' +
       '<button class="mini primary" data-c="memo-start">开始默写</button>' +
       "</div>";
@@ -4408,6 +4537,7 @@
     }
     if (c === "verify-open") { verifySheet(); return; }
     if (c === "tpl-export") { exportPendingMd("pending"); return; }
+    if (c === "tpl-pack") { packTemplatesMd(); return; }
     if (c === "tpl-verify") { closeSheet(); runVerify(t.dataset.v || "pending"); return; }
     if (c === "tpl-verify-stop") {
       if (TPL_VER && TPL_VER.running) { TPL_VER.running = false; toast("已停止，已判的已保存"); }
@@ -4770,6 +4900,10 @@
       ensureTemplates();
       var list = load().templates.filter(function (t) { return scope === "all" || t.status !== "verified"; });
       return mdOfTemplates(list) + "\n" + mdOfExtras();
+    },
+    /* 一键打包：整库整理稿（与模板库头部「打包 md」同一份内容） */
+    _packMd: function () {
+      return packMdOf(ensureTemplates().templates);
     },
     _verify: function (raw, scope) {
       /* 离线喂一段裁决 JSON，走和联网完全相同的落库路径（测试用） */

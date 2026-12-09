@@ -24,6 +24,9 @@ app/data/study-*.json
 app/data/history/
 *.crswap
 
+# ===== 导出的整理稿（含个人进度，随时可重新生成）=====
+exports/
+
 # ===== 手工备份副本 =====
 _backup_*/
 *.bak
