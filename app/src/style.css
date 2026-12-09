@@ -2536,7 +2536,8 @@ body.locked #dash, body.locked #dash-fab { display: none !important; }
 }
 .cw-peek-s:last-child { border-bottom: 0; }
 .cw-peek-s b { min-width: 16px; font-size: 11px; color: #a8a196; font-weight: 400; }
-.cw-peek-s .mask { color: #a8a196; }
+/* 注意：别用 .mask —— 全局 .mask 是全屏遮罩样式，会把每行变成暗罩 */
+.cw-peek-s .cw-peek-m { color: #a8a196; }
 .cw-peek-s:hover span { color: var(--accent); }
 
 .cw-mdl { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }

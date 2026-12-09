@@ -56,15 +56,15 @@
     t(!!$("#comp .cw-peek"), "偷看后出现答案面板");
     var rows = $$(".cw-peek-s");
     t(rows.length === S1.length, "按句列出来（" + rows.length + " / " + S1.length + " 句）");
-    t(rows.every(function (x) { return !!x.querySelector(".mask"); }), "一进来都是遮着的（不给整段答案）");
+    t(rows.every(function (x) { return !!x.querySelector(".cw-peek-m"); }), "一进来都是遮着的（不给整段答案）");
     t(!/illustrates|proportion/.test(txt($("#comp .cw-peek.hidden") || $("#comp .cw-peek"))), "遮着的时候看不到原句");
 
     click($$(".cw-peek-s")[0]);
     await sleep(200);
     t($$(".cw-peek-s.on").length === 1, "点第 1 句 → 只展开这一句");
-    t(!$$(".cw-peek-s.on")[0].querySelector(".mask") && txt($$(".cw-peek-s.on")[0]).indexOf(S1[0].split(" ")[1]) > 0,
+    t(!$$(".cw-peek-s.on")[0].querySelector(".cw-peek-m") && txt($$(".cw-peek-s.on")[0]).indexOf(S1[0].split(" ")[1]) > 0,
       "展开的这句是完整英文");
-    t($$(".cw-peek-s").filter(function (x) { return !!x.querySelector(".mask"); }).length === S1.length - 1,
+    t($$(".cw-peek-s").filter(function (x) { return !!x.querySelector(".cw-peek-m"); }).length === S1.length - 1,
       "其它句还是遮着");
 
     click($('#comp [data-c="seg-peek-all"]'));

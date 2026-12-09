@@ -4940,7 +4940,7 @@
           var head = s.split(/\s+/).slice(0, 2).join(" ");
           return '<button class="cw-peek-s' + (open ? " on" : "") + '" data-c="seg-peek-s" data-s="' + k + '">' +
             "<b>" + (k + 1) + "</b>" +
-            (open ? "<span>" + esc(s) + "</span>" : '<span class="mask">' + esc(head) + " …</span>") +
+            (open ? "<span>" + esc(s) + "</span>" : '<span class="cw-peek-m">' + esc(head) + " …</span>") +
             "</button>";
         }).join("") + "</div>";
     }
