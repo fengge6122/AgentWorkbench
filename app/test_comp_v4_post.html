@@ -297,7 +297,10 @@
     click($('#comp [data-c="memo-check"]'));
     await sleep(300);
     t(/少写|有 \d+ 处不同/.test($("#comp").textContent), "少写被判出来");
-    t(!!$("#comp .cw-mdl"), "出现「继续练这几处」清单");
+    t(!!$('#comp [data-c="memo-drill-open"]'), "有「练这几处」按钮（清单默认收起）");
+    click($('#comp [data-c="memo-drill-open"]'));
+    await sleep(200);
+    t(!!$("#comp .cw-mdl"), "点开后出现「练哪几处」清单");
     t(!!document.querySelector("#comp .cw-mdl-i.on"), "错点默认勾选");
     var mm = C._memo();
     t(mm && mm.peeks.length > 0, "偷看时看过的词被记下来（" + (mm && mm.peeks.join("/")) + "）");

@@ -3503,19 +3503,111 @@
     { b: "than", a: "then", x: "比较用 than；表先后用 then。" },
     { b: "advice", a: "advise", x: "advice 是名词，advise 是动词。" },
     { b: "economic", a: "economical", x: "economic 指“经济的”，economical 指“节省的”。" },
-    { b: "considerable", a: "considerate", x: "considerable 指“相当大的”，considerate 指“体贴的”。" }
+    { b: "considerable", a: "considerate", x: "considerable 指“相当大的”，considerate 指“体贴的”。" },
+    /* —— 以下为 V1.11 扩充：三单 / 时态 / 复数 / 搭配 / 易混词 —— */
+    { b: "discusses", a: "discuss", x: "主语是第三人称单数，谓语要加 -es。" },
+    { b: "plays", a: "play", x: "主语单数，谓语用 plays。" },
+    { b: "takes", a: "take", x: "主语单数，谓语用 takes。" },
+    { b: "makes", a: "make", x: "主语单数，谓语用 makes。" },
+    { b: "shows", a: "show", x: "主语单数，谓语用 shows。" },
+    { b: "remains", a: "remain", x: "主语单数，谓语用 remains。" },
+    { b: "exists", a: "exist", x: "主语单数，谓语用 exists。" },
+    { b: "accounts", a: "account", x: "account for：主语单数才加 -s。" },
+    { b: "contributes", a: "contribute", x: "contribute to：主语单数才加 -s。" },
+    { b: "leads", a: "lead", x: "lead to：主语单数才加 -s。" },
+    { b: "causes", a: "cause", x: "主语单数，谓语用 causes。" },
+    { b: "allows", a: "allow", x: "allow sb to do：主语单数才加 -s。" },
+    { b: "enables", a: "enable", x: "enable sb to do：主语单数才加 -s。" },
+    { b: "requires", a: "require", x: "主语单数，谓语用 requires。" },
+    { b: "offers", a: "offer", x: "主语单数，谓语用 offers。" },
+    { b: "increased", a: "increase", x: "图表描述过去的数据，用过去式 increased。" },
+    { b: "improved", a: "improve", x: "描述已发生的变化，用过去式 improved。" },
+    { b: "became", a: "become", x: "叙述过去的变化，用 became。" },
+    { b: "led", a: "lead", x: "叙述过去的因果，用过去式 led。" },
+    { b: "rose", a: "rise", x: "rise 的过去式是 rose（不是 rised）。" },
+    { b: "grew", a: "grow", x: "grow 的过去式是 grew。" },
+    { b: "declined", a: "decline", x: "描述已发生的下降，用过去式 declined。" },
+    { b: "phenomena", a: "phenomenon", x: "phenomenon 是单数，复数是 phenomena。" },
+    { b: "criteria", a: "criterion", x: "criterion 是单数，复数是 criteria。" },
+    { b: "analyses", a: "analysis", x: "analysis 是单数，复数是 analyses。" },
+    { b: "effects", a: "effect", x: "多个影响用复数 effects。" },
+    { b: "benefits", a: "benefit", x: "多个好处用复数 benefits。" },
+    { b: "problems", a: "problem", x: "多个问题用复数 problems。" },
+    { b: "measures", a: "measure", x: "take measures 是固定搭配，用复数。" },
+    { b: "factors", a: "factor", x: "多个因素用复数 factors。" },
+    { b: "advantages", a: "advantage", x: "多个优点用复数 advantages。" },
+    { b: "individuals", a: "individual", x: "泛指很多人时用复数 individuals。" },
+    { b: "companies", a: "company", x: "复数要变 y 为 ies：companies。" },
+    { b: "businesses", a: "business", x: "多个企业用复数 businesses。" },
+    { b: "jobs", a: "job", x: "多个岗位用复数 jobs。" },
+    { b: "people", a: "person", x: "泛指人们用 people（already 复数）。" },
+    { b: "going", a: "go", x: "介词后面接动名词：look forward to going。" },
+    { b: "taking", a: "take", x: "介词后面接动名词：be used to taking。" },
+    { b: "improving", a: "improve", x: "介词后面接动名词：focus on improving。" },
+    { b: "learning", a: "learn", x: "介词后面接动名词：interested in learning。" },
+    { b: "on", a: "of", x: "depend on / focus on / rely on 都接 on，不是 of。" },
+    { b: "to", a: "for", x: "contribute to / lead to / devote to 接 to，不是 for。" },
+    { b: "with", a: "for", x: "according to 是固定搭配，不是 according with。" },
+    { b: "affect", a: "effect", x: "affect 是动词（影响），effect 是名词（影响/效果）。" },
+    { b: "effect", a: "affect", x: "这里要名词 effect；affect 是动词。" },
+    { b: "accept", a: "except", x: "accept 是“接受”，except 是“除…之外”。" },
+    { b: "adapt", a: "adopt", x: "adapt 是“适应/改编”，adopt 是“采纳/收养”。" },
+    { b: "principle", a: "principal", x: "principle 是“原则”，principal 是“主要的/校长”。" },
+    { b: "personal", a: "personnel", x: "personal 是“个人的”，personnel 是“人员”。" },
+    { b: "quiet", a: "quite", x: "quiet 是“安静的”，quite 是“相当”。" },
+    { b: "lose", a: "loose", x: "lose 是动词“失去”，loose 是形容词“松的”。" },
+    { b: "passed", a: "past", x: "passed 是动词过去式；past 是介词/名词“过去”。" },
+    { b: "raise", a: "rise", x: "raise 及物（raise awareness），rise 不及物。" },
+    { b: "sensible", a: "sensitive", x: "sensible 是“明智的”，sensitive 是“敏感的”。" },
+    { b: "respectful", a: "respectable", x: "respectful 是“恭敬的”，respectable 是“体面的”。" },
+    { b: "historical", a: "historic", x: "historical 指“历史的”，historic 指“有历史意义的”。" },
+    { b: "industrial", a: "industrious", x: "industrial 是“工业的”，industrious 是“勤奋的”。" },
+    { b: "comprehensive", a: "comprehensible", x: "comprehensive 是“全面的”，comprehensible 是“可理解的”。" },
+    { b: "ensure", a: "assure", x: "ensure 后接事实/that 从句；assure 要接人。" },
+    { b: "provide", a: "offer", x: "provide sb with sth / provide sth for sb：这里用 provide。" },
+    { b: "lend", a: "borrow", x: "lend 是“借出”，borrow 是“借入”。" },
+    { b: "tell", a: "say", x: "say 后不直接接人；告诉某人用 tell sb。" },
+    { b: "listen", a: "hear", x: "listen 表示主动去听（listen to），hear 是听见。" },
+    { b: "watching", a: "seeing", x: "看电影/看电视用 watch，不用 see。" },
+    { b: "do", a: "make", x: "do harm / do research 用 do；make 是“制造”。" },
+    { b: "make", a: "do", x: "make a decision / make progress 用 make。" },
+    { b: "solve", a: "settle", x: "solve a problem 是“解决问题”；settle 多指“定居/解决争端”。" },
+    { b: "reduce", a: "lower", x: "reduce 强调“减少数量”，lower 强调“降低水平”。" },
+    { b: "improve", a: "increase", x: "improve 是“改善质量”，increase 是“增加数量”。" },
+    { b: "arouse", a: "raise", x: "arouse awareness / arouse interest 更地道。" },
+    { b: "pay", a: "spend", x: "pay attention to 用 pay，不用 spend。" }
   ];
   /* 解释优先级：自己的错题 > 规则表 > 只报差异不编理由 */
-  function explainFor(refText, stdWord, userWord) {
+  /* 通用兜底：规则表没命中也别只说"不一样"——按错法给一句能看懂的原因 */
+  function genericReason(stdWord, userWord, kind) {
+    if (!stdWord || !userWord) return "";
+    if (kind === "spelling_error") return "拼写差了一点：正确是 " + stdWord + "。";
+    if (kind === "morphology_error") {
+      if (stdWord === userWord + "s" || stdWord === userWord + "es") return "这里要用 " + stdWord + "（第三人称单数/复数加 -s）。";
+      if (stdWord === userWord + "ed" || stdWord === userWord + "d") return "这里要用 " + stdWord + "（过去式/过去分词）。";
+      if (stdWord === userWord + "ing") return "这里要用 " + stdWord + "（动名词/进行式）。";
+      if (userWord === stdWord + "s" || userWord === stdWord + "es") return "这里不用加 -s，用 " + stdWord + "。";
+      if (userWord === stdWord + "ed" || userWord === stdWord + "d") return "这里不用过去式，用 " + stdWord + "。";
+      if (userWord === stdWord + "ing") return "这里不用 -ing 形式，用 " + stdWord + "。";
+      if (/ly$/.test(userWord) && stdWord === userWord.slice(0, -2)) return "词性不对：这里用 " + stdWord + "，不是副词。";
+      return "词形不对：这里要用 " + stdWord + "。";
+    }
+    return "";
+  }
+  /* 返回 { text, src }：src 用于界面上标 [规则] / [错题本] / [AI] */
+  function explainFor(refText, stdWord, userWord, kind) {
     var list = load().errors || [];
     for (var i = 0; i < list.length; i++) {
-      if (list[i].explanation_zh && normTxt(list[i].corrected) === normTxt(stdWord)) return "（来自你的错题本）" + list[i].explanation_zh;
+      if (list[i].explanation_zh && normTxt(list[i].corrected) === normTxt(stdWord)) {
+        return { text: list[i].explanation_zh, src: "错题本" };
+      }
     }
     for (var k = 0; k < EXP_RULES.length; k++) {
       var r = EXP_RULES[k];
-      if (r.b === stdWord && r.a === userWord) return r.x;
+      if (r.b === stdWord && r.a === userWord) return { text: r.x, src: "规则" };
     }
-    return "";
+    var g = genericReason(stdWord, userWord, kind);
+    return g ? { text: g, src: "规则" } : { text: "", src: "" };
   }
 
   function checkAnswer(stdText, userText, refFull) {
@@ -3525,7 +3617,8 @@
     function push(std, user, kind) {
       var p = { std: std, user: user, kind: kind, note: "" };
       if (kind === "morphology_error" || kind === "spelling_error") {
-        p.note = explainFor(refFull || stdText, std, user);
+        var e = explainFor(refFull || stdText, std, user, kind);
+        p.note = e.text; p.src = e.src;
       }
       parts.push(p);
     }
@@ -3694,7 +3787,8 @@
     html += '<div class="cw-memo">';
     html += '<div class="cw-memo-cat" title="' + esc(cFull) + '">' + esc(cp.length ? cp[cp.length - 1] : "") +
       (pass ? '<span class="cw-memo-pass">本句 ' + pass + "/" + need + "</span>" : "") +
-      ((MEMO.peekN || 0) ? '<span class="cw-memo-peeked">偷看 ' + MEMO.peekN + " 次</span>" : "") + "</div>";
+      ((MEMO.peekN || 0) ? '<span class="cw-memo-peeked">偷看 ' + MEMO.peekN + " 次</span>" : "") +
+      '<button class="mini cw-memo-clear" data-c="memo-clear" title="清空输入框，历史错点不动">清空</button>' + "</div>";
     html += '<div class="cw-memo-cue">' + esc(t.cue_zh) + "</div>";
     html += '<textarea id="memo-in" class="cw-text cw-memo-in" placeholder="写出对应的英文（不要求标点完全一致）">' +
       esc(MEMO.checked ? MEMO.checked.user : (MEMO.draft || "")) + "</textarea>";
@@ -3706,105 +3800,10 @@
     }
 
     if (MEMO.checked) {
-      var r = MEMO.checked;
-      var st = r.stats || {};
-      var detail = [];
-      if (st.morphology) detail.push("词形 " + st.morphology);
-      if (st.spelling) detail.push("拼写 " + st.spelling);
-      if (st.missing) detail.push("少写 " + st.missing);
-      if (st.extra) detail.push("多写 " + st.extra);
-      if (st.pending) detail.push("待复核 " + st.pending);
-      if (MEMO.phase === "passed") {
-        html += '<div class="cw-memo-res ok"><b>✓ 连续 ' + need + " 次全对，这句过了</b></div>";
-      } else if (r.ok) {
-        html += '<div class="cw-memo-res ok">✓ 正确（' + pass + "/" + need + "）" +
-          (r.punctOnly ? "（标点/大小写不同，不计错）" : "") +
-          '<span class="cw-hint">还差 ' + Math.max(0, need - pass) + " 次，再默一遍</span></div>";
-      } else {
-        html += '<div class="cw-memo-res ' + (r.bad ? "bad" : "soft") + '">' +
-          (r.bad ? "✗ 有 " + r.bad + " 处不同" + (detail.length ? "（" + detail.join(" · ") + "）" : "")
-            + (st.pending ? "，另有 " + st.pending + " 处待复核" : "")
-            : "△ 规则判不了（" + st.pending + " 处待复核），不计错也不判对，自己对一下标准答案") +
-          "</div>";
-      }
-      if (!r.ok) {
-        html += '<div class="cw-memo-diff">' + r.parts.map(function (p) {
-          if (p.kind === "correct") return '<span class="same">' + esc(p.std) + "</span>";
-          if (p.kind === "unknown_diff") {
-            return '<span class="pend" title="规则判不了，标出来人工看"><s>' + esc(p.user || "∅") +
-              "</s><b>" + esc(p.std || "∅") + "</b></span>";
-          }
-          return '<span class="diff ' + p.kind + '"><s>' + esc(p.user || "∅") + "</s><b>" +
-            esc(p.std || "∅") + "</b></span>";
-        }).join(" ") + "</div>";
-      }
-      var notes = r.parts.filter(function (p) { return p.note; });
-      if (!r.ok && notes.length) {
-        html += '<div class="cw-memo-note">' + notes.map(function (p) {
-          return "<div><code>" + esc(p.user) + " → " + esc(p.std) + "</code>" + esc(p.note) + "</div>";
-        }).join("") + "</div>";
-      }
-      html += '<div class="cw-memo-std"><i>标准答案</i>' + esc(t.english) + "</div>";
-      /* 标准答案后面直接列「这条我以前错在哪」——比再解释一遍规则有用 */
-      var mis = (t.ref && t.ref.mistakes) || t.mistakes || [];
-      var ms = mis.slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); }).slice(0, 8);
-      if (ms.length) {
-        html += '<div class="cw-memo-mis"><i>这条以前错过</i>' + ms.map(function (m) {
-          var lb = { morphology_error: "词形", spelling_error: "拼写", missing: "漏写", extra: "多写", unknown_diff: "差异" }[m.kind] || "";
-          return '<div class="cw-mis-i">' +
-            (lb ? '<em>' + lb + "</em>" : "") +
-            "<code>" + esc(m.std || "∅") + "</code>" +
-            (m.user ? '<span class="w">你写过 <s>' + esc(m.user) + "</s></span>" : "") +
-            (m.n > 1 ? '<b class="n">×' + m.n + "</b>" : "") +
-            "</div>";
-        }).join("") + "</div>";
-      }
-
-      /* 需要补练的清单：只勾这些，不用整句重写 */
-      if (!r.ok && MEMO.drill && MEMO.drill.items.length) {
-        var pickedN = drillPicked().length;
-        html += '<div class="cw-mdl"><div class="cw-mdl-h">继续练这几处<span class="cw-hint">默认勾好；大小写、标点这类小错可以不练</span></div>' +
-          MEMO.drill.items.map(function (it) {
-            var k = drillKey(it);
-            return '<button class="cw-mdl-i' + (MEMO.drill.pick[k] ? " on" : "") + '" data-c="drill-tog" data-k="' + esc(k) + '">' +
-              '<span class="cw-mdl-box">' + (MEMO.drill.pick[k] ? "☑" : "☐") + "</span>" +
-              "<code>" + esc(it.std) + "</code>" +
-              '<em class="' + (it.kind === "peek" ? "peek" : "") + '">' +
-                (it.kind === "peek" ? "偷看时看的" : (DIFF_LABEL[it.kind] || "差异")) + "</em>" +
-              (it.user ? '<span class="cw-mdl-u">你写 <s>' + esc(it.user) + "</s></span>" : "") +
-            "</button>";
-          }).join("") + "</div>";
-      }
-
-      if (MEMO.ai) {
-        if (MEMO.ai.running) {
-          html += '<div class="cw-memo-ai run">AI 复核中…</div>';
-        } else if (MEMO.ai.err) {
-          html += '<div class="cw-memo-ai bad">AI 复核失败：' + esc(MEMO.ai.err) + "</div>";
-        } else {
-          html += '<div class="cw-memo-ai ' + (MEMO.ai.ok ? "ok" : "bad") + '"><b>AI 复核：' +
-            (MEMO.ai.ok ? "算对" : "仍然算错") + "</b>" + esc(MEMO.ai.reason) + "</div>";
-        }
-      }
-      html += '<div class="cw-memo-a">';
-      if (MEMO.phase === "passed") {
-        html += '<button class="mini primary" data-c="memo-next">下一句</button>';
-      } else if (r.ok) {
-        html += '<button class="mini primary" data-c="memo-retry">再默一遍（' + pass + "/" + need + "）</button>";
-      } else {
-        html += '<button class="mini primary" data-c="memo-drill"' + (drillPicked().length ? "" : " disabled") +
-          ">只练勾选的（" + drillPicked().length + "）</button>" +
-          '<button class="mini" data-c="memo-retry">整句重默</button>' +
-          '<button class="mini" data-c="memo-skip">跳过这句</button>' +
-          '<button class="mini" data-c="memo-clear" title="清空输入框，历史错点不动">清空</button>' +
-          '<button class="mini" data-c="memo-ai">让 AI 看一遍</button>' +
-          '<button class="mini" data-c="memo-override">我写对了（标点/大小写差异）</button>';
-      }
-      html += "</div>";
+      html += memoCheckedHtml(t, MEMO.checked, pass, need);
     } else {
       html += '<div class="cw-memo-a"><button class="mini primary" data-c="memo-check">提交校对</button>' +
         '<button class="mini" data-c="memo-peek">' + (MEMO.peekOn ? "收起答案" : "偷看答案") + "</button>" +
-        '<button class="mini" data-c="memo-clear" title="清空输入框，历史错点不动">清空</button>' +
         '<button class="mini" data-c="memo-show">直接看答案</button></div>' +
         '<div class="cw-hint cw-memo-tip">快捷键：<code>' + esc(kLab("memo.submit")) + "</code> 校对 · <code>" +
           esc(kLab("memo.retry")) + "</code> 再默 · <code>" + esc(kLab("memo.clear")) + "</code> 清空 · <code>" +
@@ -3819,6 +3818,215 @@
       /* 偷看会重绘，草稿必须留在 MEMO 里，否则重绘就把你写的清空了 */
       ta.addEventListener("input", function () { if (MEMO) MEMO.draft = ta.value; });
     }
+  }
+
+  /* ---------------- R11：校对屏只留三块 ----------------
+   * ① 一句话结论 ② 我的原句（波浪线）+ 标准句（紧贴下方）③ 词条（正确词 / 原因 / 例句）
+   * 要点：原句必须按「用户原文的字符偏移」插标记，绝不能拿 parts 拼回去——
+   * 一拼就把拼写错误"纠正"成正确的，划线也就没有对象了。
+   */
+  var DLAB = { morphology_error: "词形", spelling_error: "拼写", missing: "漏写", extra: "多写", unknown_diff: "待确认" };
+
+  function errList(r) {
+    return (r && r.parts || []).filter(function (p) {
+      return p.kind !== "correct" && (p.std || p.user);
+    });
+  }
+  /* 例句：真题库（只覆盖一部分词）→ 没有就不显示，不留空占位 */
+  function lexOf(word) {
+    var S = root.KY && root.KY.sent;
+    if (!S || !word) return [];
+    try { return S.pick({ w: word }, 3) || []; } catch (e) { return []; }
+  }
+  function aiNoteFor(p) {
+    var list = MEMO.aiNotes || [];
+    for (var i = 0; i < list.length; i++) {
+      var x = list[i];
+      if (String(x.std || "") === String(p.std || "") && String(x.user || "") === String(p.user || "")) {
+        return x.note || "";
+      }
+    }
+    return "";
+  }
+  function reasonOf(p) {
+    if (p.note) return { t: p.note, src: p.src || "规则" };
+    var a = aiNoteFor(p);
+    if (a) return { t: a, src: "AI" };
+    if (p.kind === "unknown_diff") return { t: "规则判不了这一处，需要你自己确认是不是换了说法", src: "" };
+    return { t: "", src: "" };
+  }
+  function markMine(user, parts, errs) {
+    var s = String(user == null ? "" : user);
+    var re = /[0-9A-Za-z][0-9A-Za-z'\-]*/g, m, tk = [];
+    while ((m = re.exec(s))) tk.push({ a: m.index, b: re.lastIndex });
+    var out = "", cur = 0, k = 0;
+    (parts || []).forEach(function (p) {
+      var ei = errs.indexOf(p);
+      if (p.user) {
+        var pos = tk[k]; k++;
+        if (!pos) return;
+        out += esc(s.slice(cur, pos.a));
+        var cls = p.kind === "correct" ? ""
+          : p.kind === "extra" ? "memo-del"
+          : p.kind === "unknown_diff" ? "memo-pend" : "memo-bad";
+        if (cls) out += '<mark class="' + cls + '" data-c="memo-hl" data-hl="' + ei + '">' +
+          esc(s.slice(pos.a, pos.b)) + "</mark>";
+        else out += esc(s.slice(pos.a, pos.b));
+        cur = pos.b;
+      } else if (p.kind === "missing") {
+        var at = k < tk.length ? tk[k].a : s.length;
+        out += esc(s.slice(cur, at)) +
+          '<span class="memo-miss" data-c="memo-hl" data-hl="' + ei + '" title="这里漏了 ' + esc(p.std || "") + '">⌄</span>';
+        cur = at;
+      }
+    });
+    return out + esc(s.slice(cur));
+  }
+
+  function memoCheckedHtml(t, r, pass, need) {
+    var st = r.stats || {}, h = "", errs = errList(r), i;
+    /* 「直接看答案」：没有你的原文，也不该伪造一堆"漏写"词条 */
+    if (!String(r.user || "").trim() && !r.bad) {
+      return '<div class="cw-cmp"><div class="cw-memo-line cw-std" title="标准答案">' + esc(t.english) +
+        '</div></div><div class="cw-memo-a">' +
+        '<button class="mini primary" data-c="memo-retry">我来默写</button>' +
+        '<button class="mini" data-c="memo-skip">跳过这句</button></div>';
+    }
+    var detail = [];
+    if (st.morphology) detail.push("词形 " + st.morphology);
+    if (st.spelling) detail.push("拼写 " + st.spelling);
+    if (st.missing) detail.push("少写 " + st.missing);
+    if (st.extra) detail.push("多写 " + st.extra);
+    if (st.pending) detail.push("待确认 " + st.pending);
+
+    /* ① 结论：一行说完 */
+    if (MEMO.phase === "passed") {
+      h += '<div class="cw-memo-res ok"><b>✓ 连续 ' + need + " 次全对，这句过了</b></div>";
+    } else if (r.ok) {
+      h += '<div class="cw-memo-res ok">✓ 对（' + pass + "/" + need +
+        (r.punctOnly ? '）<span class="cw-hint">标点/大小写不同，不计错</span>' : "）") + "</div>";
+    } else if (!r.bad && st.pending) {
+      h += '<div class="cw-memo-res soft">△ ' + st.pending + ' 处待确认<span class="cw-hint">规则判不了，不是判你错</span></div>';
+    } else {
+      h += '<div class="cw-memo-res bad">✗ ' + (r.bad || 0) + " 处要改" +
+        (detail.length ? '<span class="cw-hint">' + detail.join(" · ") + "</span>" : "") + "</div>";
+    }
+
+    /* ② 我的原句（划线）+ 标准句（紧贴下方） */
+    var mine = String(r.user || "");
+    if (mine || r.bad) {
+      h += '<div class="cw-cmp">';
+      if (mine) h += '<div class="cw-memo-line cw-mine" title="你默写的原文（拼写、大小写一个字都没改）">' +
+        markMine(mine, r.parts, errs) + "</div>";
+      h += '<div class="cw-memo-line cw-std" title="标准答案">' + esc(t.english) +
+        (mine ? '<span class="cw-line-tag">标准</span>' : "") + "</div>";
+      h += "</div>";
+    }
+
+    /* ③ 词条：正确词 / 原因 / 例句 */
+    if (errs.length) {
+      var noReason = true;
+      h += '<div class="cw-lexi">';
+      errs.forEach(function (p, idx) {
+        var rs = reasonOf(p), ex = lexOf(p.std);
+        var all = !!(MEMO.exMore && MEMO.exMore[idx]);
+        if (rs.t) noReason = false;
+        h += '<div class="cw-lex' + (p.kind === "unknown_diff" ? " pend" : "") + '" data-c="memo-hl" data-hl="' + idx + '">' +
+          '<div class="cw-lex-h"><b>' + esc(p.std || "（多写）") + "</b>" +
+            (p.user ? '<span class="cw-lex-w"><s>' + esc(p.user) + "</s> → " + esc(p.std || "") + "</span>"
+                    : '<span class="cw-lex-w">漏写</span>') +
+            '<em class="cw-lex-t">' + (DLAB[p.kind] || "") + "</em></div>" +
+          (rs.t ? '<div class="cw-lex-r">' + (rs.src ? "<i>[" + esc(rs.src) + "]</i>" : "") + esc(rs.t) + "</div>" : "") +
+          (ex.length ? '<div class="cw-lex-ex">' +
+            ex.slice(0, all ? 3 : 1).map(function (e) {
+              return "<div><span class=\"en\">" + esc(e.en) + "</span>" +
+                (e.zh ? '<span class="zh">' + esc(e.zh) + "</span>" : "") +
+                (e.src ? "<i>" + esc(e.src) + "</i>" : "") + "</div>";
+            }).join("") +
+            (ex.length > 1 ? '<button class="cw-lex-more" data-c="memo-ex" data-i="' + idx + '">' +
+              (all ? "收起例句" : "更多例句（" + (ex.length - 1) + "）") + "</button>" : "") +
+            "</div>" : "") +
+          "</div>";
+      });
+      h += "</div>";
+      /* 一句原因都没有时，如实说清楚下一步，而不是让你猜 */
+      if (noReason && !r.ok) {
+        h += '<div class="cw-lexi-ai">' +
+          (aiSettings().key ? "正在补原因…" : "这几处规则库没覆盖到；配好 DeepSeek Key 后会补上「为什么错」") +
+          "</div>";
+      }
+    }
+
+    /* AI：状态薄薄一行，原因都并进词条里 */
+    if (MEMO.aiNotesBusy) h += '<div class="cw-lexi-ai">AI 正在看这几处…</div>';
+    if (MEMO.ai) {
+      if (MEMO.ai.running) h += '<div class="cw-lexi-ai">AI 复核中…</div>';
+      else if (MEMO.ai.err) h += '<div class="cw-lexi-ai">AI 复核失败：' + esc(MEMO.ai.err) + "</div>";
+      else {
+        h += '<div class="cw-lexi-ai">AI 复核：' + (MEMO.ai.ok ? "算对" : "仍然算错") +
+          (MEMO.ai.reason ? " · " + esc(MEMO.ai.reason) : "") + "</div>";
+      }
+    }
+
+    /* 以前错过：压成一行，点开才看 */
+    var mis = (t.ref && t.ref.mistakes) || t.mistakes || [];
+    var ms = mis.slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); }).slice(0, 8);
+    if (ms.length) {
+      h += '<button class="cw-quiet" data-c="memo-mis">以前错过 ' + ms.length + " 次 · " +
+        (MEMO.misOpen ? "收起" : "查看") + "</button>";
+      if (MEMO.misOpen) {
+        h += '<div class="cw-memo-mis">' + ms.map(function (m) {
+          var lb = DLAB[m.kind] || "";
+          return '<div class="cw-mis-i">' + (lb ? "<em>" + lb + "</em>" : "") +
+            "<code>" + esc(m.std || "∅") + "</code>" +
+            (m.user ? '<span class="w">你写过 <s>' + esc(m.user) + "</s></span>" : "") +
+            (m.n > 1 ? '<b class="n">×' + m.n + "</b>" : "") + "</div>";
+        }).join("") + "</div>";
+      }
+    }
+
+    /* 练这几处：先一个按钮，点开才出勾选清单 */
+    if (!r.ok && MEMO.drill && MEMO.drill.items.length) {
+      var pn = drillPicked().length;
+      if (MEMO.drillOpen) {
+        h += '<div class="cw-mdl"><div class="cw-mdl-h">练哪几处<span class="cw-hint">默认勾好；大小写、标点这类小错可以不练</span></div>' +
+          MEMO.drill.items.map(function (it) {
+            var k = drillKey(it);
+            return '<button class="cw-mdl-i' + (MEMO.drill.pick[k] ? " on" : "") + '" data-c="drill-tog" data-k="' + esc(k) + '">' +
+              '<span class="cw-mdl-box">' + (MEMO.drill.pick[k] ? "☑" : "☐") + "</span>" +
+              "<code>" + esc(it.std) + "</code>" +
+              '<em class="' + (it.kind === "peek" ? "peek" : "") + '">' +
+                (it.kind === "peek" ? "偷看时看的" : (DIFF_LABEL[it.kind] || "差异")) + "</em>" +
+              (it.user ? '<span class="cw-mdl-u">你写 <s>' + esc(it.user) + "</s></span>" : "") +
+              "</button>";
+          }).join("") + "</div>";
+      }
+    }
+
+    /* 动作：一屏内一定看得到 */
+    h += '<div class="cw-memo-a">';
+    if (MEMO.phase === "passed") {
+      h += '<button class="mini primary" data-c="memo-next">下一句</button>';
+    } else if (r.ok) {
+      h += '<button class="mini primary" data-c="memo-retry">再默一遍（' + pass + "/" + need + "）</button>";
+    } else {
+      if (MEMO.drill && MEMO.drill.items.length) {
+        if (MEMO.drillOpen) {
+          h += '<button class="mini primary" data-c="memo-drill"' + (drillPicked().length ? "" : " disabled") +
+            ">开始练 " + drillPicked().length + " 处</button>" +
+            '<button class="mini" data-c="memo-drill-open">收起勾选</button>';
+        } else {
+          h += '<button class="mini primary" data-c="memo-drill-open">练这 ' +
+            MEMO.drill.items.length + " 处</button>";
+        }
+      }
+      h += '<button class="mini" data-c="memo-retry">整句重默</button>' +
+        '<button class="mini" data-c="memo-skip">跳过这句</button>';
+      if (!MEMO.ai || !MEMO.ai.done) h += '<button class="mini" data-c="memo-ai">AI 看一遍</button>';
+      h += '<button class="mini" data-c="memo-override">我写对了</button>';
+    }
+    h += "</div>";
+    return h;
   }
 
   /* ---- 专练：一次只考一个词/词组（只判这一处，其它位置不判错） ---- */
@@ -3925,11 +4133,17 @@
     if (!MEMO || !MEMO.cur) return;
     var card = MEMO.cur, t = card.ref;
     var user = ($("#memo-in") && $("#memo-in").value) || "";
+    if (!String(user).trim()) { toast("先写一句再校对（只想看答案就点「直接看答案」）"); return; }
     var r = checkAnswer(card.english, user);
     if (override) { r.ok = true; r.bad = 0; }
     MEMO.checked = { parts: r.parts, bad: r.bad, ok: r.ok, user: user, stats: r.stats, punctOnly: r.punctOnly };
     MEMO.ai = null;
     MEMO.peekOn = false;
+    MEMO.misOpen = 0;
+    MEMO.drillOpen = 0;
+    MEMO.exMore = {};
+    MEMO.aiNotes = null;
+    MEMO.aiNotesBusy = false;
 
     if (r.ok) {
       MEMO.pass = (MEMO.pass || 0) + 1;
@@ -3964,6 +4178,8 @@
     }
     save();
     renderMemo();
+    /* R2：只对「这次确实有错」的句子自动补原因，带缓存；失败也不打扰你 */
+    if (!r.ok) memoAutoExplain();
   }
 
   /* 偷看：显示标准答案（不覆盖输入框），记次数；同时记下「答案里我还没写出来的词」，
@@ -4057,6 +4273,57 @@
     MEMO.draft = "";
     renderMemo();
   }
+  /* ---- R2：把「为什么错」补到每一处；同一句同一错第二次不再请求 ---- */
+  function explainSig(parts) {
+    return (parts || []).filter(function (p) { return p.kind !== "correct"; })
+      .map(function (p) { return p.kind + ":" + (p.std || "") + ":" + (p.user || ""); }).join("|");
+  }
+  function hashStr(x) {
+    var h = 5381, i;
+    for (i = 0; i < x.length; i++) h = ((h << 5) + h + x.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36) + "_" + x.length;
+  }
+  async function memoAutoExplain() {
+    if (!MEMO || !MEMO.cur || !MEMO.checked) return;
+    var r = MEMO.checked, errs = errList(r), t = MEMO.cur.ref;
+    if (r.ok || !errs.length || !t) return;
+    var key = hashStr(String(MEMO.cur.english || "") + "#" + explainSig(errs));
+    t.explain = t.explain || {};
+    if (t.explain[key]) {
+      MEMO.aiNotes = t.explain[key].items || [];
+      MEMO.aiOk = !!t.explain[key].ok;
+      renderMemo();
+      return;
+    }
+    if (!aiSettings().key) return;
+    MEMO.aiNotesBusy = true;
+    renderMemo();
+    try {
+      var payload = "# 标准句\n" + MEMO.cur.english +
+        "\n# 中文\n" + (MEMO.cur.cue_zh || "") +
+        "\n# 我的默写\n" + (r.user || "") +
+        "\n# 规则比对（只看这几处）\n" + JSON.stringify(errs.map(function (p) {
+          return { user: p.user, std: p.std, kind: p.kind };
+        })) +
+        "\n# 要求\ndiffs 里每一处给一句中文 note 说明为什么错，不要整句重讲；不确定就留空。";
+      var res = await dsCall(promptOf("memochk"), payload, "memochk");
+      var o = parseJSON(res.text);
+      var items = (o.diffs || []).map(function (x) {
+        return { std: x.std || "", user: x.user || "", note: x.note || x.why || "" };
+      });
+      t.explain[key] = { at: Date.now(), items: items, ok: !!o.ok, reason: o.reason || "" };
+      if (MEMO && MEMO.checked === r) {
+        MEMO.aiNotes = items;
+        MEMO.aiOk = !!o.ok;
+      }
+      save();
+    } catch (e) {
+      /* 断网/没 Key：本地规则已经给了原因，这里静默 */
+    }
+    MEMO.aiNotesBusy = false;
+    if (MEMO && MEMO.checked === r) renderMemo();
+  }
+
   function normWord(s) {
     return String(s || "").toLowerCase().replace(/[^a-z0-9']/g, "");
   }
@@ -4081,6 +4348,10 @@
       var o = parseJSON(res.text);
       var ok = !!o.ok;
       MEMO.ai = { done: true, ok: ok, reason: o.reason || "", diffs: o.diffs || [] };
+      MEMO.aiNotes = (o.diffs || []).map(function (x) {
+        return { std: x.std || "", user: x.user || "", note: x.note || x.why || "" };
+      });
+      MEMO.aiOk = ok;
       if (ok && !(MEMO.checked && MEMO.checked.ok)) {
         MEMO.checked.ok = true;
         MEMO.checked.bad = 0;
@@ -4746,6 +5017,21 @@
     if (c === "memo-mode") { startMemo(v); return; }
     if (c === "memo-check") { memoCheck(false); return; }
     if (c === "memo-clear") { memoClear(); return; }
+    if (c === "memo-mis") { if (MEMO) { MEMO.misOpen = MEMO.misOpen ? 0 : 1; renderMemo(); } return; }
+    if (c === "memo-drill-open") { if (MEMO) { MEMO.drillOpen = MEMO.drillOpen ? 0 : 1; renderMemo(); } return; }
+    if (c === "memo-ex") {
+      if (!MEMO) return;
+      MEMO.exMore = MEMO.exMore || {};
+      var exi = t.dataset.i;
+      MEMO.exMore[exi] = MEMO.exMore[exi] ? 0 : 1;
+      renderMemo();
+      return;
+    }
+    if (c === "memo-hl") {
+      var hi = t.dataset.hl;
+      $$('#comp .cw-memo [data-hl="' + hi + '"]').forEach(function (x) { x.classList.toggle("hl"); });
+      return;
+    }
     if (c === "memo-peek") { memoPeek(); return; }
     if (c === "memo-retry") { memoRetry(); return; }
     if (c === "memo-drill") { drillStart(); return; }

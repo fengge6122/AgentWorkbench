@@ -126,7 +126,7 @@
     key("Enter", { ctrlKey: true }, $("#memo-in"));
     await sleep(200);
     t(C._memo().checked === true, "Ctrl+Enter 提交校对");
-    t(/处不同/.test($("#comp .cw-memo-res").textContent), "校对结果出来了");
+    t(/处要改/.test($("#comp .cw-memo-res").textContent), "校对结果出来了");
     /* Alt+R 再默一遍：保留上次文本 */
     key("r", { altKey: true });
     await sleep(150);

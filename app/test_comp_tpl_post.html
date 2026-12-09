@@ -103,7 +103,7 @@
     type($("#memo-in"), loose);
     click($('#comp [data-c="memo-check"]'));
     await sleep(200);
-    t(/正确/.test($("#comp .cw-memo-res").textContent), "忽略大小写/标点/多空格 → 判对");
+    t(/✓ 对/.test($("#comp .cw-memo-res").textContent), "忽略大小写/标点/多空格 → 判对");
     var c1 = KY.comp.state().templates.filter(function (x) { return x.id === card.id; })[0];
     t(!c1.right, "第一次全对只记 1/2，先不记分");
     /* V1.7：连续 2 次全对才算过 */
@@ -128,10 +128,11 @@
     type($("#memo-in"), broken.join(" "));
     click($('#comp [data-c="memo-check"]'));
     await sleep(200);
-    t(/有 \d+ 处不同/.test($("#comp .cw-memo-res").textContent), "判错并给出不同处数");
-    t($$("#comp .cw-memo-diff .diff").length >= 1, "差异词逐词标出（" + $$("#comp .cw-memo-diff .diff").length + " 处）");
-    t($("#comp .cw-memo-std") && $("#comp .cw-memo-std").textContent.indexOf(card2.english.slice(0, 20)) >= 0,
-      "显示标准答案");
+    t(/\d+ 处要改/.test($("#comp .cw-memo-res").textContent), "判错并给出不同处数");
+    t($$("#comp .cw-memo-line.cw-mine mark").length >= 1, "错词在原句上划出来（" + $$("#comp .cw-memo-line.cw-mine mark").length + " 处）");
+    t($$("#comp .cw-lex").length >= 1, "每一处都有词条（" + $$("#comp .cw-lex").length + " 条）");
+    t($("#comp .cw-memo-line.cw-std") && $("#comp .cw-memo-line.cw-std").textContent.indexOf(card2.english.slice(0, 20)) >= 0,
+      "标准句紧贴原句下方");
     var c2 = KY.comp.state().templates.filter(function (x) { return x.id === card2.id; })[0];
     t(c2.wrong >= 1 && c2.streak === 0, "复习记录：错 " + c2.wrong + " 次，连对清零");
 

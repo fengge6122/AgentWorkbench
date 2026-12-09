@@ -160,7 +160,12 @@
     click($('#comp [data-c="tpl-scope"][data-v="verified"]'));
     await sleep(150);
     t(/DS 判过/.test($("#comp").textContent), "已确认的条目显示「DS 判过」");
-    t(/原句：/.test($("#comp").textContent), "被改过的条目显示原句");
+    /* V1.11：原句默认隐藏，点开关才显示 */
+    click($('#comp [data-c="tpl-old"]'));
+    await sleep(150);
+    t(/原句：/.test($("#comp").textContent), "点【原句】开关后被改过的条目显示原句");
+    click($('#comp [data-c="tpl-old"]'));
+    await sleep(150);
     click($('#comp [data-c="tpl-rollback"][data-id="' + T2 + '"]'));
     await sleep(180);
     t(byId(T2) && C.state().templates.filter(function (x) { return x.id === T2; })[0].english === before2,
@@ -366,8 +371,8 @@
     t(m2.mistakes.length === n0, "同一处再错不新增条目（" + m2.mistakes.length + "）");
     t(m2.mistakes.some(function (x) { return (x.n || 1) >= 2; }), "而是累计次数（×" +
       (m2.mistakes.filter(function (x) { return (x.n || 1) >= 2; })[0] || {}).n + "）");
-    t(/这条以前错过/.test($("#comp").textContent), "界面上列在标准答案后面");
-    t($("#comp .cw-memo-std").textContent.indexOf("标准答案") === 0, "先给标准答案，再列错点");
+    t(/以前错过/.test($("#comp").textContent), "界面上有「以前错过」入口");
+    t(!!$('#comp .cw-memo-line.cw-mine') && !!$("#comp .cw-memo-line.cw-std"), "两句并显：我的在上、标准在下");
 
     /* AI 复核改判 */
     var wrongBefore = C.state().templates.filter(function (x) { return x.id === tpl.id; })[0].wrong;
