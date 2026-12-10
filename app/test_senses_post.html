@@ -33,23 +33,32 @@
     await waitFor(function () { return !!window.__booted; }, 160);
     t(!!window.__booted, "boot 完成");
 
-    /* ---------- A. 数据 ---------- */
+    /* ---------- A. 数据 + 两条硬约束 ---------- */
     var SD = (window.__KY__ || {}).senses || null;
     t(!!SD, "页面里有义项数据");
-    t(SD && SD.words.length === 36, "词数 36：" + (SD ? SD.words.length : 0));
+    var wb = (window.__KY__ || {}).wordbank || [];
+    var hf = {};
+    wb.forEach(function (r) { hf[String(r[0]).toLowerCase()] = 1; });
+    t(wb.length === 1199, "高频词表 1199 条：" + wb.length);
+    t(SD && SD.words.length >= 150, "词数 " + (SD ? SD.words.length : 0) + "（≥150）");
     var ns = SD ? SD.words.reduce(function (n, x) { return n + x.senses.length; }, 0) : 0;
-    t(ns === 126, "义项 126：" + ns);
-    var bad = [];
+    t(SD && ns === SD.meta.senses, "义项数与 meta 一致：" + ns);
+    var bad = [], noEx = [], offHF = [];
     (SD ? SD.words : []).forEach(function (x) {
       if (!x.root) bad.push(x.w + ":root");
+      if (!hf[x.w]) offHF.push(x.w);
       x.senses.forEach(function (s) {
-        if (!s.land || !s.path || !s.trig.length || !s.eg.length || !s.label.length) bad.push(x.w + "#" + s.id);
+        if (!s.land || !s.path || !s.trig.length || !s.label.length) bad.push(x.w + "#" + s.id);
+        if (!s.ex || !s.ex.length) noEx.push(x.w + "#" + s.id);
       });
     });
-    t(bad.length === 0, "每义项字段完整（land/path/trig/eg/label）：" + (bad.slice(0, 3).join(",") || "全通过"));
-    var lift = SD && SD.words.filter(function (x) { return x.w === "lift"; })[0];
-    t(!!lift && lift.senses.length === 4, "lift 有 4 个义项");
-    t(!!lift && lift.senses.some(function (s) { return /解除|取消/.test(s.land); }), "lift 含「解除/取消」");
+    t(bad.length === 0, "每义项字段完整（land/path/trig/label）：" + (bad.slice(0, 3).join(",") || "全通过"));
+    t(offHF.length === 0, "约束 1：所有词都在 1199 高频词表内：" + (offHF.slice(0, 5).join(",") || "全通过"));
+    t(noEx.length === 0, "约束 2：每个义项都挂了真题句：" + (noEx.slice(0, 3).join(",") || "全通过"));
+    t(!(SD ? SD.words : []).filter(function (x) { return x.w === "lift" || x.w === "address"; }).length,
+      "不在高频词表的旧词（lift/address）已清掉");
+    var ac = SD && SD.words.filter(function (x) { return x.w === "account"; })[0];
+    t(!!ac && ac.senses.length === 6, "account 有 6 个义项");
     var oth = SD && SD.words.filter(function (x) { return x.w === "otherwise"; })[0];
     t(!!oth && oth.senses.some(function (s) { return /原本/.test(s.land); }), "otherwise 落词含「原本」");
     t(!!(window.KY && KY.senses), "KY.senses 模块已加载");
@@ -68,24 +77,25 @@
 
     /* ---------- C. 列表 ---------- */
     var cards = $$("#sens .sn-card");
-    t(cards.length === 36, "列表 36 张卡：" + cards.length);
+    t(cards.length === SD.words.length, "列表卡数等于词数：" + cards.length);
     var groups = $$("#sens .sn-group");
     t(groups.length === 4, "按词性分 4 组：" + groups.map(function (g) { return g.textContent.split(" · ")[0]; }).join("/"));
     t($("#sens .sn-tools") && !$("#sens .sn-tools").hidden, "列表页显示搜索框");
 
     /* ---------- D. 详情 / 遮词 ---------- */
-    var lc = cards.filter(function (c) { return /^lift/i.test((c.querySelector(".sn-w") || {}).textContent || ""); })[0];
-    t(!!lc, "列表里能找到 lift");
+    var lc = cards.filter(function (c) { return /^account/i.test((c.querySelector(".sn-w") || {}).textContent || ""); })[0];
+    t(!!lc, "列表里能找到 account");
     click(lc);
     await sleep(200);
-    t($$("#sens .sn-sense").length === 4, "lift 详情 4 条义项");
-    t(/施加向上/.test(($("#sens .sn-root") || {}).textContent || ""), "本义行有内容");
+    var nSense = ac ? ac.senses.length : 0;
+    t($$("#sens .sn-sense").length === nSense, "account 详情 " + nSense + " 条义项");
+    t((($("#sens .sn-root") || {}).textContent || "").length > 2, "本义行有内容");
     t($("#sens .sn-tools").hidden === true, "详情页隐藏搜索框");
 
     click($('[data-sens="mask"]'));
     await sleep(120);
     var masked = $$("#sens .sn-land").filter(function (x) { return x.textContent === "？？？"; }).length;
-    t(masked === 4, "遮住中文后 4 条都是 ？？？：" + masked);
+    t(masked === nSense, "遮住中文后 " + nSense + " 条都是 ？？？：" + masked);
     click($$("#sens .sn-sense")[1]);
     await sleep(120);
     t($$("#sens .sn-sense")[1].querySelector(".sn-land").textContent !== "？？？", "点这一行能揭开");

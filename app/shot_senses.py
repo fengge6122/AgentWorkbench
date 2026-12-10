@@ -59,7 +59,7 @@ DETAIL = HEAD + r"""
   tileOf(/^义项/).querySelector('[data-memo]').click();
   await sleep(400);
   var card = Array.prototype.filter.call(document.querySelectorAll('#sn-body .sn-card'), function(x){
-    return /lift/.test(x.textContent);
+    return /^account/.test(x.textContent);
   })[0];
   card.click();
   await sleep(400);
@@ -123,6 +123,6 @@ def shot(name, post, height=1000):
 if __name__ == "__main__":
     shot("1-背诵中心-五个入口.png", MEMO, 820)
     shot("2-义项列表-按词性分组.png", LIST, 1100)
-    shot("3-义项详情-lift-四义项+触发.png", DETAIL, 1100)
+    shot("3-义项详情-account-六义项+触发.png", DETAIL, 1200)
     shot("4-搭配练习-四选一+反馈.png", QUIZ, 1000)
     shot("5-背诵卡-背面-为什么.png", CARD, 1000)

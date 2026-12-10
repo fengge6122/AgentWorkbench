@@ -46,7 +46,7 @@ LIST = boot_then("")
 
 DETAIL = boot_then(r"""
   var c=Array.prototype.filter.call(document.querySelectorAll('#sn-body .sn-card'),function(x){
-    return /lift/.test(x.textContent);})[0];
+    return /^account/.test(x.textContent);})[0];
   c.click(); await sleep(400);
 """)
 

@@ -148,10 +148,10 @@
     t(qa("#sn-body .sn-card").length >= 20, "义项列表出来（" + qa("#sn-body .sn-card").length + " 张卡）");
     chk("义项列表");
     touch("义项列表按钮", "#sens .sn-tabs button, #sens .sn-card");
-    var lc = qa("#sn-body .sn-card").filter(function (x) { return /lift/.test(x.textContent); })[0];
+    var lc = qa("#sn-body .sn-card").filter(function (x) { return /^account/.test(x.textContent); })[0];
     click(lc);
     await sleep(450);
-    t(qa("#sn-body .sn-sense").length === 4, "lift 详情展开 4 个义项（" + qa("#sn-body .sn-sense").length + "）");
+    t(qa("#sn-body .sn-sense").length === 6, "account 详情展开 6 个义项（" + qa("#sn-body .sn-sense").length + "）");
     chk("义项详情");
     touch("义项详情按钮", "#sens .sn-dact button");
     var schip = qa("#sn-body .sn-chip").filter(function (b) { return b.getBoundingClientRect().right > 392; });

@@ -24,7 +24,7 @@
   var SRS = KY.srs;
   var KEY = "ky2:senses";
 
-  var KIND_LABEL = { verb: "动词", noun: "名词", adj: "形容词", logic: "逻辑词" };
+  var KIND_LABEL = { verb: "动词", noun: "名词", adj: "形容词／副词", adv: "形容词／副词", logic: "逻辑词" };
 
   /* ---------- 索引 ---------- */
   var byWord = {}, ALL_SENSES = [];
@@ -192,7 +192,8 @@
 
     var h = "";
     ["logic", "verb", "noun", "adj"].forEach(function (kind) {
-      var g = rows.filter(function (x) { return x.kind === kind; });
+      /* adv 并入 adj 一组（副词就那么几个，单开一组反而空） */
+      var g = rows.filter(function (x) { return x.kind === kind || (kind === "adj" && x.kind === "adv"); });
       if (!g.length) return;
       h += '<div class="sn-group">' + (KIND_LABEL[kind] || kind) + " · " + g.length + " 词</div>" +
         '<div class="sn-grid">';
