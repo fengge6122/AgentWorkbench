@@ -36,7 +36,7 @@
       t(over <= 1, tag + "：无横向溢出（多出 " + over + "px）");
       if (over > 1) {
         var bad = [];
-        Array.prototype.forEach.call(D.querySelectorAll("#comp *, header *"), function (el) {
+        Array.prototype.forEach.call(D.querySelectorAll("#comp *, header *, #sens *"), function (el) {
           var r = el.getBoundingClientRect();
           if (r.width > 4 && r.right > de.clientWidth + 2 && r.height > 0) {
             bad.push((el.className || el.tagName).toString().slice(0, 24) + "@" + Math.round(r.right));
@@ -132,6 +132,31 @@
       var r = catFoot.getBoundingClientRect();
       t(r.bottom <= 845 && r.top > 0, "选择器底部操作条在屏内（" + Math.round(r.top) + "–" + Math.round(r.bottom) + "）");
     }
+
+    /* ---------- 义项 v1.12：手机上要能读完 4 个义项 ---------- */
+    W.KY.comp.close();
+    await sleep(300);
+    click(q("#btn-memo"));
+    await sleep(400);
+    var stile = qa("#memo-body .memo-card").filter(function (x) {
+      var h = x.querySelector(".mc-t");
+      return h && /^义项/.test(h.textContent);
+    })[0];
+    t(!!stile, "背诵中心里有「义项」入口");
+    click(stile && stile.querySelector("[data-memo]"));
+    await sleep(450);
+    t(qa("#sn-body .sn-card").length >= 20, "义项列表出来（" + qa("#sn-body .sn-card").length + " 张卡）");
+    chk("义项列表");
+    touch("义项列表按钮", "#sens .sn-tabs button, #sens .sn-card");
+    var lc = qa("#sn-body .sn-card").filter(function (x) { return /lift/.test(x.textContent); })[0];
+    click(lc);
+    await sleep(450);
+    t(qa("#sn-body .sn-sense").length === 4, "lift 详情展开 4 个义项（" + qa("#sn-body .sn-sense").length + "）");
+    chk("义项详情");
+    touch("义项详情按钮", "#sens .sn-dact button");
+    var schip = qa("#sn-body .sn-chip").filter(function (b) { return b.getBoundingClientRect().right > 392; });
+    t(schip.length === 0, "触发词 chip 没跑出屏幕（共 " + qa("#sn-body .sn-chip").length + " 个）");
+    t(qa("#sn-body .sn-ex").length >= 4, "每个义项都挂了例句（" + qa("#sn-body .sn-ex").length + " 段）");
   } catch (e) {
     t(false, "异常：" + (e && e.message));
     window.__ERRS = [String((e && e.stack) || e)];

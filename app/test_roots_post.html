@@ -58,7 +58,7 @@
     await sleep(250);
     t($("#memo").hidden === false, "背诵中心打开");
     var tiles = $$("#memo-body .memo-card");
-    t(tiles.length === 4, "四个入口：" + tiles.map(function (x) { return (x.querySelector(".mc-t") || {}).textContent; }).join("/"));
+    t(tiles.length === 5, "五个入口：" + tiles.map(function (x) { return (x.querySelector(".mc-t") || {}).textContent; }).join("/"));
     var rootTile = tiles.filter(function (x) { return /词根/.test((x.querySelector(".mc-t") || {}).textContent || ""); })[0];
     t(!!rootTile, "有词根入口");
     click(rootTile.querySelector("[data-memo]"));

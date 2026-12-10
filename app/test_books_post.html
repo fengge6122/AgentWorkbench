@@ -44,7 +44,7 @@
     click($("#btn-memo"));
     await sleep(250);
     var tiles = $$("#memo-body .memo-card");
-    t(tiles.length === 4, "四个入口：" + tiles.length);
+    t(tiles.length === 5, "五个入口：" + tiles.length);
     var wordTile = tiles[0];
     t(/背单词/.test(wordTile.querySelector(".mc-t").textContent),
       "第一个入口叫「背单词」：" + wordTile.querySelector(".mc-t").textContent);

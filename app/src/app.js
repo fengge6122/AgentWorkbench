@@ -653,7 +653,9 @@
     if (mb) {
       var rn = 0;
       try { rn = (window.KY && KY.roots && KY.roots.pending) ? KY.roots.pending() : 0; } catch (e) { rn = 0; }
-      var all = nDue + rn;
+      var sn = 0;
+      try { sn = (window.KY && KY.senses && KY.senses.pending) ? KY.senses.pending() : 0; } catch (e) { sn = 0; }
+      var all = nDue + rn + sn;
       mb.textContent = all ? all : "";
       mb.style.display = all ? "" : "none";
     }
@@ -2266,6 +2268,17 @@
       return;
     }
 
+    /* 义项面板：只认 sens 作用域的键 */
+    if (window.KY && KY.senses && KY.senses.isOpen()) {
+      if (typing) return;
+      var actN = matchAction(e, "sens");
+      if (!actN) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      KY.senses.keyAct(actN);
+      return;
+    }
+
     /* 背单词弹层：只认 srs 作用域的键，其它一律吞掉，避免误触标注 */
     if (srsIsOpen() && srsUI) {
       if (typing) return;
@@ -3763,6 +3776,11 @@
       return;
     }
     if (what === "syn") { openSyn(); return; }
+    if (what === "sens") {
+      if (window.KY && KY.senses && KY.senses.data && (KY.senses.data.words || []).length) KY.senses.open();
+      else { memoReturn = false; openMemo(); toast("义项数据没打包进来，先跑 tools/build_senses.py 再 build.py"); }
+      return;
+    }
   }
 
   function memoAct(a) {
@@ -3772,6 +3790,7 @@
 
   function renderMemo() {
     var rs = (window.KY && KY.roots && KY.roots.stats) ? KY.roots.stats() : null;
+    var ss2 = (window.KY && KY.senses && KY.senses.stats) ? KY.senses.stats() : null;
     var pairs = (D.syn && D.syn.pairs) ? D.syn.pairs.length : 0;
     var vp = bookPlan("vocab", false), hp = bookPlan("hf", false), kp = bookPlan("ky", false);
     var cards = vp.total;
@@ -3779,7 +3798,8 @@
     var newAll = vp.newAll + hp.newAll + kp.newAll;
     var sum = $("#memo-sum");
     if (sum) {
-      sum.textContent = "背单词待复习 " + dueAll + " · 词根今天 " + (rs ? rs.today : 0) + " 张";
+      sum.textContent = "背单词待复习 " + dueAll + " · 词根今天 " + (rs ? rs.today : 0) +
+        " 张 · 义项今天 " + (ss2 ? ss2.today : 0) + " 张";
     }
     var dueTxt = dueAll ? ("待复习 " + dueAll + " · 新词 " + newAll)
       : (newAll ? "今天没有到期的（待学 " + newAll + " 个）" : "三本都背完了");
@@ -3792,8 +3812,11 @@
              "学 / 背", !!(rs && rs.today)) +
         tile("syn", "同义替换", pairs ? (pairs + " 对") : "没有数据", "同义词学习 + 速记", "去练", false) +
         tile("book", "生词本", cards ? (cards + " 张") : "空的", "搜索 / 按词看卡片", "打开", false) +
+        tile("sens", "义项", ss2 ? ("已掌握 " + ss2.known + " / " + ss2.totalSenses + " 义项") : "数据未加载",
+             ss2 ? (ss2.totalWords + " 词 · 今天 " + ss2.today + " 张 · 练过 " + ss2.quizN + " 题") : "先构建一次",
+             "学 / 练 / 背", !!(ss2 && ss2.today)) +
       "</div>" +
-      '<div class="memo-tip">背单词里三本词书（生词本 / 高频 / 考研）进度各算各的；词根另算，同一个词在两边都有也互不影响。</div>' +
+      '<div class="memo-tip">背单词里三本词书（生词本 / 高频 / 考研）进度各算各的；词根、义项另算，同一个词在几边都有也互不影响。</div>' +
       "</div>";
     $("#memo-body").innerHTML = h;
     renderHeader();

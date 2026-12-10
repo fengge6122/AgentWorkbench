@@ -148,6 +148,24 @@
   <div class="srs-body" id="srs-body"></div>
 </div>
 
+<!-- 义项：学（词→义项地图）/ 练（搭配触发四选一）/ 背（义项卡） -->
+<div id="sens" hidden>
+  <div class="sn-head">
+    <button class="mini" data-sens="close">← 返回</button>
+    <div class="sn-title">义项</div>
+    <div class="sn-tabs">
+      <button data-sens="tab:learn" class="on">学</button>
+      <button data-sens="tab:quiz">练</button>
+      <button data-sens="tab:card">背</button>
+    </div>
+    <div class="sn-prog" id="sn-prog"></div>
+  </div>
+  <div class="sn-tools">
+    <input id="sn-q" type="text" placeholder="搜单词 / 落词 / 本义（如 lift、解除、管制）" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="sn-body" id="sn-body"></div>
+</div>
+
 <div id="syn" hidden>
   <div class="syn-head">
     <button class="mini" data-syn="close">← 返回</button>
@@ -187,6 +205,7 @@
 <script>__PDFJS__</script>
 <script>__SRSJS__</script>
 <script>__ROOTSJS__</script>
+<script>__SENSESJS__</script>
 <script>__TTSJS__</script>
 <script>__KEYSJS__</script>
 <script>__SENTJS__</script>

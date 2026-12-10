@@ -12,7 +12,7 @@
 
   var KB = "ky2:";
   var DB_NAME = "ky2db", STORE = "h", KEY = "dir";
-  var doc = { schema: 2, updatedAt: 0, papers: {}, srs: null, bookSrs: null, rootSrs: null, settings: null, notes: {}, mypairs: [], meta: {}, comp: null };
+  var doc = { schema: 2, updatedAt: 0, papers: {}, srs: null, bookSrs: null, rootSrs: null, senseSrs: null, settings: null, notes: {}, mypairs: [], meta: {}, comp: null };
   /* 词书：生词本走 srs（老字段，不动），另外两本各存一份，进度互不影响 */
   var BOOKS = ["hf", "ky"];
   var dirHandle = null, timer = null, writing = false, dirty = false;
@@ -72,6 +72,7 @@
     });
     if (!Object.keys(doc.bookSrs).length) doc.bookSrs = null;
     doc.rootSrs = ls("roots", null);      /* 词根背诵进度（roots.js 独占写） */
+    doc.senseSrs = ls("senses", null);    /* 义项背诵进度（senses.js 独占写） */
     doc.settings = stripSecret(ls("settings", {}));
     doc.notes = ls("wnotes", {});
     doc.mypairs = ls("mypairs", []) || [];
@@ -90,6 +91,7 @@
     if (doc.srs) ss("srs", doc.srs);
     if (doc.bookSrs) Object.keys(doc.bookSrs).forEach(function (b) { ss("srs:" + b, doc.bookSrs[b]); });
     if (doc.rootSrs) ss("roots", doc.rootSrs);
+    if (doc.senseSrs) ss("senses", doc.senseSrs);
     if (doc.notes) ss("wnotes", doc.notes);
     if (doc.mypairs && doc.mypairs.length) ss("mypairs", doc.mypairs);
     if (doc.comp) ss("comp", doc.comp);
@@ -104,6 +106,7 @@
   function fileObj() {
     return { schema: 2, updatedAt: doc.updatedAt || Date.now(), papers: doc.papers, srs: doc.srs, bookSrs: doc.bookSrs,
              rootSrs: doc.rootSrs,
+             senseSrs: doc.senseSrs,
              settings: stripSecret(doc.settings), notes: doc.notes || {}, mypairs: doc.mypairs || [],
              meta: doc.meta || {}, comp: doc.comp || null };
   }
@@ -335,6 +338,7 @@
       papers: {}, srs: mergeSRS(doc.srs, file && file.srs),
       bookSrs: mergeBooks(doc.bookSrs, file && file.bookSrs),
       rootSrs: (doc.rootSrs || (file && file.rootSrs)) ? mergeSRS(doc.rootSrs, file && file.rootSrs) : null,
+      senseSrs: (doc.senseSrs || (file && file.senseSrs)) ? mergeSRS(doc.senseSrs, file && file.senseSrs) : null,
       notes: mergeNotes(doc.notes, file && file.notes),
       mypairs: mergePairs(doc.mypairs, file && file.mypairs),
       settings: Object.assign({}, (file && file.settings) || {}, stripSecret(doc.settings) || {}),
@@ -352,7 +356,7 @@
   function adoptMerged(file) {
     var m = mergeDoc(file);
     doc.updatedAt = m.updatedAt || Date.now();
-    doc.papers = m.papers; doc.srs = m.srs; doc.bookSrs = m.bookSrs || null; doc.rootSrs = m.rootSrs || null; doc.settings = m.settings; doc.notes = m.notes || {};
+    doc.papers = m.papers; doc.srs = m.srs; doc.bookSrs = m.bookSrs || null; doc.rootSrs = m.rootSrs || null; doc.senseSrs = m.senseSrs || null; doc.settings = m.settings; doc.notes = m.notes || {};
     doc.mypairs = m.mypairs || []; doc.meta = m.meta; doc.comp = m.comp || null;
     hydrate(); stamp();
     return m;
@@ -448,6 +452,7 @@
     doc.srs = file.srs || null;
     doc.bookSrs = file.bookSrs || null;
     doc.rootSrs = file.rootSrs || null;
+    doc.senseSrs = file.senseSrs || null;
     doc.settings = file.settings || {};
     doc.notes = file.notes || {};
     doc.mypairs = file.mypairs || [];
@@ -472,6 +477,7 @@
     stamp(); schedule();
   }
   function syncRoots(obj) { doc.rootSrs = obj; stamp(); schedule(); }
+  function syncSenses(obj) { doc.senseSrs = obj; stamp(); schedule(); }
   function syncNotes(obj) { doc.notes = obj || {}; stamp(); schedule(); }
   function syncPairs(obj) { doc.mypairs = obj || []; stamp(); schedule(); }
   function syncComp(obj) { doc.comp = obj || null; stamp(); schedule(); }
@@ -510,7 +516,7 @@
   root.KY = root.KY || {};
   root.KY.store = {
     init: init, connect: connect, requestPermission: requestPermission,
-    writeNow: writeNow, syncPaper: syncPaper, syncSRS: syncSRS, syncBook: syncBook, syncRoots: syncRoots, syncSettings: syncSettings, syncNotes: syncNotes,
+    writeNow: writeNow, syncPaper: syncPaper, syncSRS: syncSRS, syncBook: syncBook, syncRoots: syncRoots, syncSenses: syncSenses, syncSettings: syncSettings, syncNotes: syncNotes,
     syncPairs: syncPairs,
     syncComp: syncComp,
     adopt: adopt, adoptFromFile: function (f) { return importAll(f); },

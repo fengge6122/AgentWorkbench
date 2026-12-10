@@ -4,7 +4,7 @@
 
 - 本地版：`app/index.html`（约 7.0 MB，双击打开，完全离线）
 - 线上版：https://ky2-review.pages.dev （Cloudflare Pages + D1）
-- 当前版本：**v1.9**（2026-12-09）
+- 当前版本：**v1.12**（2026-12-10）
 
 ---
 
@@ -24,8 +24,10 @@ python app/build.py            # → 生成 app/index.html
 
 # 跑测试
 node app/test_srs.js           # 纯逻辑单测（无需装任何东西）
+python app/test_senses.py      # 义项模块验收（41 项）
 python app/test_feat.py        # 端到端验收（103 项）
-python app/test_ui.py          # UI 验收（37 项）
+python app/test_ui.py          # UI 验收（80 项）
+python app/test_mobile.py      # 手机 390×844 布局（36 项，含义项）
 
 # 发到线上（会先重新构建，再注入 cloud-sync.js）
 cd deploy/cf
@@ -42,7 +44,7 @@ python tools/snapshot.py --label 说明文字
 ```
 复盘系统/
 ├─ app/                       前端（单文件应用的源码与产物）
-│  ├─ src/                    源码：14 个 JS 模块 + style.css + template.html
+│  ├─ src/                    源码：18 个 JS 模块 + style.css + template.html
 │  │  └─ vendor/              pdf.js（唯一的第三方库）
 │  ├─ build.py                打包器：src + 数据 → index.html
 │  ├─ index.html              产物（不入 git，由 build.py 生成）
@@ -93,6 +95,9 @@ python tools/snapshot.py --label 说明文字
 | v1.7 | 作文训练（2010–2026 真题、限时写作、模板库、批改报告、提示词中心） |
 | v1.8 | 词根学习/背诵（60 词根 + 325 例词，例词默认一起背）、顶栏收成「真题 / 背诵 / 工具」、背诵中心 |
 | v1.9 | 「背单词」三本词书（生词本 / 高频 1199 / 考研 5528，进度各自独立）、词根 R 与回车键对齐背单词 |
+| v1.10 | 模板库「打包 md」（整库导出成一份可直接贴给 GPT 的整理稿） |
+| v1.11 | 作文默写手感 + 模板库目录（含默写快捷键、全文默写） |
+| v1.12 | **义项**（熟词僻义的推导训练：36 词 / 126 义项 / 58 条真题句，落词 + 为什么 + 触发 + 四选一练习 + 义项背诵） |
 
 ---
 
