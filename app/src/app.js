@@ -3324,6 +3324,19 @@
   }
   function isBook(id) { return id === "hf" || id === "ky"; }
 
+  /* 高频词表内置顺序就是考频降序（no 1..1199，freq 从 304 递减到 8）。
+     「只背最高频的一半」开关打开后，词书范围缩到前 ceil(n/2) 个（1199 → 前 600）。
+     范围外的词只是不参与排期 / 不显示，卡片仍然留在 st.cards 里，关掉开关原样回来。 */
+  function hfHalfOn() { return !!bookStore("hf").cfg.topHalf; }
+  function hfTopN(total) { return Math.ceil((total || 0) / 2); }
+  /* 当前词书的可见范围：生词本返回 null；高频词书开关打开时返回 top 子集 */
+  function bookView(id) {
+    var idx = bookIndex(id);
+    if (!idx) return null;
+    if (id === "hf" && hfHalfOn()) return idx.top;
+    return idx;
+  }
+
   function bookIndex(id) {
     if (!isBook(id)) return null;
     if (BOOKIDX[id]) return BOOKIDX[id];
@@ -3353,8 +3366,14 @@
         list.push(map[k]);
       });
     }
-    BOOKIDX[id] = { map: map, list: list };
-    return BOOKIDX[id];
+    var out = { map: map, list: list };
+    if (id === "hf") {
+      var hlist = list.slice(0, hfTopN(list.length)), hset = {};
+      hlist.forEach(function (it) { hset[String(it.w).toLowerCase()] = 1; });
+      out.top = { map: map, list: hlist, set: hset };
+    }
+    BOOKIDX[id] = out;
+    return out;
   }
 
   function bookStore(id) {
@@ -3393,17 +3412,19 @@
       return p0;
     }
     var now = Date.now(), cfg = st.cfg, cards = st.cards;
-    var idx = bookIndex(id), due = [], news = [], known = 0;
+    var idx = bookView(id), due = [], news = [], known = 0, inView = 0;
     Object.keys(cards).forEach(function (k) {
+      if (idx.set && !idx.set[k]) return;   /* 开关打开：范围外的卡不参与今天的排期（数据保留） */
       var c = cards[k];
+      inView++;
       if (c.st === SRS.KNOWN) { known++; return; }
       if (c.st === SRS.NEW) news.push(c);
       else if (SRS.isDue(c, now)) due.push(c);
     });
     due.sort(function (a, b) { return (a.due - b.due) || (b.d - a.d); });
     news.sort(function (a, b) { return (a.added || 0) - (b.added || 0); });
-    /* 一次都没碰过的词 = 词表 - 已有卡（O(1)，别每帧去遍历 5528 个词） */
-    var fresh = Math.max(0, idx.list.length - Object.keys(cards).length);
+    /* 一次都没碰过的词 = 词表范围 - 范围内已有卡（O(1)，别每帧去遍历 5528 个词） */
+    var fresh = Math.max(0, idx.list.length - inView);
     var out = {
       dueAll: due.length, newAll: fresh + news.length, known: known,
       total: idx.list.length, cfg: cfg
@@ -4951,19 +4972,42 @@
     var el = $("#srs-books");
     if (!el) return;
     var cur = curBook();
+    var hfIdx = bookIndex("hf"), hfOn = hfHalfOn();
     el.innerHTML = BOOKS.map(function (b) {
       var p = bookPlan(b.id, false);
       var on = b.id === cur;
       var st = p.dueAll ? "待复习 " + p.dueAll : (p.newAll ? "没有到期" : "全部背完");
+      var tag = (b.id === "hf" && hfOn) ? '<em class="hf-badge">前' + hfIdx.top.list.length + "</em>" : "";
       return '<button class="sb' + (on ? " on" : "") + '" data-srs="book:' + b.id + '" title="' + esc(b.sub) + '">' +
-        '<b>' + esc(b.name) + "</b>" +
+        "<b>" + esc(b.name) + tag + "</b>" +
         "<span>" + esc(st) + " · 未学 " + p.newAll + " / " + p.total + "</span>" +
         "</button>";
     }).join("");
     var title = $("#srs-title");
-    if (title) title.textContent = "背单词 · " + bookDef(cur).name;
+    if (title) title.textContent = "背单词 · " + bookDef(cur).name +
+      (cur === "hf" && hfOn ? "（前 " + hfIdx.top.list.length + "）" : "");
     var lb = $("#srs-listbtn");
     if (lb) lb.textContent = isBook(cur) ? "词表" : "生词库";
+    renderHfScope(hfIdx, cur === "hf");
+  }
+
+  /* 高频词书专用开关：只背最高频的一半（范围外的进度保留，不删任何卡） */
+  function renderHfScope(hfIdx, show) {
+    var box = $("#hf-scope");
+    if (!box) return;
+    if (!show || !hfIdx || !hfIdx.top) { box.hidden = true; box.innerHTML = ""; return; }
+    var n = hfIdx.top.list.length, tot = hfIdx.list.length, on = hfHalfOn();
+    box.hidden = false;
+    box.innerHTML = '<button class="hf-tg' + (on ? " on" : "") + '" data-srs="hf-top" aria-pressed="' + (on ? "true" : "false") + '"' +
+      ' title="按英二真题考频从高到低，只排前 ' + n + " 个（共 " + tot + " 个）\">" +
+      '<span class="hf-sw"><i></i></span>' +
+      "<b>只背最高频的一半</b>" +
+      '<span class="hf-n">前 ' + n + " / " + tot + "</span>" +
+      '<span class="hf-h">' + (on
+        ? "已开启：只排前 " + n + " 个；其余 " + (tot - n) + " 个的进度还在，关掉就回来"
+        : "按考频取前一半，先把最重点的 " + n + " 个背完") + "</span>" +
+      '<span class="hf-st">' + (on ? "已开启" : "未开启") + "</span>" +
+      "</button>";
   }
 
   function renderSRS() {
@@ -4981,7 +5025,8 @@
 
     var body = $("#srs-body");
     if (srsUI.total === 0) {
-      var all = isBook(curBook()) ? bookIndex(curBook()).list.length : Object.keys(st.cards).length;
+      var vw = bookView(curBook());
+      var all = vw ? vw.list.length : Object.keys(st.cards).length;
       var pl = bookPlan(curBook(), false);
       body.innerHTML = '<div class="srs-done"><div class="sd-emoji">' + (all ? "✓" : "＋") + "</div>" +
         "<h3>" + (all ? "今天的量已经完成了" : "这本词书还没有词") + "</h3>" +
@@ -5083,7 +5128,10 @@
 
   function renderSRSList() {
     var st = pStore(), now = Date.now();
+    var vw = bookView(curBook());
     var rows = Object.keys(st.cards).map(function (k) { return st.cards[k]; });
+    /* 高频开关打开时，词表只列范围内背过的词（范围外的卡仍在库里，关掉开关就出现） */
+    if (vw && vw.set) rows = rows.filter(function (c) { return vw.set[srsKey(c)]; });
     rows.sort(function (a, b) {
       var ra = a.st === SRS.KNOWN ? 3 : a.st === SRS.NEW ? 1 : 2;
       var rb = b.st === SRS.KNOWN ? 3 : b.st === SRS.NEW ? 1 : 2;
@@ -5096,7 +5144,7 @@
       '<span class="dim">新 ' + rows.filter(function (x) { return x.st === SRS.NEW; }).length +
       " · 复习中 " + rows.filter(function (x) { return x.st === SRS.REVIEW; }).length +
       " · 已掌握 " + rows.filter(function (x) { return x.st === SRS.KNOWN; }).length +
-      (isBook(curBook()) ? " · 词表共 " + bookIndex(curBook()).list.length : "") + "</span></div>" +
+      (vw ? " · 词表共 " + vw.list.length + (vw.set ? "（只背前 " + vw.list.length + "）" : "") : "") + "</span></div>" +
       '<div class="srs-list">';
     rows.forEach(function (c) {
       var k = srsKey(c);
@@ -5172,6 +5220,22 @@
       srResetBox();
       srsUI.undo = []; srsUI.lastKey = ""; srsUI.shown = false; srsUI.view = "card";
       startGroup(); renderSRS();
+      return;
+    }
+    if (act === "hf-top") {
+      /* 只切「排期范围」：st.cards 一个字段都不删，关掉开关原样回来 */
+      var hs = bookStore("hf");
+      hs.cfg.topHalf = !hs.cfg.topHalf;
+      bookSave("hf");
+      if (srsUI) {
+        srsUI.undo = []; srsUI.lastKey = ""; srsUI.seen = {}; srsUI.shown = false; srsUI.view = "card";
+        startGroup();
+      }
+      if (srsUI) renderSRS(); else renderBookTabs();
+      var hfi = bookIndex("hf");
+      toast(hs.cfg.topHalf
+        ? "已开启：只背最高频的前 " + hfi.top.list.length + " 个（其余 " + (hfi.list.length - hfi.top.list.length) + " 个进度保留）"
+        : "已关闭：回到全部 " + hfi.list.length + " 个");
       return;
     }
     if (act === "flip") { srsFlip(); return; }
