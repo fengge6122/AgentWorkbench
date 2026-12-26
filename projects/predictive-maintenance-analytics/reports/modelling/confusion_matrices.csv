@@ -1,0 +1,9 @@
+model,actual,predicted,count
+dummy_prior,0,0,1932
+dummy_prior,0,1,0
+dummy_prior,1,0,68
+dummy_prior,1,1,0
+logistic_regression,0,0,1658
+logistic_regression,0,1,274
+logistic_regression,1,0,8
+logistic_regression,1,1,60
