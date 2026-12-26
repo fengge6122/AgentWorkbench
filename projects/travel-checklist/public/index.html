@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F4F1EB">
+  <meta name="description" content="同行清单：两个人共享的轻量出行清单，打开同一链接即可一起整理、自动同步。">
+  <title>同行清单 · 一起出发</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到清单</a>
+
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="同行清单首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M5 20.5h22M8 20.5a8 8 0 0 1 16 0"/>
+            <path d="M16 6.5v3.2M8.2 10l2.2 2.2M23.8 10l-2.2 2.2M11.5 25h9" stroke="#F0B79E"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-name">同行清单</span>
+          <span class="brand-tag">双人共享</span>
+        </span>
+      </a>
+
+      <div class="topbar-actions">
+        <div class="sync-chip" id="sync-chip" data-state="syncing" role="status" aria-live="polite" title="清单会自动保存并同步">
+          <span class="sync-dot" aria-hidden="true"></span>
+          <span id="sync-text">连接中…</span>
+        </div>
+        <button class="btn btn-quiet btn-share" id="share-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.1-1.1"/></svg>
+          <span>复制链接</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="hero-kicker"><span class="script">pack light, go together.</span></p>
+          <h1 id="hero-title">一起出发</h1>
+          <p class="hero-lead">把要带的东西一件件放进来。你们打开的是同一份清单，谁改了，另一边都会自动更新。</p>
+          <div class="hero-badges" aria-label="清单特点">
+            <span class="soft-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              两人共用
+            </span>
+            <span class="soft-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a8.5 8.5 0 1 0-7.4-4.3L3 22l4.6-1.4A8.5 8.5 0 0 0 12 22Z"/><path d="m8.5 12.2 2.4 2.4 4.6-4.8"/></svg>
+              自动保存
+            </span>
+            <span class="soft-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></svg>
+              免登录
+            </span>
+          </div>
+        </div>
+
+        <aside class="summary-card" aria-label="出发准备进度">
+          <div class="summary-top">
+            <span class="summary-label">出发准备进度</span>
+            <span class="summary-updated" id="summary-updated">正在读取…</span>
+          </div>
+          <div class="summary-main">
+            <div class="progress-ring" id="progress-ring" role="img" aria-label="已完成 0%">
+              <div class="progress-ring-inner"><span id="progress-percent">0%</span></div>
+            </div>
+            <div class="summary-copy">
+              <p class="summary-count"><strong id="done-count">0</strong><span id="total-count"> / 0 件已备好</span></p>
+              <p class="summary-note" id="summary-note">正在打开你们的清单…</p>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <section class="quick-card" aria-labelledby="quick-title">
+        <div class="quick-title">
+          <span class="quick-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </span>
+          <div>
+            <h2 id="quick-title">快速添加</h2>
+            <p>选个分类，把想带的东西加进来</p>
+          </div>
+        </div>
+        <form class="quick-form" id="quick-form" autocomplete="off">
+          <label class="sr-only" for="quick-input">物品名称</label>
+          <input id="quick-input" name="item" type="text" maxlength="40" placeholder="想带什么？例如：折叠伞" autocomplete="off" enterkeyhint="done">
+          <label class="sr-only" for="quick-category">加入分类</label>
+          <div class="select-wrap">
+            <select id="quick-category" name="category" aria-label="加入分类"></select>
+          </div>
+          <button class="btn btn-primary" id="quick-submit" type="submit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>添加物品</span>
+          </button>
+        </form>
+        <p class="quick-hint">回车即可保存；复制多行文字粘贴进来，能一次添加一整段清单。</p>
+      </section>
+
+      <section class="list-section" aria-labelledby="list-heading">
+        <div class="list-head">
+          <h2 class="sr-only" id="list-heading">物品清单与分工</h2>
+          <div class="head-main">
+            <div class="view-switch" role="tablist" aria-label="切换查看方式">
+              <button class="view-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="list-root" data-view="list">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+                <span>清单</span>
+              </button>
+              <button class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="board-root" data-view="board">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>分工</span>
+              </button>
+            </div>
+            <div class="filters" role="tablist" aria-label="按准备状态筛选">
+              <button class="filter is-active" type="button" role="tab" aria-selected="true" data-filter="all">全部 <span id="count-all">0</span></button>
+              <button class="filter" type="button" role="tab" aria-selected="false" data-filter="pending">待准备 <span id="count-pending">0</span></button>
+              <button class="filter" type="button" role="tab" aria-selected="false" data-filter="done">已备好 <span id="count-done">0</span></button>
+            </div>
+          </div>
+          <div class="list-tools">
+            <button class="btn btn-quiet" id="reset-btn" type="button" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              <span>重置勾选</span>
+            </button>
+            <button class="btn btn-soft" id="add-category-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <span>新增分类</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="view-root">
+          <div id="list-root" class="category-grid" aria-live="polite">
+            <div class="skeleton-card" aria-hidden="true">
+              <span class="skeleton-line w-40"></span>
+              <span class="skeleton-line w-90"></span>
+              <span class="skeleton-line w-70"></span>
+              <span class="skeleton-line w-80"></span>
+            </div>
+            <div class="skeleton-card" aria-hidden="true">
+              <span class="skeleton-line w-50"></span>
+              <span class="skeleton-line w-85"></span>
+              <span class="skeleton-line w-65"></span>
+              <span class="skeleton-line w-75"></span>
+            </div>
+            <div class="skeleton-card" aria-hidden="true">
+              <span class="skeleton-line w-35"></span>
+              <span class="skeleton-line w-80"></span>
+              <span class="skeleton-line w-90"></span>
+              <span class="skeleton-line w-60"></span>
+            </div>
+            <span class="sr-only">正在打开你们的清单…</span>
+          </div>
+          <div id="board-root" class="board-root" aria-live="polite" hidden></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>这份清单通过链接共享，请只发给同行的人。</p>
+      <p class="footer-mark" aria-hidden="true"><span></span><span></span><span></span></p>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-text"></span>
+    <button class="toast-action" id="toast-action" type="button" hidden>撤销</button>
+  </div>
+
+  <dialog class="modal" id="category-dialog" aria-labelledby="category-dialog-title">
+    <form class="modal-card" id="category-form" novalidate>
+      <div class="modal-head">
+        <div>
+          <p class="modal-kicker">NEW CATEGORY</p>
+          <h2 id="category-dialog-title">新增分类</h2>
+        </div>
+        <button type="button" class="icon-btn modal-close" id="category-close" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <label class="field" for="category-name">
+        <span>分类名称</span>
+        <input id="category-name" name="categoryName" type="text" maxlength="20" placeholder="例如：证件、衣物、药品" autocomplete="off">
+      </label>
+      <p class="field-error" id="category-error" role="alert" hidden></p>
+      <fieldset class="swatch-field">
+        <legend>选个颜色</legend>
+        <div class="swatches" id="swatches"></div>
+      </fieldset>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-quiet" id="category-cancel">取消</button>
+        <button type="submit" class="btn btn-primary" id="category-save">添加分类</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <p class="modal-kicker" id="confirm-kicker">CONFIRM</p>
+          <h2 id="confirm-title">确认</h2>
+        </div>
+        <button type="button" class="icon-btn" id="confirm-x" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="confirm-body" id="confirm-body"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-quiet" id="confirm-cancel">取消</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok">确认</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

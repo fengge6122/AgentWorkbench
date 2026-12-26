@@ -1,0 +1,19 @@
+{
+  "name": "同行清单 · 一起出发",
+  "short_name": "同行清单",
+  "description": "两个人共享的轻量出行清单，打开同一链接就能一起整理。",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F4F1EB",
+  "theme_color": "#F4F1EB",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
