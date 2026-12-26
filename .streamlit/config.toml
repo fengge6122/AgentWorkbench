@@ -1,0 +1,16 @@
+# Streamlit runtime configuration.
+# Theme colours mirror the validated Plotly palette in src/sales_dashboard/theme.py
+# so the chrome and the charts read as one system.
+
+[theme]
+primaryColor = "#2a78d6"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f6f8"
+textColor = "#1a1a19"
+font = "sans serif"
+
+[browser]
+gatherUsageStats = false
+
+[server]
+headless = true
