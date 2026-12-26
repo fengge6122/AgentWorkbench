@@ -1,6 +1,6 @@
 # AgentWorkbench
 
-面向制造业信息化、企业服务与 AI 应用场景的开源项目工程集。仓库通过 `git subtree` 汇集 9 个可独立运行的项目，覆盖 RAG / Agent 应用、全栈 Web、后端服务、数据分析与可视化、实施与测试等方向，用于学习、二次开发与技术验证。
+面向制造业信息化、企业服务与 AI 应用场景的开源项目工程集。仓库通过 `git subtree` 汇集 10 个可独立运行的项目，覆盖 RAG / Agent 应用、全栈 Web、后端服务、数据分析与可视化、实施与测试等方向，用于学习、二次开发与技术验证。
 
 ## 项目清单
 
@@ -15,6 +15,7 @@
 | [predictive-maintenance-analytics](projects/predictive-maintenance-analytics/) | 工业设备预测性维护分析 | Python + DuckDB + scikit-learn + Streamlit；数据校验、SQL 分析、类别不平衡建模与评估看板 | [abrahamkaunda-create/predictive-maintenance-analytics](https://github.com/abrahamkaunda-create/predictive-maintenance-analytics) | MIT |
 | [sales-analytics-dashboard](projects/sales-analytics-dashboard/) | 销售经营分析 | Python + pandas + Plotly + Streamlit；多条件筛选、KPI 同环比、趋势/渠道/区域/产品下钻、CSV 导出 | [mooceanstudio/streamlit-sales-dashboard](https://github.com/mooceanstudio/streamlit-sales-dashboard) | MIT |
 | [smart-facility](projects/smart-facility/) | 设备运维与工单管理 | Python + Streamlit + SQLite；设备状态与故障分析、AI 维护建议、工单与预防性维护计划 | [shreyaspatankar-07/Agentic-AI-for-Smart-Facility-Operations-and-Optimization](https://github.com/shreyaspatankar-07/Agentic-AI-for-Smart-Facility-Operations-and-Optimization) | MIT |
+| [travel-checklist](projects/travel-checklist/) | 双人出行清单协作 | Node.js 原生 HTTP 服务 + 原生 HTML/CSS/JS + JSON 文件存储；分类清单、勾选进度、分工指派、ETag 轮询同步 | 本仓库新增（无上游仓库） | 未声明 |
 
 ## 快速启动
 
