@@ -1,0 +1,13 @@
+model,metric,mean,standard_deviation,folds
+dummy_prior,balanced_accuracy,0.5,0.0,5
+dummy_prior,precision,0.0,0.0,5
+dummy_prior,recall,0.0,0.0,5
+dummy_prior,f1,0.0,0.0,5
+dummy_prior,roc_auc,0.5,0.0,5
+dummy_prior,average_precision,0.033875,0.000279508497187474,5
+logistic_regression,balanced_accuracy,0.8442759103191915,0.02126559373834201,5
+logistic_regression,precision,0.16206826680330985,0.008423922662808439,5
+logistic_regression,recall,0.8414814814814815,0.05094444107866489,5
+logistic_regression,f1,0.2716000980250291,0.011979936419163709,5
+logistic_regression,roc_auc,0.9233415471993449,0.014780583922085543,5
+logistic_regression,average_precision,0.4587434673850203,0.04654510542124935,5

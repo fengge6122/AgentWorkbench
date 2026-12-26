@@ -1,0 +1,27 @@
+{
+  "source_features": [
+    "Type",
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]"
+  ],
+  "engineered_features": [
+    "Temperature difference [K]",
+    "Mechanical power [W]",
+    "Tool wear torque [min Nm]"
+  ],
+  "excluded_columns": [
+    "UDI",
+    "Product ID",
+    "Machine failure",
+    "TWF",
+    "HDF",
+    "PWF",
+    "OSF",
+    "RNF"
+  ],
+  "categorical_reference_level": "H",
+  "leakage_note": "Identifiers, the target and all named failure-mode outcomes are excluded from model inputs."
+}

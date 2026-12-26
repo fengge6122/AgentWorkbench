@@ -1,0 +1,11 @@
+feature,coefficient,absolute_coefficient,association_at_fixed_other_features
+numeric__Torque [Nm],7.893327460989824,7.893327460989824,higher model score
+numeric__Mechanical power [W],-4.217932953025445,4.217932953025445,lower model score
+numeric__Rotational speed [rpm],2.4713131063035747,2.4713131063035747,higher model score
+numeric__Tool wear [min],2.3412017381117876,2.3412017381117876,higher model score
+numeric__Tool wear torque [min Nm],-1.2897052801379627,1.2897052801379627,lower model score
+numeric__Temperature difference [K],-0.6499017876561289,0.6499017876561289,lower model score
+categorical__Type_L,0.3665390980053369,0.3665390980053369,higher model score
+numeric__Air temperature [K],0.2574600682285286,0.2574600682285286,higher model score
+numeric__Process temperature [K],-0.09172400315151089,0.09172400315151089,lower model score
+categorical__Type_M,-0.06112909377555925,0.06112909377555925,lower model score

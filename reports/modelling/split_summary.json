@@ -1,0 +1,9 @@
+{
+  "random_state": 42,
+  "test_size": 0.2,
+  "training_rows": 8000,
+  "test_rows": 2000,
+  "training_failures": 271,
+  "test_failures": 68,
+  "threshold_note": "The default 0.50 threshold is reported without tuning on the held-out test set. Threshold selection belongs to a separate validation step."
+}

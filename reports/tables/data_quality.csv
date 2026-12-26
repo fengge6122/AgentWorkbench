@@ -1,0 +1,2 @@
+row_count,duplicate_udi_count,duplicate_product_id_count,rows_with_missing_values,negative_tool_wear_count,failure_without_recorded_mode,recorded_mode_without_machine_failure
+10000,0,0,0,0,9,18
