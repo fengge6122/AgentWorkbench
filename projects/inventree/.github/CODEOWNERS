@@ -1,0 +1,15 @@
+# General owner is the maintainers team
+*       @SchrodingersGat
+
+# plugins are co-owned
+/src/backend/InvenTree/plugin/      @SchrodingersGat
+/src/backend/InvenTree/plugins/     @SchrodingersGat
+
+# Installer functions
+.pkgr.yml
+Procfile
+/contrib/installer
+/contrib/packager.io
+
+# Auth federation
+/src/backend/scim/                @matmair
