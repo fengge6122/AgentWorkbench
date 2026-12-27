@@ -1,0 +1,151 @@
+<script>
+/* 真浏览器验收：V1.11 批 4（R9 自编辑范文 + R10a/b 按段/按句默写 + 每段译文） */
+(async function () {
+  var T = [];
+  function t(ok, m) { T.push((ok ? "OK  " : "NG  ") + m); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function $(s) { return document.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function click(el) { if (el) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window })); }
+  function type(el, v) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }
+  function waitFor(fn, n) {
+    return (async function () {
+      for (var i = 0; i < (n || 200); i++) { if (fn()) return true; await sleep(50); }
+      return false;
+    })();
+  }
+  function done() {
+    var bad = T.filter(function (x) { return x.indexOf("NG") === 0; }).length;
+    document.documentElement.setAttribute("data-result",
+      JSON.stringify({ t: T, errs: window.__ERRS || [], fails: bad }));
+    document.title = "DONE fails=" + bad;
+  }
+  window.confirm = function () { return true; };
+  function parasOf(x) {
+    return String(x == null ? "" : x).split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+
+  try {
+    await waitFor(function () { return !!window.__booted; });
+    var C = window.KY.comp;
+    var QID = "2023-english-two-b";
+    var q = C.bank().filter(function (x) { return x.id === QID; })[0];
+    var paras = parasOf(q.essay_ref);
+    var zhs = parasOf(String(q.essay_ref_zh || "").replace(/^【参考译文】\s*/, ""));
+    t(paras.length >= 2, "这道范文有 " + paras.length + " 段");
+
+    /* ---------- 1. 参考范文入口与分段展示 ---------- */
+    click(document.getElementById("btn-comp"));
+    await sleep(150);
+    click($('#comp [data-c="pick"][data-qid="' + QID + '"]'));
+    await sleep(300);
+    t(!!$('#comp [data-c="essay-open"]'), "做题页有【参考范文】按钮");
+    click($('#comp [data-c="essay-open"]'));
+    await sleep(200);
+    t($$(".cw-essay-en").length === paras.length, "范文按段列出来（" + $$(".cw-essay-en").length + " 段）");
+    t($$(".cw-essay-en")[0].textContent.trim() === paras[0], "第一段就是题库原文");
+    t($$(".cw-essay-zh").length === zhs.length, "译文也按段对齐（" + $$(".cw-essay-zh").length + " 段）");
+
+    /* ---------- 2. 分段编辑并保存 ---------- */
+    var MY = "This is my own first paragraph about the chart.";
+    click($('#comp [data-c="esheet-edit"]'));
+    await sleep(200);
+    var ins = $$(".cw-essay-in");
+    t(ins.length === paras.length, "编辑态一段一个输入框");
+    t(!!$$(".cw-essay-zhin").length, "中文译文也能改（同段对齐）");
+    ins[0].value = MY;
+    click($('#comp [data-c="esheet-save"]'));
+    await sleep(250);
+    var saved = C.state().essays[QID];
+    t(!!saved && parasOf(saved.ref)[0] === MY, "保存进覆盖层（不动题库）");
+    t(parasOf(saved.ref).length === paras.length, "分段结构没被压成一段（" + parasOf(saved.ref).length + " 段）");
+    t(/你的版本/.test($(".cw-sheet").textContent), "标出「你的版本」");
+    t($$(".cw-essay-en")[0].textContent.trim() === MY, "弹层里显示的是你的版本");
+    click($('.cw-sheet-f [data-c="sheet-close"]'));
+    await sleep(150);
+
+    /* ---------- 3. 入口先选粒度，默认按段 ---------- */
+    click($('#comp [data-c="memo-full"]'));
+    await sleep(200);
+    t($$('#comp [data-c="full-gran"]').length === 3, "三种粒度都给：整篇 / 按段 / 按句");
+    t(/按段默写/.test($("#comp .cw-cat-op.on").textContent), "默认高亮「按段默写」");
+    click($('#comp [data-c="full-gran"][data-v="para"]'));
+    await sleep(300);
+    var F1 = C._full();
+    t(!!F1 && F1.gran === "para", "进入按段模式");
+    t(F1.seg === paras.length, "段数对得上（" + F1.seg + "）");
+    t(parasOf(F1.ref)[0] === MY && F1.mine, "默写用的是你改过的版本");
+    t(/第 1 \/ \d+ 段/.test($("#comp .cw-memo-cat").textContent), "标题显示第几段");
+    var zhBlk = $("#comp .cw-seg-zh");
+    t(!!zhBlk && zhBlk.textContent.trim() === zhs[0], "只给这一段的译文（不是整篇）");
+
+    /* ---------- 4. 藏译文可切换并记住 ---------- */
+    click($('#comp [data-c="full-zh"]'));
+    await sleep(150);
+    t(!$("#comp .cw-seg-zh") && C.state().ui.hideZh === 1, "藏译文：这一段中文收起来，状态记住");
+    click($('#comp [data-c="full-zh"]'));
+    await sleep(150);
+    t(!!$("#comp .cw-seg-zh") && C.state().ui.hideZh === 0, "再点又显示出来");
+
+    /* ---------- 5. 只判这一段，对了自动进下一段 ---------- */
+    type($("#memo-seg-in"), MY);
+    click($('#comp [data-c="memo-seg-check"]'));
+    await sleep(300);
+    var F2 = C._full();
+    t(F2.at === 1, "这一段对了 → 自动进第 2 段（现在第 " + (F2.at + 1) + " 段）");
+    t(F2.done === 1, "已完成 1 段");
+    t(/第 2 \/ \d+ 段/.test($("#comp .cw-memo-cat").textContent), "界面也跟着到第 2 段");
+
+    click($('#comp [data-c="memo-seg-prev"]'));
+    await sleep(200);
+    t(C._full().at === 0, "可以回跳上一段");
+    click($('#comp [data-c="memo-seg-next"]'));
+    await sleep(200);
+    t(C._full().at === 1, "也能往前跳");
+
+    /* ---------- 6. 汇总 ---------- */
+    click($('#comp [data-c="memo-seg-sum"]'));
+    await sleep(200);
+    t($$(".cw-full-row").length === paras.length, "汇总列出每一段（" + $$(".cw-full-row").length + " 行）");
+    click($('.cw-sheet-f [data-c="sheet-close"]'));
+    await sleep(150);
+
+    /* ---------- 7. 按句模式 ---------- */
+    click($('#comp .cw-head [data-c="memo-end"]'));
+    await sleep(250);
+    /* 结束默写可能落到列表，也可能直接回做题页 —— 兜一下 */
+    if (!$('#comp [data-c="memo-full"]')) {
+      var pk2 = $('#comp [data-c="pick"][data-qid="' + QID + '"]');
+      if (pk2) { click(pk2); await sleep(300); }
+    }
+    t(!!$('#comp [data-c="memo-full"]'), "回到做题页还能再开默写");
+    click($('#comp [data-c="memo-full"]'));
+    await sleep(200);
+    click($('#comp [data-c="full-gran"][data-v="sent"]'));
+    await sleep(250);
+    var F3 = C._full();
+    var sentN = (MY + " " + paras.slice(1).join(" ")).match(/[^.!?]+[.!?]*/g).filter(function (x) { return x.trim().length > 1; }).length;
+    t(F3.gran === "sent", "进入按句模式");
+    t(F3.seg === sentN, "句数和范文一致（" + F3.seg + " / " + sentN + "）");
+    t(/第 1 \/ \d+ 句/.test($("#comp .cw-memo-cat").textContent), "标题显示第几句");
+    click($('#comp .cw-head [data-c="memo-end"]'));
+    await sleep(250);
+
+    /* ---------- 8. 恢复题库原文 ---------- */
+    click($('#comp [data-c="pick"][data-qid="' + QID + '"]'));
+    await sleep(250);
+    click($('#comp [data-c="essay-open"]'));
+    await sleep(200);
+    t(!!$('#comp [data-c="esheet-restore"]'), "有「恢复题库原文」");
+    click($('#comp [data-c="esheet-restore"]'));
+    await sleep(250);
+    t(!C.state().essays[QID], "恢复后覆盖记录被清掉");
+    t($$(".cw-essay-en")[0].textContent.trim() === paras[0], "回到题库原文");
+
+    done();
+  } catch (e) {
+    t(false, "脚本异常：" + (e && e.message));
+    done();
+  }
+})();
+</script>

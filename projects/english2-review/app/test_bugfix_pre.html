@@ -1,0 +1,23 @@
+<script>
+/* 验收前置：禁 indexedDB、跳过首启提示、塞一张「heat」生词卡（例句无译文，模拟线上老数据） */
+try { localStorage.setItem("ky2:askedDir", "1"); } catch (e) {}
+try { Object.defineProperty(window, "indexedDB", { value: undefined, configurable: true }); } catch (e) {}
+try {
+  localStorage.setItem("ky2:srs", JSON.stringify({
+    v: 1,
+    cfg: { newPerDay: 20, revPerDay: 100, mix: 4 },
+    day: {},
+    cards: {
+      heat: {
+        w: "heat", g: "热；高温（高频）；加热（多义）", cefr: "", freq: 12, url: "",
+        ex: "Heat action plans, or HAPs, have been proliferating in India in the past few years",
+        exSrc: "英语二 2025 · 第3篇 · 第1段", exZh: "", src: "review",
+        st: 0, s: 0, d: 0, ivl: 0, due: null, last: 0, lastG: 0, reps: 0, lapses: 0,
+        added: Date.now(), hist: []
+      }
+    }
+  }));
+} catch (e) {}
+window.__ERRS = [];
+window.addEventListener("error", function (e) { window.__ERRS.push(String((e && e.message) || e)); });
+</script>

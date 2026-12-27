@@ -1,0 +1,165 @@
+<script>
+/* 真浏览器验收：V1.4 GPT 复核 JSON 导入
+ * 验的不是"ChatGPT 写得对不对"，而是：能拦住该拦的、跳过的要说清楚、同一份不重复入库、失败不留半截数据。
+ */
+(async function () {
+  var T = [];
+  function t(ok, m) { T.push((ok ? "OK  " : "NG  ") + m); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function $(s) { return document.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function click(el) { if (el) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window })); }
+  function type(el, v) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }
+  function waitFor(fn, n) {
+    return (async function () {
+      for (var i = 0; i < (n || 200); i++) { if (fn()) return true; await sleep(50); }
+      return false;
+    })();
+  }
+  function done() {
+    var bad = T.filter(function (x) { return x.indexOf("NG") === 0; }).length;
+    document.documentElement.setAttribute("data-result",
+      JSON.stringify({ t: T, errs: window.__ERRS || [], fails: bad }));
+    document.title = "DONE fails=" + bad;
+  }
+  window.confirm = function () { return true; };
+
+  var ESSAY = "As is shown in the chart, more and more people likes to study abroad. "
+    + "Many student choose to go abroad every year. In my opion, this trend is good for us.";
+
+  try {
+    await waitFor(function () { return !!window.__booted; });
+    t(!!window.__booted, "boot 完成");
+    var C = window.KY.comp;
+
+    /* ---------- 造一条已交卷记录 ---------- */
+    click(document.getElementById("btn-comp"));
+    await sleep(150);
+    click($('#comp [data-c="pick"][data-qid="2023-english-two-b"]'));
+    await sleep(200);
+    type($("#cw-text"), ESSAY);
+    await sleep(150);
+    click($('#comp [data-c="submit"]'));
+    await sleep(250);
+    var a = C.state().attempts.filter(function (x) { return x.status === "submitted"; }).slice(-1)[0];
+    t(!!a && !a.grade, "已交卷且还没有批改结果");
+    t(!!$('#comp [data-c="gpt-open"]'), "报告页有「粘贴复核 JSON」入口");
+
+    function payload(patch) {
+      var o = {
+        schema_version: "1.0", source: "gpt",
+        attempt_id: a.id, question_id: a.qid,
+        estimated_score: { min: 8, max: 9, max_score: 15, note: "AI估分，仅供参考" },
+        dimensions: { content_completion: { score: 7, note: "" }, language_accuracy: { score: 6, note: "" } },
+        grammar_corrections: [
+          { id: "X1", original: "people likes", corrected: "people like", error_type: "grammar",
+            explanation_zh: "people 是复数。", severity: "major" },
+          { id: "X2", original: "not in the essay at all", corrected: "x", error_type: "grammar", severity: "major" },
+          { id: "X3", original: "Many student", corrected: "Many students", error_type: "weird_type", severity: "major" }
+        ],
+        content_review: {
+          requirements: [
+            { index: 1, requirement: "describe and interpret the chart", status: "partial", evidence: "As is shown", problem: "缺数据", suggestion: "补数字" },
+            { index: 2, requirement: "give your comments", status: "done" }
+          ],
+          missing_points: ["没有给出论据"], off_topic_points: [], redundant_points: [], overall_comment: "偏空"
+        },
+        content_improvements: [{ original: "this trend is good for us", suggested: "this trend benefits us", reason_zh: "空泛" }],
+        minimal_corrected_essay: "As is shown in the chart, more and more people like to study abroad.",
+        polished_reference_essay: "As the chart indicates, studying abroad has gained popularity.",
+        template_candidates: [
+          { category_path: ["大作文", "第一段：总体描述＋细节描述＋社会现象", "总体描述｜单图表万能句"],
+            cue_zh: "如图所示", english: "As the chart indicates", translation_zh: "如图所示" },
+          { category_path: ["我自己瞎编的分类"], cue_zh: "x", english: "y", translation_zh: "x" }
+        ],
+        vocabulary_candidates: [{ english: "gain popularity", chinese: "变得流行", tags: ["趋势"] }],
+        summary: "结构完整但论证单薄。"
+      };
+      for (var k in (patch || {})) o[k] = patch[k];
+      return o;
+    }
+
+    /* ---------- 1. 校验拦得住坏输入 ---------- */
+    var r0 = C._import("这不是 json", a.id);
+    t(!r0.ok && /没找到 JSON|解析失败/.test(r0.err), "不是 JSON → 拒绝：" + String(r0.err).slice(0, 30));
+    var rVer = C._import(JSON.stringify(payload({ schema_version: "2.0" })), a.id);
+    t(!rVer.ok && /schema_version/.test(rVer.err), "版本不对 → 拒绝");
+    var rId = C._import(JSON.stringify(payload({ attempt_id: "另一个人的作答" })), a.id);
+    t(!rId.ok && /attempt_id/.test(rId.err), "attempt_id 不匹配 → 拒绝（防串号）");
+    var rQ = C._import(JSON.stringify(payload({ question_id: "2019-english-two-a" })), a.id);
+    t(!rQ.ok && /question_id/.test(rQ.err), "question_id 不匹配 → 拒绝");
+    t(C.state().imports.length === 0 && !C.state().attempts.slice(-1)[0].grade, "被拒时没有留下任何写入");
+
+    /* ---------- 2. 正常导入：该跳的跳，该进的进 ---------- */
+    var raw = JSON.stringify(payload(), null, 2);
+    var r1 = C._import(raw, a.id);
+    t(!!r1.ok, "校验通过并写入");
+    t(r1.counts.corr === 1, "只收下 1 条能定位的语法错误（" + r1.counts.corr + "）");
+    t(r1.counts.drop === 3, "跳过 3 条：定位不到 + 类型非法 + 分类不存在（" + r1.counts.drop +
+      (r1.drops.length ? "：" + r1.drops.join(" / ") : "") + "）");
+    t(r1.drops.join(" ").indexOf("找不到") >= 0, "说明了「原文里找不到」的原因");
+    t(r1.drops.join(" ").indexOf("error_type") >= 0, "说明了错误类型不在白名单");
+    t(r1.drops.join(" ").indexOf("分类树") >= 0, "说明了模板分类不在树里");
+    t(r1.counts.imp === 2, "内容改进 2 条（1 条表达改进 + 1 条缺失要点）");
+    t(r1.counts.voc === 1, "词汇 1 条");
+    t(r1.counts.tpl === 1, "模板候选 1 条");
+
+    var a1 = C.state().attempts.filter(function (x) { return x.id === a.id; })[0];
+    t(!!a1.grade, "批改结果已落到这条作答上");
+    t(a1.grade.corrections.length === 1 && a1.grade.corrections[0].start >= 0, "错误能在原文定位（start=" + (a1.grade.corrections[0] || {}).start + "）");
+    t(/import-v1\.0/.test(a1.grade.ver), "记录里标了导入版本");
+    t(C.state().improvements.length === 2, "改进本收到 2 条");
+    t(C.state().vocab.length === 1, "词汇本收到 1 条");
+    var tpl = C.state().templates.filter(function (x) { return x.source === "GPT 导入"; });
+    t(tpl.length === 1 && tpl[0].status === "pending", "模板候选进库是待校对，不会当成标准答案");
+
+    /* 报告页真的显示出来 */
+    await sleep(100);
+    C._render();
+    await sleep(150);
+    t(!!$("#comp .cw-gscore") && /8–9/.test($("#comp .cw-gscore").textContent), "报告显示导入的估分 8–9");
+    t($$("#comp mark.cw-mk").length === 1, "正文里标出 1 处错误");
+    t(/GPT（人工粘贴导入）/.test($("#comp").textContent), "标明结果来源是 GPT 导入");
+
+    /* ---------- 3. 幂等：同一份不重复入库 ---------- */
+    var r2 = C._import(raw, a.id);
+    t(!r2.ok && /已经导入过/.test(r2.err), "同一份 JSON 再导 → 拦住：" + String(r2.err).slice(0, 24));
+    var r3 = C._import(JSON.stringify(payload(), null, 4).replace(/":/g, '"  :  '), a.id);
+    t(!r3.ok && /已经导入过/.test(r3.err), "只差空格的同一份 JSON → 也拦住");
+    t(C.state().imports.length === 1, "导入记录只有 1 条");
+    t(C.state().improvements.length === 2, "重复导入没有把改进项再堆一遍");
+
+    /* ---------- 4. 内容变了就算新的一份：追加而不是覆盖 ---------- */
+    var p2 = payload();
+    p2.grammar_corrections = p2.grammar_corrections.slice(0, 1);
+    p2.grammar_corrections.push({ id: "X9", original: "In my opion", corrected: "In my opinion",
+      error_type: "spelling", explanation_zh: "拼写", severity: "major" });
+    p2.summary = "第二次复核，补了一条拼写错误。";
+    var r4 = C._import(JSON.stringify(p2), a.id);
+    t(!!r4.ok, "内容有变化的 JSON 允许导入");
+    t(r4.counts.corr === 1 && r4.counts.dup === 1, "新增 1 条、与已有重复 1 条（新增 " + r4.counts.corr + " / 重复 " + r4.counts.dup + "）");
+    var a2 = C.state().attempts.filter(function (x) { return x.id === a.id; })[0];
+    t(a2.grade.corrections.length === 2, "两次导入的错误是追加（共 " + a2.grade.corrections.length + " 条）");
+    t(C.state().imports.length === 2, "导入记录 2 条");
+
+    /* ---------- 5. 缺少 attempt_id 时给出提醒但仍可导入 ---------- */
+    var p3 = payload();
+    delete p3.attempt_id;
+    delete p3.question_id;
+    p3.summary = "第三次，没有元信息。";
+    var r5 = C._import(JSON.stringify(p3), a.id);
+    t(!!r5.ok, "没有 attempt_id 也能导（导入入口就在这条作答上）");
+    t(r5.warns.join(" ").indexOf("attempt_id") >= 0, "但会明确提醒缺 attempt_id");
+
+    /* ---------- 6. 落盘 ---------- */
+    var rawLs = JSON.parse(localStorage.getItem("ky2:comp") || "{}");
+    t(rawLs.imports && rawLs.imports.length === 3, "导入记录写进 localStorage");
+    t(KY.store.snapshot().comp.imports.length === 3, "导入记录进了 doc（随 study.json 同步）");
+
+    done();
+  } catch (e) {
+    t(false, "脚本异常：" + (e && e.message));
+    done();
+  }
+})();
+</script>

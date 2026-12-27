@@ -1,0 +1,40 @@
+# ===== 依赖 =====
+node_modules/
+
+# ===== 构建产物：一条命令可重建，不入库 =====
+# python app/build.py  → app/index.html
+# python deploy/cf/scripts/make_public.py → deploy/cf/public/index.html
+app/index.html
+app/index.html.*
+deploy/cf/public/index.html
+
+# ===== 密钥：绝不入库 =====
+deploy/cf/.deploy-info.json
+deploy/cf/.dev.vars
+
+# ===== 构建中间产物 / 真题源文件（约 108 MB）=====
+# 含 _build/papers 真题 docx、_build/out 结构化 JSON、_build/lazynote 抓取结果
+# 重建时需要，只存在本机与全量备份包中
+_build/
+
+# ===== 本机学习数据（个人进度，不入库）=====
+app/data/study.json
+app/data/study.json.*
+app/data/study-*.json
+app/data/history/
+*.crswap
+
+# ===== 导出的整理稿（含个人进度，随时可重新生成）=====
+exports/
+
+# ===== 手工备份副本 =====
+_backup_*/
+*.bak
+*.bak-*
+
+# ===== Python / 编辑器 / 系统 =====
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini

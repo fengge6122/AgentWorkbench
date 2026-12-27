@@ -1,0 +1,195 @@
+<script>
+/* 真浏览器验收：模板库（导入/校对/编辑）+ 默写（中文提示 → 英文，自动校对） */
+(async function () {
+  var T = [];
+  function t(ok, m) { T.push((ok ? "OK  " : "NG  ") + m); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function $(s) { return document.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function click(el) { if (el) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window })); }
+  function type(el, v) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }
+  function waitFor(fn, n) {
+    return (async function () {
+      for (var i = 0; i < (n || 160); i++) { if (fn()) return true; await sleep(50); }
+      return false;
+    })();
+  }
+  function done() {
+    var bad = T.filter(function (x) { return x.indexOf("NG") === 0; }).length;
+    document.documentElement.setAttribute("data-result",
+      JSON.stringify({ t: T, errs: window.__ERRS || [], fails: bad }));
+    document.title = "DONE fails=" + bad;
+  }
+  window.confirm = function () { return true; };
+
+  try {
+    await waitFor(function () { return !!window.__booted; });
+    t(!!window.__booted, "boot 完成");
+
+    var bank = (window.__KY__ || {}).templates || {};
+    var N = (bank.items || []).length;
+    /* 74 是首版解析结果，后续扩到 99。这里只守下限，避免每次改解析器都要改断言 */
+    t(N >= 74, "构建里带了模板（" + N + " 条，下限 74）");
+    t((bank.notes || []).length > 0, "未配对的原文块也带上了（" + (bank.notes || []).length + " 段）");
+    t((bank.nodes || []).length > 0, "分类树随构建带入（" + (bank.nodes || []).length + " 个节点）");
+
+    /* ---------- 1. 进入模板库 ---------- */
+    click(document.getElementById("btn-comp"));
+    await sleep(120);
+    click($('#comp [data-c="more"]'));
+    await sleep(120);
+    click($('#comp [data-c="tpl"]'));
+    await sleep(200);
+    t(!!$("#comp .cw-tpl-body"), "打开模板库");
+    var st = KY.comp.state();
+    t(st.templates.length === N, "模板已灌进 doc（" + st.templates.length + " / " + N + " 条）");
+    t(st.templates.every(function (x) { return x.status === "pending"; }), "导入项一律待校对");
+    t(st.templates.some(function (x) { return x.has_correction; }), "带订正痕迹的条目被单独标记（" +
+      st.templates.filter(function (x) { return x.has_correction; }).length + " 条）");
+    t(/待校对/.test($("#comp").textContent), "界面显示待校对状态");
+
+    /* ---------- 2. 筛选 ---------- */
+    click($('#comp [data-c="tpl-scope"][data-v="small"]'));
+    await sleep(120);
+    var smallN = $$("#comp .cw-tpl-i").length;
+    t(smallN > 0 && smallN < N, "按小作文筛选生效（" + smallN + " 条）");
+    click($('#comp [data-c="tpl-scope"][data-v="all"]'));
+    await sleep(100);
+
+    /* 搜索 */
+    var q = $("#tpl-q");
+    type(q, "proportions");
+    await sleep(150);
+    var hit = $$("#comp .cw-tpl-i").length;
+    t(hit >= 1 && hit < N, "搜索英文生效（" + hit + " 条）");
+    type($("#tpl-q"), "");
+    await sleep(150);
+
+    /* ---------- 3. 确认 / 取消确认 ---------- */
+    var first = st.templates.filter(function (x) { return x.status === "pending"; })[0];
+    click($('#comp [data-c="tpl-ok"][data-id="' + first.id + '"]'));
+    await sleep(150);
+    var s1 = KY.comp.state();
+    var f1 = s1.templates.filter(function (x) { return x.id === first.id; })[0];
+    t(f1.status === "verified", "点确认 → 状态变已确认");
+    t(new RegExp("已确认 1 · 待校对 " + (N - 1)).test($("#comp").textContent), "顶部计数同步（" + $("#comp .cw-title").textContent + "）");
+    click($('#comp [data-c="tpl-unok"][data-id="' + first.id + '"]'));
+    await sleep(120);
+    t(KY.comp.state().templates.filter(function (x) { return x.id === first.id; })[0].status === "pending", "取消确认可回退");
+
+    /* ---------- 4. 默写：没有已确认条目时要拦住 ---------- */
+    click($('#comp [data-c="memo-start"]'));
+    await sleep(150);
+    t(!$("#memo-in"), "没有已确认条目时不进默写");
+
+    /* 确认 2 条，进入默写 */
+    var pool = KY.comp.state().templates.filter(function (x) { return x.status === "pending"; }).slice(0, 2);
+    pool.forEach(function (x) {
+      var b = $('#comp [data-c="tpl-ok"][data-id="' + x.id + '"]');
+      if (b) click(b);
+    });
+    await sleep(200);
+    click($('#comp [data-c="memo-start"]'));
+    await sleep(200);
+    var M = KY.comp._memo();
+    t(!!M && M.total === 2, "默写队列只取已确认的 2 条（实际 " + (M && M.total) + "）");
+    t(!!$("#memo-in"), "默写界面有输入框");
+    t($$("#comp .cw-memo-cue").length === 1, "只显示中文提示");
+    t(!/^\s*[A-Za-z]/.test($("#comp .cw-memo-cue").textContent), "中文提示里没有直接给出英文答案");
+
+    /* ---------- 5. 正确：只差大小写与标点也算对 ---------- */
+    var card = KY.comp.state().templates.filter(function (x) { return x.id === KY.comp._memo().cur; })[0];
+    var loose = card.english.toLowerCase().replace(/[.,]/g, "").replace(/\s+/g, "  ");
+    type($("#memo-in"), loose);
+    click($('#comp [data-c="memo-check"]'));
+    await sleep(200);
+    t(/✓ 对/.test($("#comp .cw-memo-res").textContent), "忽略大小写/标点/多空格 → 判对");
+    var c1 = KY.comp.state().templates.filter(function (x) { return x.id === card.id; })[0];
+    t(!c1.right, "第一次全对只记 1/2，先不记分");
+    /* V1.7：连续 2 次全对才算过 */
+    click($('#comp [data-c="memo-retry"]'));
+    await sleep(150);
+    type($("#memo-in"), loose);
+    click($('#comp [data-c="memo-check"]'));
+    await sleep(200);
+    var c1b = KY.comp.state().templates.filter(function (x) { return x.id === card.id; })[0];
+    t(c1b.right >= 1 && c1b.streak >= 1, "连续 2 次全对 → 对 " + c1b.right + " 次，连对 " + c1b.streak);
+    t(c1b.nextReview > Date.now(), "排了下次复习时间（+" + Math.round((c1b.nextReview - Date.now()) / 86400000) + " 天）");
+
+    /* ---------- 6. 错误：拼写差异必须标出来 ---------- */
+    click($('#comp [data-c="memo-next"]'));
+    await sleep(150);
+    var card2 = KY.comp.state().templates.filter(function (x) { return x.id === KY.comp._memo().cur; })[0];
+    var broken = card2.english.split(" ");
+    /* 故意改掉一个单词的结尾，模拟 hear/hearing 这类词形错误 */
+    var idx = broken.length > 2 ? 1 : 0;
+    var w0 = broken[idx];
+    broken[idx] = w0.length > 3 ? w0.slice(0, -1) + (w0.slice(-1) === "q" ? "z" : "q") : w0 + "x";
+    type($("#memo-in"), broken.join(" "));
+    click($('#comp [data-c="memo-check"]'));
+    await sleep(200);
+    t(/\d+ 处要改/.test($("#comp .cw-memo-res").textContent), "判错并给出不同处数");
+    t($$("#comp .cw-memo-line.cw-mine mark").length >= 1, "错词在原句上划出来（" + $$("#comp .cw-memo-line.cw-mine mark").length + " 处）");
+    t($$("#comp .cw-lex").length >= 1, "每一处都有词条（" + $$("#comp .cw-lex").length + " 条）");
+    t($("#comp .cw-memo-line.cw-std") && $("#comp .cw-memo-line.cw-std").textContent.indexOf(card2.english.slice(0, 20)) >= 0,
+      "标准句紧贴原句下方");
+    var c2 = KY.comp.state().templates.filter(function (x) { return x.id === card2.id; })[0];
+    t(c2.wrong >= 1 && c2.streak === 0, "复习记录：错 " + c2.wrong + " 次，连对清零");
+
+    /* ---------- 7. 我写对了（人工覆盖） ---------- */
+    click($('#comp [data-c="memo-override"]'));
+    await sleep(150);
+    t(/1\/2/.test($("#comp .cw-memo-res").textContent), "人工判对也只算 1/2");
+    click($('#comp [data-c="memo-retry"]'));
+    await sleep(150);
+    type($("#memo-in"), card2.english);
+    click($('#comp [data-c="memo-check"]'));
+    await sleep(200);
+    var c2b = KY.comp.state().templates.filter(function (x) { return x.id === card2.id; })[0];
+    t(c2b.right >= 1 && c2b.streak >= 1, "连续两次判对后计数按对统计");
+
+    /* ---------- 8. 编辑 / 新增 / 删除 ---------- */
+    click($('#comp [data-c="back"]'));
+    await sleep(120);
+    var any = KY.comp.state().templates[0];
+    click($('#comp [data-c="tpl-edit"][data-id="' + any.id + '"]'));
+    await sleep(150);
+    t(!!$("#tf-en"), "打开编辑表单");
+    type($("#tf-en"), "This is an edited sentence for testing.");
+    type($("#tf-cue"), "这是测试用的中文提示。");
+    click($('#comp [data-c="tpl-save"][data-id="' + any.id + '"]'));
+    await sleep(150);
+    var edited = KY.comp.state().templates.filter(function (x) { return x.id === any.id; })[0];
+    t(edited.english === "This is an edited sentence for testing.", "编辑已保存");
+    t(edited.cue_zh === "这是测试用的中文提示。", "中文提示也已保存");
+
+    var before = KY.comp.state().templates.length;
+    click($('#comp [data-c="tpl-new"]'));
+    await sleep(150);
+    type($("#tf-cat"), "大作文 / 第三段 / 具体措施");
+    type($("#tf-cue"), "因此，政府应当采取有效措施。");
+    type($("#tf-en"), "Therefore, the government should take effective measures.");
+    click($('#comp [data-c="tpl-save"]'));
+    await sleep(150);
+    var s3 = KY.comp.state();
+    t(s3.templates.length === before + 1, "新增成功（" + s3.templates.length + "）");
+    var added = s3.templates.filter(function (x) { return x.english.indexOf("effective measures") >= 0; })[0];
+    t(added && added.status === "verified", "手动新增默认已确认（自己写的不用再校对）");
+    t(added && added.category_path.join("/") === "大作文/第三段/具体措施", "分类按 / 拆分保存");
+
+    click($('#comp [data-c="tpl-del"][data-id="' + added.id + '"]'));
+    await sleep(150);
+    t(KY.comp.state().templates.length === before, "删除生效");
+
+    /* ---------- 9. 落盘 ---------- */
+    var raw = JSON.parse(localStorage.getItem("ky2:comp") || "{}");
+    t(raw.templates && raw.templates.length === before, "模板写进 localStorage");
+    t(KY.store.snapshot().comp.templates.length === before, "模板进了 doc（随 study.json / 云端同步）");
+
+    done();
+  } catch (e) {
+    t(false, "脚本异常：" + (e && e.message));
+    done();
+  }
+})();
+</script>
