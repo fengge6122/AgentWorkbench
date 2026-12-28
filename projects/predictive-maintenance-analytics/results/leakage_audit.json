@@ -1,0 +1,160 @@
+{
+  "rows": 10000,
+  "positives": 339,
+  "positive_rate": 0.0339,
+  "columns": {
+    "model_inputs": [
+      "Type",
+      "Air temperature [K]",
+      "Process temperature [K]",
+      "Rotational speed [rpm]",
+      "Torque [Nm]",
+      "Tool wear [min]"
+    ],
+    "excluded": [
+      "UDI",
+      "Product ID",
+      "Machine failure",
+      "TWF",
+      "HDF",
+      "PWF",
+      "OSF",
+      "RNF"
+    ],
+    "leak_cols_present_in_X": [],
+    "ok": true
+  },
+  "derived_features_max_abs_diff": {
+    "Temperature difference [K]": 0.0,
+    "Mechanical power [W]": 0.0,
+    "Tool wear torque [min Nm]": 0.0
+  },
+  "derived_ok": true,
+  "split": {
+    "train": 8000,
+    "test": 2000,
+    "test_positives": 68,
+    "train_positives": 271
+  },
+  "duplicates": {
+    "duplicate_rows_in_full_data": 0,
+    "train_test_feature_overlap_rows": 0,
+    "overlap_label_conflicts": 0
+  },
+  "single_feature_signal": {
+    "Type=H": {
+      "auc": 0.4928,
+      "rate": 0.0209
+    },
+    "Type=L": {
+      "auc": 0.5066,
+      "rate": 0.0392
+    },
+    "Type=M": {
+      "auc": 0.4956,
+      "rate": 0.0277
+    },
+    "Air temperature [K]": {
+      "auc": 0.6327,
+      "auc_oriented": 0.6327,
+      "corr_with_target": 0.0826
+    },
+    "Process temperature [K]": {
+      "auc": 0.5637,
+      "auc_oriented": 0.5637,
+      "corr_with_target": 0.0359
+    },
+    "Rotational speed [rpm]": {
+      "auc": 0.2333,
+      "auc_oriented": 0.7667,
+      "corr_with_target": -0.0442
+    },
+    "Torque [Nm]": {
+      "auc": 0.7702,
+      "auc_oriented": 0.7702,
+      "corr_with_target": 0.1913
+    },
+    "Tool wear [min]": {
+      "auc": 0.6621,
+      "auc_oriented": 0.6621,
+      "corr_with_target": 0.1054
+    }
+  },
+  "max_single_feature_auc": 0.7702,
+  "csv_rows": 2000,
+  "csv_positives": 68,
+  "test_metrics_recomputed": {
+    "logreg_balanced": {
+      "precision": 0.1796,
+      "recall": 0.8824,
+      "f1": 0.2985,
+      "pr_auc": 0.4296,
+      "roc_auc": 0.9385,
+      "brier": 0.1041,
+      "tp": 60,
+      "fp": 274,
+      "fn": 8,
+      "match_reported": true
+    },
+    "random_forest_balanced": {
+      "precision": 0.963,
+      "recall": 0.7647,
+      "f1": 0.8525,
+      "pr_auc": 0.8785,
+      "roc_auc": 0.9736,
+      "brier": 0.0088,
+      "tp": 52,
+      "fp": 2,
+      "fn": 16,
+      "match_reported": true
+    },
+    "hist_gradient_boosting": {
+      "precision": 0.95,
+      "recall": 0.8382,
+      "f1": 0.8906,
+      "pr_auc": 0.901,
+      "roc_auc": 0.9767,
+      "brier": 0.0066,
+      "tp": 57,
+      "fp": 3,
+      "fn": 11,
+      "match_reported": true
+    }
+  },
+  "bootstrap_recomputed": {
+    "logreg_balanced": {
+      "pr_auc_ci95": [
+        0.3088,
+        0.5565
+      ],
+      "recall_ci95": [
+        0.8024,
+        0.9538
+      ],
+      "match_reported": true
+    },
+    "random_forest_balanced": {
+      "pr_auc_ci95": [
+        0.8096,
+        0.9407
+      ],
+      "recall_ci95": [
+        0.6609,
+        0.8594
+      ],
+      "match_reported": true
+    },
+    "hist_gradient_boosting": {
+      "pr_auc_ci95": [
+        0.8253,
+        0.9541
+      ],
+      "recall_ci95": [
+        0.7384,
+        0.9167
+      ],
+      "match_reported": true
+    }
+  },
+  "timestamp": "2026-12-28T18:22:33"
+}
