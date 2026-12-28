@@ -1,0 +1,23 @@
+{
+  "generation": {
+    "n": 65,
+    "judge": "deepseek-faithfulness_v1",
+    "naive_no_context": {
+      "faithfulness": 0.2,
+      "hallucination_rate": 0.8,
+      "keyword_hit": 0.3692
+    },
+    "rag": {
+      "faithfulness": 0.9846,
+      "hallucination_rate": 0.0154,
+      "keyword_hit": 0.9538
+    },
+    "rag_plus_self_check": {
+      "faithfulness": 1.0,
+      "hallucination_rate": 0.0,
+      "keyword_hit": 0.9538
+    },
+    "hallucination_relative_drop": 1.0,
+    "note": "Hallucination = LLM judge supported=false. Relative drop is naive vs RAG+self-check."
+  }
+}

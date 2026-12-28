@@ -1,0 +1,8102 @@
+{
+  "experiment": "adaptive-rag retrieval comparison and ablation",
+  "generated_at": "2026-12-28T17:10:27",
+  "repo": "D:\\Projects\\adaptive-rag",
+  "settings": {
+    "llm_configured": false,
+    "top_k": 5,
+    "rerank_candidates_default": 8,
+    "rrf_k_default": 60,
+    "repeats": 3,
+    "warmup_queries": 5,
+    "cpu_only": true
+  },
+  "ingest": {
+    "documents": 39,
+    "chunks": 127,
+    "avg_chunk_chars": 42.6,
+    "max_chunk_chars": 68,
+    "ingest_seconds_incl_model_load": 1.76,
+    "embedding_backend": "bge-small-zh-v1.5",
+    "embedding_dim": 512,
+    "cross_encoder_available": true,
+    "cross_encoder_model": "bge-reranker-base",
+    "n_queries": 65
+  },
+  "metric_definitions": {
+    "P@1": "(# relevant docs in top-1)/1, averaged over queries (document-level, stems de-duplicated)",
+    "R@3": "|relevant docs in top-3| / |relevant docs|, averaged over queries",
+    "MRR": "mean of 1/rank of first relevant doc (0 if none in top-5)"
+  },
+  "systems": [
+    {
+      "system": "bm25",
+      "n": 65,
+      "precision_at_1": 0.8,
+      "recall_at_3": 0.9,
+      "hit_at_1": 0.8,
+      "hit_at_3": 0.9077,
+      "mrr": 0.8556,
+      "latency_ms": {
+        "mean": 0.34,
+        "p50": 0.33,
+        "p95": 0.53
+      },
+      "per_sample": [
+        {
+          "id": "r001",
+          "query": "定制商品能不能七天无理由退货",
+          "top5_docs": [
+            "return_policy",
+            "warranty_jewelry"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.37
+        },
+        {
+          "id": "r002",
+          "query": "满59包邮吗偏远地区呢",
+          "top5_docs": [
+            "shipping",
+            "shipping_cod",
+            "coupons",
+            "promo_stacking",
+            "shipping_split"
+          ],
+          "relevant": [
+            "coupons",
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.32
+        },
+        {
+          "id": "r003",
+          "query": "质量问题运费谁承担",
+          "top5_docs": [
+            "return_custom",
+            "pickup_return",
+            "cross_border",
+            "exchange_size",
+            "return_policy"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.2,
+          "latency_ms_median": 0.27
+        },
+        {
+          "id": "r004",
+          "query": "电子发票多久能开",
+          "top5_docs": [
+            "invoice_vat",
+            "packaging_gift",
+            "faq",
+            "return_apparel",
+            "account_security"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.3333333333333333,
+          "latency_ms_median": 0.27
+        },
+        {
+          "id": "r005",
+          "query": "数码保修多长时间",
+          "top5_docs": [
+            "warranty",
+            "warranty_jewelry",
+            "return_policy",
+            "return_electronics"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.2
+        },
+        {
+          "id": "r006",
+          "query": "花呗可以分期吗",
+          "top5_docs": [
+            "faq",
+            "payment_methods",
+            "refund_timeline",
+            "installment_huabei",
+            "account_security"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.27
+        },
+        {
+          "id": "r007",
+          "query": "订单多久不支付会取消",
+          "top5_docs": [
+            "faq",
+            "shipping_split",
+            "promo_stacking",
+            "shipping_address",
+            "live_presale"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.29
+        },
+        {
+          "id": "r008",
+          "query": "积分怎么抵钱",
+          "top5_docs": [
+            "payment_methods",
+            "coupons",
+            "faq",
+            "points_expiry",
+            "return_custom"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.3333333333333333,
+          "latency_ms_median": 0.23
+        },
+        {
+          "id": "r009",
+          "query": "客服工作时间到几点",
+          "top5_docs": [
+            "return_policy",
+            "shipping",
+            "refund_timeline",
+            "shipping_address"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.0,
+          "latency_ms_median": 0.32
+        },
+        {
+          "id": "r010",
+          "query": "夜间能不能审核退款",
+          "top5_docs": [
+            "faq",
+            "return_food",
+            "return_policy",
+            "handoff_hours",
+            "refund_timeline"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.32
+        },
+        {
+          "id": "r011",
+          "query": "拆封的数码产品能无理由退吗",
+          "top5_docs": [
+            "return_policy",
+            "shipping_cod",
+            "return_food",
+            "return_apparel"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.4
+        },
+        {
+          "id": "r012",
+          "query": "质量问题要在几天内提交凭证",
+          "top5_docs": [
+            "return_electronics",
+            "refund_timeline",
+            "return_policy",
+            "exchange_size",
+            "cross_border"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.3333333333333333,
+          "latency_ms_median": 0.36
+        },
+        {
+          "id": "r013",
+          "query": "超过7天又没有质量问题能退吗",
+          "top5_docs": [
+            "return_policy",
+            "return_custom",
+            "shipping_cod",
+            "cross_border",
+            "return_electronics"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.44
+        },
+        {
+          "id": "r014",
+          "query": "贴身服饰洗了还能退吗",
+          "top5_docs": [
+            "return_policy",
+            "packaging_gift",
+            "return_apparel",
+            "live_presale",
+            "size_guide"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.36
+        },
+        {
+          "id": "r015",
+          "query": "江浙沪多久发货",
+          "top5_docs": [
+            "shipping",
+            "shipping_cod",
+            "shipping_split",
+            "shipping_address"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.22
+        },
+        {
+          "id": "r016",
+          "query": "新疆要多久能到",
+          "top5_docs": [
+            "shipping",
+            "shipping_address",
+            "warranty_battery",
+            "return_policy"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.25
+        },
+        {
+          "id": "r017",
+          "query": "偏远附加费多少钱",
+          "top5_docs": [
+            "shipping",
+            "coupons",
+            "shipping_remote",
+            "shipping_address"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.23
+        },
+        {
+          "id": "r018",
+          "query": "支付后多久没发货可以催",
+          "top5_docs": [
+            "shipping",
+            "shipping_split",
+            "faq",
+            "promo_stacking"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.31
+        },
+        {
+          "id": "r019",
+          "query": "物流停滞多久可以找客服",
+          "top5_docs": [
+            "shipping",
+            "logistics_exception",
+            "faq",
+            "handoff_hours",
+            "shipping_split"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.28
+        },
+        {
+          "id": "r020",
+          "query": "家居百货保修几个月",
+          "top5_docs": [
+            "warranty",
+            "warranty_jewelry",
+            "warranty_battery",
+            "points_expiry",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.26
+        },
+        {
+          "id": "r021",
+          "query": "进水了能保修吗",
+          "top5_docs": [
+            "warranty",
+            "warranty_jewelry",
+            "return_policy",
+            "return_electronics"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.26
+        },
+        {
+          "id": "r022",
+          "query": "保修检测要多久",
+          "top5_docs": [
+            "warranty",
+            "warranty_battery",
+            "warranty_jewelry"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.23
+        },
+        {
+          "id": "r023",
+          "query": "NEW10满多少能用",
+          "top5_docs": [
+            "promo_stacking",
+            "membership_plus",
+            "return_custom",
+            "coupons",
+            "shipping"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.25,
+          "latency_ms_median": 0.27
+        },
+        {
+          "id": "r024",
+          "query": "新客券能和品类券叠加吗",
+          "top5_docs": [
+            "coupons",
+            "promo_stacking",
+            "return_custom",
+            "payment_methods"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.37
+        },
+        {
+          "id": "r025",
+          "query": "包邮券能抵偏远附加费吗",
+          "top5_docs": [
+            "shipping_remote",
+            "shipping",
+            "coupons",
+            "membership_plus"
+          ],
+          "relevant": [
+            "coupons",
+            "shipping"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 0.34
+        },
+        {
+          "id": "r026",
+          "query": "积分能不能抵运费",
+          "top5_docs": [
+            "payment_methods",
+            "return_custom",
+            "membership_plus",
+            "coupons"
+          ],
+          "relevant": [
+            "coupons",
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.25,
+          "latency_ms_median": 0.31
+        },
+        {
+          "id": "r027",
+          "query": "定制商品能用NEW10吗",
+          "top5_docs": [
+            "return_custom",
+            "membership_plus",
+            "promo_stacking",
+            "coupons",
+            "shipping_cod"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.25,
+          "latency_ms_median": 0.35
+        },
+        {
+          "id": "r028",
+          "query": "退款原路返回多久到账",
+          "top5_docs": [
+            "return_policy",
+            "refund_timeline",
+            "exchange_size",
+            "price_protect",
+            "pickup_return"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.35
+        },
+        {
+          "id": "r029",
+          "query": "签收后要不要检查包装",
+          "top5_docs": [
+            "shipping",
+            "pickup_return",
+            "complaint_sla",
+            "packaging_gift",
+            "return_food"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.27
+        },
+        {
+          "id": "r030",
+          "query": "电子发票能拆分开吗",
+          "top5_docs": [
+            "invoice_vat",
+            "packaging_gift",
+            "faq",
+            "warranty",
+            "account_security"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.3333333333333333,
+          "latency_ms_median": 0.3
+        },
+        {
+          "id": "r031",
+          "query": "私拆耳机还保修吗",
+          "top5_docs": [
+            "warranty",
+            "warranty_jewelry",
+            "return_electronics",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.29
+        },
+        {
+          "id": "r032",
+          "query": "预售商品按什么时间发货",
+          "top5_docs": [
+            "shipping",
+            "live_presale",
+            "shipping_cod",
+            "shipping_split",
+            "exchange_size"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.31
+        },
+        {
+          "id": "r033",
+          "query": "耳机绑定序列号后还能七天无理由吗",
+          "top5_docs": [
+            "return_electronics",
+            "warranty_jewelry",
+            "return_food",
+            "return_policy"
+          ],
+          "relevant": [
+            "return_electronics"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.42
+        },
+        {
+          "id": "r034",
+          "query": "衣服洗了还能退吗尺码差多少算质量问题",
+          "top5_docs": [
+            "return_custom",
+            "shipping_cod",
+            "exchange_size",
+            "packaging_gift",
+            "return_apparel"
+          ],
+          "relevant": [
+            "exchange_size",
+            "return_apparel"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.5,
+          "mrr": 0.3333333333333333,
+          "latency_ms_median": 0.53
+        },
+        {
+          "id": "r035",
+          "query": "生鲜拆封了能退吗变质怎么赔",
+          "top5_docs": [
+            "return_food",
+            "packaging_gift",
+            "return_policy"
+          ],
+          "relevant": [
+            "return_food"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.39
+        },
+        {
+          "id": "r036",
+          "query": "定制文案下单后还能改多久",
+          "top5_docs": [
+            "return_custom",
+            "shipping_address",
+            "promo_stacking",
+            "packaging_gift",
+            "shipping_remote"
+          ],
+          "relevant": [
+            "return_custom"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.36
+        },
+        {
+          "id": "r037",
+          "query": "同一件衣服最多能换几次",
+          "top5_docs": [
+            "return_apparel",
+            "exchange_size",
+            "warranty_battery",
+            "account_security"
+          ],
+          "relevant": [
+            "exchange_size"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 0.31
+        },
+        {
+          "id": "r038",
+          "query": "漏发了要多久补发",
+          "top5_docs": [
+            "missing_wrong_item",
+            "points_expiry",
+            "logistics_exception"
+          ],
+          "relevant": [
+            "missing_wrong_item"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.27
+        },
+        {
+          "id": "r039",
+          "query": "花呗退款额度什么时候恢复",
+          "top5_docs": [
+            "refund_timeline",
+            "faq",
+            "payment_methods",
+            "cross_border",
+            "points_expiry"
+          ],
+          "relevant": [
+            "refund_timeline"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.33
+        },
+        {
+          "id": "r040",
+          "query": "上门取件码是什么开头多少钱",
+          "top5_docs": [
+            "pickup_return",
+            "repair_onsite",
+            "missing_wrong_item"
+          ],
+          "relevant": [
+            "pickup_return"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.39
+        },
+        {
+          "id": "r041",
+          "query": "舟山岛屿运费怎么算",
+          "top5_docs": [
+            "shipping_remote",
+            "membership_plus",
+            "logistics_exception"
+          ],
+          "relevant": [
+            "shipping_remote"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.3
+        },
+        {
+          "id": "r042",
+          "query": "拆单发货会不会收两次运费",
+          "top5_docs": [
+            "shipping_split",
+            "packaging_gift",
+            "payment_methods",
+            "shipping_address"
+          ],
+          "relevant": [
+            "shipping_split"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.33
+        },
+        {
+          "id": "r043",
+          "query": "货到付款手续费多少哪些地区支持",
+          "top5_docs": [
+            "shipping_cod",
+            "gift_card",
+            "installment_huabei"
+          ],
+          "relevant": [
+            "shipping_cod"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.35
+        },
+        {
+          "id": "r044",
+          "query": "显示已签收但没收到货怎么办",
+          "top5_docs": [
+            "logistics_exception",
+            "shipping",
+            "restock_notify",
+            "live_presale"
+          ],
+          "relevant": [
+            "logistics_exception"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.32
+        },
+        {
+          "id": "r045",
+          "query": "已经有运单号了还能改到外省吗",
+          "top5_docs": [
+            "shipping_split",
+            "return_apparel",
+            "price_protect",
+            "install_appliance"
+          ],
+          "relevant": [
+            "shipping_address"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.0,
+          "latency_ms_median": 0.44
+        },
+        {
+          "id": "r046",
+          "query": "充电电池保修多久",
+          "top5_docs": [
+            "warranty_battery",
+            "warranty",
+            "warranty_jewelry",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty_battery"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.21
+        },
+        {
+          "id": "r047",
+          "query": "空调安装打孔超过两个收费吗",
+          "top5_docs": [
+            "install_appliance",
+            "warranty_jewelry",
+            "shipping"
+          ],
+          "relevant": [
+            "install_appliance"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.33
+        },
+        {
+          "id": "r048",
+          "query": "过保上门检测费多少钱",
+          "top5_docs": [
+            "repair_onsite",
+            "pickup_return",
+            "account_security"
+          ],
+          "relevant": [
+            "repair_onsite"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.28
+        },
+        {
+          "id": "r049",
+          "query": "镀金饰品保修几天",
+          "top5_docs": [
+            "warranty_jewelry",
+            "warranty",
+            "return_policy",
+            "return_electronics"
+          ],
+          "relevant": [
+            "warranty_jewelry"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.24
+        },
+        {
+          "id": "r050",
+          "query": "花呗12期大概费率多少",
+          "top5_docs": [
+            "installment_huabei",
+            "faq",
+            "payment_methods",
+            "refund_timeline"
+          ],
+          "relevant": [
+            "installment_huabei"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.34
+        },
+        {
+          "id": "r051",
+          "query": "专票要几个工作日能开",
+          "top5_docs": [
+            "invoice_vat",
+            "packaging_gift",
+            "privacy_cs",
+            "return_apparel",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "invoice_vat"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.33
+        },
+        {
+          "id": "r052",
+          "query": "PLUS会员每月几张运费券",
+          "top5_docs": [
+            "membership_plus",
+            "promo_stacking",
+            "coupons",
+            "invoice_vat"
+          ],
+          "relevant": [
+            "membership_plus"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.36
+        },
+        {
+          "id": "r053",
+          "query": "积分过期是几个月",
+          "top5_docs": [
+            "points_expiry",
+            "warranty",
+            "live_presale",
+            "payment_methods",
+            "coupons"
+          ],
+          "relevant": [
+            "points_expiry"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.27
+        },
+        {
+          "id": "r054",
+          "query": "客服能不能要我短信验证码",
+          "top5_docs": [
+            "account_security",
+            "complaint_sla",
+            "points_expiry",
+            "invoice_vat",
+            "restock_notify"
+          ],
+          "relevant": [
+            "account_security"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.34
+        },
+        {
+          "id": "r055",
+          "query": "礼品卡最小面值多少不能提现吗",
+          "top5_docs": [
+            "gift_card",
+            "invoice_vat",
+            "price_protect",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "gift_card"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.35
+        },
+        {
+          "id": "r056",
+          "query": "T恤M码胸围是多少",
+          "top5_docs": [
+            "size_guide",
+            "account_security"
+          ],
+          "relevant": [
+            "size_guide"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.32
+        },
+        {
+          "id": "r057",
+          "query": "直播定金尾款开始后还能退吗",
+          "top5_docs": [
+            "live_presale",
+            "price_protect",
+            "warranty"
+          ],
+          "relevant": [
+            "live_presale"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.46
+        },
+        {
+          "id": "r058",
+          "query": "跨境购能七天无理由吗清关多久",
+          "top5_docs": [
+            "cross_border",
+            "warranty_jewelry",
+            "return_policy",
+            "shipping_cod"
+          ],
+          "relevant": [
+            "cross_border"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.77
+        },
+        {
+          "id": "r059",
+          "query": "投诉一般多久必须回复",
+          "top5_docs": [
+            "complaint_sla",
+            "handoff_hours",
+            "live_presale",
+            "account_security"
+          ],
+          "relevant": [
+            "complaint_sla"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.45
+        },
+        {
+          "id": "r060",
+          "query": "凌晨能转人工退款审核吗",
+          "top5_docs": [
+            "handoff_hours",
+            "account_security",
+            "return_food",
+            "faq",
+            "return_policy"
+          ],
+          "relevant": [
+            "handoff_hours"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.56
+        },
+        {
+          "id": "r061",
+          "query": "价保几天价差多少可以补",
+          "top5_docs": [
+            "price_protect",
+            "account_security"
+          ],
+          "relevant": [
+            "price_protect"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.49
+        },
+        {
+          "id": "r062",
+          "query": "到货通知保留多久",
+          "top5_docs": [
+            "restock_notify",
+            "live_presale",
+            "account_security"
+          ],
+          "relevant": [
+            "restock_notify"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.39
+        },
+        {
+          "id": "r063",
+          "query": "礼品包装多少钱发票给谁",
+          "top5_docs": [
+            "packaging_gift",
+            "invoice_vat",
+            "faq",
+            "account_security"
+          ],
+          "relevant": [
+            "packaging_gift"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.49
+        },
+        {
+          "id": "r064",
+          "query": "客服可以查看我完整手机号吗",
+          "top5_docs": [
+            "privacy_cs",
+            "complaint_sla",
+            "account_security",
+            "shipping"
+          ],
+          "relevant": [
+            "privacy_cs"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.54
+        },
+        {
+          "id": "r065",
+          "query": "秒杀能用NEW10吗能不能叠加PLUS运费券",
+          "top5_docs": [
+            "membership_plus",
+            "promo_stacking",
+            "coupons",
+            "return_custom",
+            "price_protect"
+          ],
+          "relevant": [
+            "membership_plus",
+            "promo_stacking"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 0.46
+        }
+      ]
+    },
+    {
+      "system": "dense_bge-small-zh-v1.5",
+      "n": 65,
+      "precision_at_1": 0.8154,
+      "recall_at_3": 0.9462,
+      "hit_at_1": 0.8154,
+      "hit_at_3": 0.9538,
+      "mrr": 0.8821,
+      "latency_ms": {
+        "mean": 16.69,
+        "p50": 16.46,
+        "p95": 18.68
+      },
+      "per_sample": [
+        {
+          "id": "r001",
+          "query": "定制商品能不能七天无理由退货",
+          "top5_docs": [
+            "return_policy",
+            "cross_border",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.16
+        },
+        {
+          "id": "r002",
+          "query": "满59包邮吗偏远地区呢",
+          "top5_docs": [
+            "shipping",
+            "coupons",
+            "shipping_cod",
+            "shipping_remote"
+          ],
+          "relevant": [
+            "coupons",
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.71
+        },
+        {
+          "id": "r003",
+          "query": "质量问题运费谁承担",
+          "top5_docs": [
+            "pickup_return",
+            "return_policy",
+            "return_custom",
+            "exchange_size",
+            "shipping_cod"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 17.42
+        },
+        {
+          "id": "r004",
+          "query": "电子发票多久能开",
+          "top5_docs": [
+            "faq",
+            "invoice_vat",
+            "missing_wrong_item"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.08
+        },
+        {
+          "id": "r005",
+          "query": "数码保修多长时间",
+          "top5_docs": [
+            "warranty",
+            "repair_onsite",
+            "warranty_jewelry",
+            "warranty_battery"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 15.5
+        },
+        {
+          "id": "r006",
+          "query": "花呗可以分期吗",
+          "top5_docs": [
+            "payment_methods",
+            "faq",
+            "installment_huabei",
+            "refund_timeline"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 15.44
+        },
+        {
+          "id": "r007",
+          "query": "订单多久不支付会取消",
+          "top5_docs": [
+            "faq",
+            "shipping_split",
+            "payment_methods",
+            "promo_stacking",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.51
+        },
+        {
+          "id": "r008",
+          "query": "积分怎么抵钱",
+          "top5_docs": [
+            "faq",
+            "coupons",
+            "points_expiry"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.06
+        },
+        {
+          "id": "r009",
+          "query": "客服工作时间到几点",
+          "top5_docs": [
+            "handoff_hours",
+            "complaint_sla",
+            "shipping",
+            "logistics_exception",
+            "install_appliance"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.0,
+          "latency_ms_median": 15.87
+        },
+        {
+          "id": "r010",
+          "query": "夜间能不能审核退款",
+          "top5_docs": [
+            "faq",
+            "return_policy",
+            "repair_onsite",
+            "missing_wrong_item"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.06
+        },
+        {
+          "id": "r011",
+          "query": "拆封的数码产品能无理由退吗",
+          "top5_docs": [
+            "return_policy",
+            "return_electronics"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 15.2
+        },
+        {
+          "id": "r012",
+          "query": "质量问题要在几天内提交凭证",
+          "top5_docs": [
+            "return_policy",
+            "return_electronics",
+            "refund_timeline",
+            "cross_border"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.84
+        },
+        {
+          "id": "r013",
+          "query": "超过7天又没有质量问题能退吗",
+          "top5_docs": [
+            "return_policy",
+            "return_electronics",
+            "warranty_battery",
+            "cross_border"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.68
+        },
+        {
+          "id": "r014",
+          "query": "贴身服饰洗了还能退吗",
+          "top5_docs": [
+            "return_apparel",
+            "return_policy",
+            "size_guide",
+            "warranty_battery"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 16.05
+        },
+        {
+          "id": "r015",
+          "query": "江浙沪多久发货",
+          "top5_docs": [
+            "shipping",
+            "shipping_cod",
+            "restock_notify",
+            "invoice_vat"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.53
+        },
+        {
+          "id": "r016",
+          "query": "新疆要多久能到",
+          "top5_docs": [
+            "shipping",
+            "shipping_remote",
+            "restock_notify",
+            "install_appliance"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 15.92
+        },
+        {
+          "id": "r017",
+          "query": "偏远附加费多少钱",
+          "top5_docs": [
+            "shipping",
+            "coupons",
+            "shipping_remote"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.69
+        },
+        {
+          "id": "r018",
+          "query": "支付后多久没发货可以催",
+          "top5_docs": [
+            "shipping",
+            "faq",
+            "shipping_split",
+            "restock_notify",
+            "install_appliance"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.46
+        },
+        {
+          "id": "r019",
+          "query": "物流停滞多久可以找客服",
+          "top5_docs": [
+            "shipping",
+            "logistics_exception",
+            "faq",
+            "restock_notify"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 15.98
+        },
+        {
+          "id": "r020",
+          "query": "家居百货保修几个月",
+          "top5_docs": [
+            "warranty",
+            "repair_onsite",
+            "warranty_jewelry",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 15.7
+        },
+        {
+          "id": "r021",
+          "query": "进水了能保修吗",
+          "top5_docs": [
+            "warranty_battery",
+            "return_policy",
+            "warranty",
+            "return_electronics",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.3333333333333333,
+          "latency_ms_median": 16.46
+        },
+        {
+          "id": "r022",
+          "query": "保修检测要多久",
+          "top5_docs": [
+            "warranty",
+            "repair_onsite",
+            "warranty_battery",
+            "warranty_jewelry"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.91
+        },
+        {
+          "id": "r023",
+          "query": "NEW10满多少能用",
+          "top5_docs": [
+            "membership_plus",
+            "promo_stacking",
+            "return_custom",
+            "coupons"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.25,
+          "latency_ms_median": 16.9
+        },
+        {
+          "id": "r024",
+          "query": "新客券能和品类券叠加吗",
+          "top5_docs": [
+            "gift_card",
+            "return_custom",
+            "coupons",
+            "promo_stacking"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.3333333333333333,
+          "latency_ms_median": 17.31
+        },
+        {
+          "id": "r025",
+          "query": "包邮券能抵偏远附加费吗",
+          "top5_docs": [
+            "shipping",
+            "shipping_remote",
+            "coupons"
+          ],
+          "relevant": [
+            "coupons",
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 15.25
+        },
+        {
+          "id": "r026",
+          "query": "积分能不能抵运费",
+          "top5_docs": [
+            "coupons",
+            "faq",
+            "payment_methods",
+            "return_custom"
+          ],
+          "relevant": [
+            "coupons",
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.03
+        },
+        {
+          "id": "r027",
+          "query": "定制商品能用NEW10吗",
+          "top5_docs": [
+            "return_custom",
+            "promo_stacking",
+            "membership_plus",
+            "coupons",
+            "price_protect"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.25,
+          "latency_ms_median": 16.36
+        },
+        {
+          "id": "r028",
+          "query": "退款原路返回多久到账",
+          "top5_docs": [
+            "refund_timeline",
+            "return_policy",
+            "repair_onsite",
+            "points_expiry",
+            "price_protect"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 16.93
+        },
+        {
+          "id": "r029",
+          "query": "签收后要不要检查包装",
+          "top5_docs": [
+            "shipping",
+            "pickup_return",
+            "packaging_gift",
+            "warranty_battery",
+            "missing_wrong_item"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.36
+        },
+        {
+          "id": "r030",
+          "query": "电子发票能拆分开吗",
+          "top5_docs": [
+            "faq",
+            "invoice_vat",
+            "packaging_gift",
+            "shipping_split"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.7
+        },
+        {
+          "id": "r031",
+          "query": "私拆耳机还保修吗",
+          "top5_docs": [
+            "return_electronics",
+            "warranty_battery",
+            "warranty",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.3333333333333333,
+          "latency_ms_median": 15.78
+        },
+        {
+          "id": "r032",
+          "query": "预售商品按什么时间发货",
+          "top5_docs": [
+            "shipping",
+            "restock_notify",
+            "invoice_vat",
+            "live_presale"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.86
+        },
+        {
+          "id": "r033",
+          "query": "耳机绑定序列号后还能七天无理由吗",
+          "top5_docs": [
+            "return_electronics",
+            "account_security",
+            "return_policy",
+            "cross_border"
+          ],
+          "relevant": [
+            "return_electronics"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.75
+        },
+        {
+          "id": "r034",
+          "query": "衣服洗了还能退吗尺码差多少算质量问题",
+          "top5_docs": [
+            "size_guide",
+            "return_apparel",
+            "return_policy",
+            "exchange_size"
+          ],
+          "relevant": [
+            "exchange_size",
+            "return_apparel"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.5,
+          "mrr": 0.5,
+          "latency_ms_median": 18.37
+        },
+        {
+          "id": "r035",
+          "query": "生鲜拆封了能退吗变质怎么赔",
+          "top5_docs": [
+            "return_food",
+            "return_policy",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "return_food"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 15.99
+        },
+        {
+          "id": "r036",
+          "query": "定制文案下单后还能改多久",
+          "top5_docs": [
+            "return_custom",
+            "promo_stacking",
+            "return_policy",
+            "refund_timeline"
+          ],
+          "relevant": [
+            "return_custom"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.36
+        },
+        {
+          "id": "r037",
+          "query": "同一件衣服最多能换几次",
+          "top5_docs": [
+            "exchange_size",
+            "return_apparel",
+            "size_guide"
+          ],
+          "relevant": [
+            "exchange_size"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.17
+        },
+        {
+          "id": "r038",
+          "query": "漏发了要多久补发",
+          "top5_docs": [
+            "missing_wrong_item",
+            "points_expiry",
+            "refund_timeline"
+          ],
+          "relevant": [
+            "missing_wrong_item"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 15.34
+        },
+        {
+          "id": "r039",
+          "query": "花呗退款额度什么时候恢复",
+          "top5_docs": [
+            "refund_timeline",
+            "points_expiry",
+            "installment_huabei",
+            "faq",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "refund_timeline"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.43
+        },
+        {
+          "id": "r040",
+          "query": "上门取件码是什么开头多少钱",
+          "top5_docs": [
+            "pickup_return",
+            "missing_wrong_item",
+            "repair_onsite",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "pickup_return"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.23
+        },
+        {
+          "id": "r041",
+          "query": "舟山岛屿运费怎么算",
+          "top5_docs": [
+            "shipping_remote",
+            "membership_plus",
+            "coupons",
+            "shipping",
+            "return_policy"
+          ],
+          "relevant": [
+            "shipping_remote"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 15.72
+        },
+        {
+          "id": "r042",
+          "query": "拆单发货会不会收两次运费",
+          "top5_docs": [
+            "shipping_split",
+            "shipping_address",
+            "missing_wrong_item"
+          ],
+          "relevant": [
+            "shipping_split"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.42
+        },
+        {
+          "id": "r043",
+          "query": "货到付款手续费多少哪些地区支持",
+          "top5_docs": [
+            "shipping_cod",
+            "shipping",
+            "shipping_address",
+            "invoice_vat"
+          ],
+          "relevant": [
+            "shipping_cod"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.75
+        },
+        {
+          "id": "r044",
+          "query": "显示已签收但没收到货怎么办",
+          "top5_docs": [
+            "logistics_exception",
+            "restock_notify",
+            "shipping",
+            "missing_wrong_item",
+            "shipping_split"
+          ],
+          "relevant": [
+            "logistics_exception"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.35
+        },
+        {
+          "id": "r045",
+          "query": "已经有运单号了还能改到外省吗",
+          "top5_docs": [
+            "shipping_address",
+            "account_security",
+            "privacy_cs",
+            "coupons"
+          ],
+          "relevant": [
+            "shipping_address"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 15.82
+        },
+        {
+          "id": "r046",
+          "query": "充电电池保修多久",
+          "top5_docs": [
+            "warranty_battery",
+            "repair_onsite",
+            "warranty",
+            "warranty_jewelry"
+          ],
+          "relevant": [
+            "warranty_battery"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 15.47
+        },
+        {
+          "id": "r047",
+          "query": "空调安装打孔超过两个收费吗",
+          "top5_docs": [
+            "install_appliance",
+            "repair_onsite",
+            "packaging_gift",
+            "exchange_size"
+          ],
+          "relevant": [
+            "install_appliance"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.36
+        },
+        {
+          "id": "r048",
+          "query": "过保上门检测费多少钱",
+          "top5_docs": [
+            "repair_onsite",
+            "price_protect",
+            "shipping_cod",
+            "return_policy"
+          ],
+          "relevant": [
+            "repair_onsite"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.81
+        },
+        {
+          "id": "r049",
+          "query": "镀金饰品保修几天",
+          "top5_docs": [
+            "warranty_jewelry",
+            "warranty",
+            "repair_onsite",
+            "warranty_battery"
+          ],
+          "relevant": [
+            "warranty_jewelry"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 15.92
+        },
+        {
+          "id": "r050",
+          "query": "花呗12期大概费率多少",
+          "top5_docs": [
+            "installment_huabei",
+            "payment_methods",
+            "refund_timeline"
+          ],
+          "relevant": [
+            "installment_huabei"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.0
+        },
+        {
+          "id": "r051",
+          "query": "专票要几个工作日能开",
+          "top5_docs": [
+            "invoice_vat",
+            "faq",
+            "packaging_gift",
+            "shipping"
+          ],
+          "relevant": [
+            "invoice_vat"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.91
+        },
+        {
+          "id": "r052",
+          "query": "PLUS会员每月几张运费券",
+          "top5_docs": [
+            "membership_plus",
+            "promo_stacking",
+            "price_protect"
+          ],
+          "relevant": [
+            "membership_plus"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.86
+        },
+        {
+          "id": "r053",
+          "query": "积分过期是几个月",
+          "top5_docs": [
+            "points_expiry",
+            "installment_huabei",
+            "payment_methods"
+          ],
+          "relevant": [
+            "points_expiry"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.33
+        },
+        {
+          "id": "r054",
+          "query": "客服能不能要我短信验证码",
+          "top5_docs": [
+            "account_security",
+            "privacy_cs",
+            "complaint_sla",
+            "pickup_return"
+          ],
+          "relevant": [
+            "account_security"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.13
+        },
+        {
+          "id": "r055",
+          "query": "礼品卡最小面值多少不能提现吗",
+          "top5_docs": [
+            "gift_card",
+            "packaging_gift",
+            "coupons"
+          ],
+          "relevant": [
+            "gift_card"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 15.84
+        },
+        {
+          "id": "r056",
+          "query": "T恤M码胸围是多少",
+          "top5_docs": [
+            "size_guide",
+            "exchange_size",
+            "return_apparel"
+          ],
+          "relevant": [
+            "size_guide"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 15.83
+        },
+        {
+          "id": "r057",
+          "query": "直播定金尾款开始后还能退吗",
+          "top5_docs": [
+            "live_presale",
+            "installment_huabei",
+            "price_protect",
+            "promo_stacking",
+            "missing_wrong_item"
+          ],
+          "relevant": [
+            "live_presale"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.27
+        },
+        {
+          "id": "r058",
+          "query": "跨境购能七天无理由吗清关多久",
+          "top5_docs": [
+            "cross_border",
+            "return_policy",
+            "return_electronics"
+          ],
+          "relevant": [
+            "cross_border"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.28
+        },
+        {
+          "id": "r059",
+          "query": "投诉一般多久必须回复",
+          "top5_docs": [
+            "complaint_sla",
+            "refund_timeline",
+            "shipping",
+            "privacy_cs"
+          ],
+          "relevant": [
+            "complaint_sla"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.1
+        },
+        {
+          "id": "r060",
+          "query": "凌晨能转人工退款审核吗",
+          "top5_docs": [
+            "faq",
+            "return_policy",
+            "handoff_hours",
+            "return_electronics"
+          ],
+          "relevant": [
+            "handoff_hours"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.3333333333333333,
+          "latency_ms_median": 17.19
+        },
+        {
+          "id": "r061",
+          "query": "价保几天价差多少可以补",
+          "top5_docs": [
+            "price_protect",
+            "return_apparel",
+            "repair_onsite",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "price_protect"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.4
+        },
+        {
+          "id": "r062",
+          "query": "到货通知保留多久",
+          "top5_docs": [
+            "restock_notify",
+            "repair_onsite",
+            "cross_border",
+            "shipping"
+          ],
+          "relevant": [
+            "restock_notify"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.2
+        },
+        {
+          "id": "r063",
+          "query": "礼品包装多少钱发票给谁",
+          "top5_docs": [
+            "packaging_gift",
+            "gift_card",
+            "shipping",
+            "faq"
+          ],
+          "relevant": [
+            "packaging_gift"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.2
+        },
+        {
+          "id": "r064",
+          "query": "客服可以查看我完整手机号吗",
+          "top5_docs": [
+            "privacy_cs",
+            "account_security",
+            "complaint_sla",
+            "handoff_hours"
+          ],
+          "relevant": [
+            "privacy_cs"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.71
+        },
+        {
+          "id": "r065",
+          "query": "秒杀能用NEW10吗能不能叠加PLUS运费券",
+          "top5_docs": [
+            "membership_plus",
+            "promo_stacking",
+            "return_custom",
+            "coupons"
+          ],
+          "relevant": [
+            "membership_plus",
+            "promo_stacking"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.86
+        }
+      ]
+    },
+    {
+      "system": "hybrid_rrf_k60",
+      "n": 65,
+      "precision_at_1": 0.8308,
+      "recall_at_3": 0.9462,
+      "hit_at_1": 0.8308,
+      "hit_at_3": 0.9538,
+      "mrr": 0.8923,
+      "latency_ms": {
+        "mean": 18.16,
+        "p50": 17.76,
+        "p95": 21.21
+      },
+      "per_sample": [
+        {
+          "id": "r001",
+          "query": "定制商品能不能七天无理由退货",
+          "top5_docs": [
+            "return_policy",
+            "warranty_jewelry",
+            "cross_border"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 20.44
+        },
+        {
+          "id": "r002",
+          "query": "满59包邮吗偏远地区呢",
+          "top5_docs": [
+            "shipping",
+            "shipping_cod",
+            "coupons",
+            "promo_stacking",
+            "shipping_remote"
+          ],
+          "relevant": [
+            "coupons",
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 23.74
+        },
+        {
+          "id": "r003",
+          "query": "质量问题运费谁承担",
+          "top5_docs": [
+            "pickup_return",
+            "return_custom",
+            "return_policy",
+            "exchange_size",
+            "cross_border"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.3333333333333333,
+          "latency_ms_median": 18.25
+        },
+        {
+          "id": "r004",
+          "query": "电子发票多久能开",
+          "top5_docs": [
+            "invoice_vat",
+            "faq",
+            "packaging_gift",
+            "return_apparel"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 18.94
+        },
+        {
+          "id": "r005",
+          "query": "数码保修多长时间",
+          "top5_docs": [
+            "warranty",
+            "warranty_jewelry",
+            "return_policy",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 20.6
+        },
+        {
+          "id": "r006",
+          "query": "花呗可以分期吗",
+          "top5_docs": [
+            "faq",
+            "payment_methods",
+            "installment_huabei",
+            "refund_timeline"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 21.21
+        },
+        {
+          "id": "r007",
+          "query": "订单多久不支付会取消",
+          "top5_docs": [
+            "faq",
+            "shipping_split",
+            "promo_stacking",
+            "payment_methods",
+            "shipping_address"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 19.17
+        },
+        {
+          "id": "r008",
+          "query": "积分怎么抵钱",
+          "top5_docs": [
+            "faq",
+            "coupons",
+            "points_expiry",
+            "payment_methods"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.08
+        },
+        {
+          "id": "r009",
+          "query": "客服工作时间到几点",
+          "top5_docs": [
+            "return_policy",
+            "handoff_hours",
+            "shipping",
+            "complaint_sla",
+            "refund_timeline"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.0,
+          "latency_ms_median": 18.94
+        },
+        {
+          "id": "r010",
+          "query": "夜间能不能审核退款",
+          "top5_docs": [
+            "faq",
+            "return_policy",
+            "return_food",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 19.16
+        },
+        {
+          "id": "r011",
+          "query": "拆封的数码产品能无理由退吗",
+          "top5_docs": [
+            "return_policy",
+            "shipping_cod",
+            "return_electronics",
+            "return_food"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.75
+        },
+        {
+          "id": "r012",
+          "query": "质量问题要在几天内提交凭证",
+          "top5_docs": [
+            "return_electronics",
+            "return_policy",
+            "refund_timeline",
+            "exchange_size"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 18.71
+        },
+        {
+          "id": "r013",
+          "query": "超过7天又没有质量问题能退吗",
+          "top5_docs": [
+            "return_policy",
+            "return_electronics",
+            "cross_border",
+            "return_custom"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.87
+        },
+        {
+          "id": "r014",
+          "query": "贴身服饰洗了还能退吗",
+          "top5_docs": [
+            "return_policy",
+            "return_apparel",
+            "size_guide",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.2
+        },
+        {
+          "id": "r015",
+          "query": "江浙沪多久发货",
+          "top5_docs": [
+            "shipping",
+            "shipping_cod",
+            "shipping_split",
+            "restock_notify"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.69
+        },
+        {
+          "id": "r016",
+          "query": "新疆要多久能到",
+          "top5_docs": [
+            "shipping",
+            "shipping_address",
+            "shipping_remote",
+            "restock_notify"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.28
+        },
+        {
+          "id": "r017",
+          "query": "偏远附加费多少钱",
+          "top5_docs": [
+            "shipping",
+            "coupons",
+            "shipping_remote",
+            "shipping_address"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.1
+        },
+        {
+          "id": "r018",
+          "query": "支付后多久没发货可以催",
+          "top5_docs": [
+            "shipping",
+            "shipping_split",
+            "faq",
+            "restock_notify"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.11
+        },
+        {
+          "id": "r019",
+          "query": "物流停滞多久可以找客服",
+          "top5_docs": [
+            "shipping",
+            "logistics_exception",
+            "faq",
+            "handoff_hours",
+            "restock_notify"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.94
+        },
+        {
+          "id": "r020",
+          "query": "家居百货保修几个月",
+          "top5_docs": [
+            "warranty",
+            "warranty_jewelry",
+            "repair_onsite",
+            "warranty_battery",
+            "points_expiry"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.52
+        },
+        {
+          "id": "r021",
+          "query": "进水了能保修吗",
+          "top5_docs": [
+            "return_policy",
+            "return_electronics",
+            "warranty",
+            "warranty_battery",
+            "warranty_jewelry"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.3333333333333333,
+          "latency_ms_median": 16.73
+        },
+        {
+          "id": "r022",
+          "query": "保修检测要多久",
+          "top5_docs": [
+            "warranty",
+            "warranty_battery",
+            "warranty_jewelry",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.06
+        },
+        {
+          "id": "r023",
+          "query": "NEW10满多少能用",
+          "top5_docs": [
+            "promo_stacking",
+            "membership_plus",
+            "return_custom",
+            "coupons"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.25,
+          "latency_ms_median": 29.84
+        },
+        {
+          "id": "r024",
+          "query": "新客券能和品类券叠加吗",
+          "top5_docs": [
+            "coupons",
+            "return_custom",
+            "promo_stacking",
+            "gift_card"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 22.23
+        },
+        {
+          "id": "r025",
+          "query": "包邮券能抵偏远附加费吗",
+          "top5_docs": [
+            "shipping_remote",
+            "shipping",
+            "coupons",
+            "membership_plus"
+          ],
+          "relevant": [
+            "coupons",
+            "shipping"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 18.26
+        },
+        {
+          "id": "r026",
+          "query": "积分能不能抵运费",
+          "top5_docs": [
+            "payment_methods",
+            "return_custom",
+            "coupons",
+            "faq"
+          ],
+          "relevant": [
+            "coupons",
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.5,
+          "mrr": 0.3333333333333333,
+          "latency_ms_median": 17.23
+        },
+        {
+          "id": "r027",
+          "query": "定制商品能用NEW10吗",
+          "top5_docs": [
+            "return_custom",
+            "membership_plus",
+            "promo_stacking",
+            "coupons",
+            "shipping_cod"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.25,
+          "latency_ms_median": 17.51
+        },
+        {
+          "id": "r028",
+          "query": "退款原路返回多久到账",
+          "top5_docs": [
+            "return_policy",
+            "refund_timeline",
+            "price_protect",
+            "exchange_size",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.84
+        },
+        {
+          "id": "r029",
+          "query": "签收后要不要检查包装",
+          "top5_docs": [
+            "shipping",
+            "pickup_return",
+            "packaging_gift",
+            "complaint_sla",
+            "warranty_battery"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.24
+        },
+        {
+          "id": "r030",
+          "query": "电子发票能拆分开吗",
+          "top5_docs": [
+            "faq",
+            "packaging_gift",
+            "invoice_vat",
+            "warranty"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.7
+        },
+        {
+          "id": "r031",
+          "query": "私拆耳机还保修吗",
+          "top5_docs": [
+            "warranty",
+            "return_electronics",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.12
+        },
+        {
+          "id": "r032",
+          "query": "预售商品按什么时间发货",
+          "top5_docs": [
+            "shipping",
+            "live_presale",
+            "restock_notify",
+            "shipping_cod",
+            "invoice_vat"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.59
+        },
+        {
+          "id": "r033",
+          "query": "耳机绑定序列号后还能七天无理由吗",
+          "top5_docs": [
+            "return_electronics",
+            "warranty_jewelry",
+            "account_security",
+            "return_policy"
+          ],
+          "relevant": [
+            "return_electronics"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.86
+        },
+        {
+          "id": "r034",
+          "query": "衣服洗了还能退吗尺码差多少算质量问题",
+          "top5_docs": [
+            "return_apparel",
+            "exchange_size",
+            "return_custom",
+            "size_guide",
+            "shipping_cod"
+          ],
+          "relevant": [
+            "exchange_size",
+            "return_apparel"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.79
+        },
+        {
+          "id": "r035",
+          "query": "生鲜拆封了能退吗变质怎么赔",
+          "top5_docs": [
+            "return_food",
+            "packaging_gift",
+            "return_policy"
+          ],
+          "relevant": [
+            "return_food"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.57
+        },
+        {
+          "id": "r036",
+          "query": "定制文案下单后还能改多久",
+          "top5_docs": [
+            "return_custom",
+            "promo_stacking",
+            "shipping_address",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "return_custom"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.58
+        },
+        {
+          "id": "r037",
+          "query": "同一件衣服最多能换几次",
+          "top5_docs": [
+            "exchange_size",
+            "return_apparel",
+            "warranty_battery"
+          ],
+          "relevant": [
+            "exchange_size"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.73
+        },
+        {
+          "id": "r038",
+          "query": "漏发了要多久补发",
+          "top5_docs": [
+            "missing_wrong_item",
+            "points_expiry",
+            "logistics_exception"
+          ],
+          "relevant": [
+            "missing_wrong_item"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 15.56
+        },
+        {
+          "id": "r039",
+          "query": "花呗退款额度什么时候恢复",
+          "top5_docs": [
+            "refund_timeline",
+            "faq",
+            "points_expiry",
+            "payment_methods",
+            "installment_huabei"
+          ],
+          "relevant": [
+            "refund_timeline"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.23
+        },
+        {
+          "id": "r040",
+          "query": "上门取件码是什么开头多少钱",
+          "top5_docs": [
+            "pickup_return",
+            "missing_wrong_item",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "pickup_return"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.41
+        },
+        {
+          "id": "r041",
+          "query": "舟山岛屿运费怎么算",
+          "top5_docs": [
+            "shipping_remote",
+            "membership_plus",
+            "coupons"
+          ],
+          "relevant": [
+            "shipping_remote"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.18
+        },
+        {
+          "id": "r042",
+          "query": "拆单发货会不会收两次运费",
+          "top5_docs": [
+            "shipping_split",
+            "shipping_address",
+            "packaging_gift",
+            "payment_methods"
+          ],
+          "relevant": [
+            "shipping_split"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.67
+        },
+        {
+          "id": "r043",
+          "query": "货到付款手续费多少哪些地区支持",
+          "top5_docs": [
+            "shipping_cod",
+            "gift_card",
+            "shipping"
+          ],
+          "relevant": [
+            "shipping_cod"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 19.89
+        },
+        {
+          "id": "r044",
+          "query": "显示已签收但没收到货怎么办",
+          "top5_docs": [
+            "logistics_exception",
+            "shipping",
+            "restock_notify",
+            "live_presale"
+          ],
+          "relevant": [
+            "logistics_exception"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.7
+        },
+        {
+          "id": "r045",
+          "query": "已经有运单号了还能改到外省吗",
+          "top5_docs": [
+            "shipping_split",
+            "shipping_address",
+            "return_apparel"
+          ],
+          "relevant": [
+            "shipping_address"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 17.02
+        },
+        {
+          "id": "r046",
+          "query": "充电电池保修多久",
+          "top5_docs": [
+            "warranty_battery",
+            "warranty",
+            "warranty_jewelry",
+            "repair_onsite",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty_battery"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.05
+        },
+        {
+          "id": "r047",
+          "query": "空调安装打孔超过两个收费吗",
+          "top5_docs": [
+            "install_appliance",
+            "warranty_jewelry",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "install_appliance"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.89
+        },
+        {
+          "id": "r048",
+          "query": "过保上门检测费多少钱",
+          "top5_docs": [
+            "repair_onsite",
+            "pickup_return",
+            "price_protect",
+            "account_security"
+          ],
+          "relevant": [
+            "repair_onsite"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.6
+        },
+        {
+          "id": "r049",
+          "query": "镀金饰品保修几天",
+          "top5_docs": [
+            "warranty_jewelry",
+            "warranty",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty_jewelry"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.35
+        },
+        {
+          "id": "r050",
+          "query": "花呗12期大概费率多少",
+          "top5_docs": [
+            "installment_huabei",
+            "payment_methods",
+            "refund_timeline"
+          ],
+          "relevant": [
+            "installment_huabei"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.33
+        },
+        {
+          "id": "r051",
+          "query": "专票要几个工作日能开",
+          "top5_docs": [
+            "packaging_gift",
+            "invoice_vat",
+            "faq",
+            "privacy_cs"
+          ],
+          "relevant": [
+            "invoice_vat"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 18.72
+        },
+        {
+          "id": "r052",
+          "query": "PLUS会员每月几张运费券",
+          "top5_docs": [
+            "membership_plus",
+            "promo_stacking",
+            "coupons"
+          ],
+          "relevant": [
+            "membership_plus"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.32
+        },
+        {
+          "id": "r053",
+          "query": "积分过期是几个月",
+          "top5_docs": [
+            "points_expiry",
+            "payment_methods",
+            "warranty",
+            "live_presale"
+          ],
+          "relevant": [
+            "points_expiry"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.34
+        },
+        {
+          "id": "r054",
+          "query": "客服能不能要我短信验证码",
+          "top5_docs": [
+            "account_security",
+            "complaint_sla",
+            "privacy_cs",
+            "points_expiry"
+          ],
+          "relevant": [
+            "account_security"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 19.45
+        },
+        {
+          "id": "r055",
+          "query": "礼品卡最小面值多少不能提现吗",
+          "top5_docs": [
+            "gift_card",
+            "packaging_gift",
+            "invoice_vat",
+            "price_protect"
+          ],
+          "relevant": [
+            "gift_card"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.76
+        },
+        {
+          "id": "r056",
+          "query": "T恤M码胸围是多少",
+          "top5_docs": [
+            "size_guide",
+            "account_security",
+            "exchange_size"
+          ],
+          "relevant": [
+            "size_guide"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.76
+        },
+        {
+          "id": "r057",
+          "query": "直播定金尾款开始后还能退吗",
+          "top5_docs": [
+            "live_presale",
+            "price_protect",
+            "installment_huabei",
+            "warranty"
+          ],
+          "relevant": [
+            "live_presale"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.39
+        },
+        {
+          "id": "r058",
+          "query": "跨境购能七天无理由吗清关多久",
+          "top5_docs": [
+            "cross_border",
+            "warranty_jewelry",
+            "return_policy"
+          ],
+          "relevant": [
+            "cross_border"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.4
+        },
+        {
+          "id": "r059",
+          "query": "投诉一般多久必须回复",
+          "top5_docs": [
+            "complaint_sla",
+            "handoff_hours",
+            "refund_timeline",
+            "live_presale"
+          ],
+          "relevant": [
+            "complaint_sla"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.36
+        },
+        {
+          "id": "r060",
+          "query": "凌晨能转人工退款审核吗",
+          "top5_docs": [
+            "handoff_hours",
+            "faq",
+            "return_policy",
+            "account_security"
+          ],
+          "relevant": [
+            "handoff_hours"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.02
+        },
+        {
+          "id": "r061",
+          "query": "价保几天价差多少可以补",
+          "top5_docs": [
+            "price_protect",
+            "return_apparel",
+            "account_security"
+          ],
+          "relevant": [
+            "price_protect"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 19.3
+        },
+        {
+          "id": "r062",
+          "query": "到货通知保留多久",
+          "top5_docs": [
+            "restock_notify",
+            "live_presale",
+            "repair_onsite",
+            "account_security"
+          ],
+          "relevant": [
+            "restock_notify"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 17.57
+        },
+        {
+          "id": "r063",
+          "query": "礼品包装多少钱发票给谁",
+          "top5_docs": [
+            "packaging_gift",
+            "faq",
+            "invoice_vat",
+            "gift_card"
+          ],
+          "relevant": [
+            "packaging_gift"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 16.98
+        },
+        {
+          "id": "r064",
+          "query": "客服可以查看我完整手机号吗",
+          "top5_docs": [
+            "privacy_cs",
+            "complaint_sla",
+            "account_security",
+            "handoff_hours"
+          ],
+          "relevant": [
+            "privacy_cs"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 18.75
+        },
+        {
+          "id": "r065",
+          "query": "秒杀能用NEW10吗能不能叠加PLUS运费券",
+          "top5_docs": [
+            "membership_plus",
+            "promo_stacking",
+            "return_custom",
+            "coupons"
+          ],
+          "relevant": [
+            "membership_plus",
+            "promo_stacking"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 19.1
+        }
+      ]
+    },
+    {
+      "system": "bm25+cross_encoder",
+      "n": 65,
+      "precision_at_1": 0.8769,
+      "recall_at_3": 0.9462,
+      "hit_at_1": 0.8769,
+      "hit_at_3": 0.9538,
+      "mrr": 0.9141,
+      "latency_ms": {
+        "mean": 413.01,
+        "p50": 401.92,
+        "p95": 497.73
+      },
+      "per_sample": [
+        {
+          "id": "r001",
+          "query": "定制商品能不能七天无理由退货",
+          "top5_docs": [
+            "return_policy",
+            "cross_border"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 394.11
+        },
+        {
+          "id": "r002",
+          "query": "满59包邮吗偏远地区呢",
+          "top5_docs": [
+            "shipping",
+            "coupons",
+            "promo_stacking",
+            "shipping_cod",
+            "shipping_split"
+          ],
+          "relevant": [
+            "coupons",
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 375.72
+        },
+        {
+          "id": "r003",
+          "query": "质量问题运费谁承担",
+          "top5_docs": [
+            "return_policy",
+            "pickup_return",
+            "cross_border",
+            "return_custom"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 352.96
+        },
+        {
+          "id": "r004",
+          "query": "电子发票多久能开",
+          "top5_docs": [
+            "faq",
+            "invoice_vat",
+            "packaging_gift",
+            "account_security"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 426.49
+        },
+        {
+          "id": "r005",
+          "query": "数码保修多长时间",
+          "top5_docs": [
+            "warranty",
+            "warranty_jewelry",
+            "return_electronics",
+            "warranty_battery",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 389.81
+        },
+        {
+          "id": "r006",
+          "query": "花呗可以分期吗",
+          "top5_docs": [
+            "faq",
+            "payment_methods",
+            "installment_huabei",
+            "account_security"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 422.74
+        },
+        {
+          "id": "r007",
+          "query": "订单多久不支付会取消",
+          "top5_docs": [
+            "faq",
+            "live_presale",
+            "promo_stacking",
+            "payment_methods",
+            "shipping_split"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 369.02
+        },
+        {
+          "id": "r008",
+          "query": "积分怎么抵钱",
+          "top5_docs": [
+            "faq",
+            "points_expiry",
+            "return_custom",
+            "coupons"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 333.3
+        },
+        {
+          "id": "r009",
+          "query": "客服工作时间到几点",
+          "top5_docs": [
+            "logistics_exception",
+            "shipping",
+            "return_policy",
+            "refund_timeline"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.0,
+          "latency_ms_median": 419.24
+        },
+        {
+          "id": "r010",
+          "query": "夜间能不能审核退款",
+          "top5_docs": [
+            "faq",
+            "handoff_hours",
+            "return_policy",
+            "return_electronics",
+            "return_food"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 402.65
+        },
+        {
+          "id": "r011",
+          "query": "拆封的数码产品能无理由退吗",
+          "top5_docs": [
+            "return_policy",
+            "return_apparel",
+            "return_food",
+            "shipping_cod"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 475.2
+        },
+        {
+          "id": "r012",
+          "query": "质量问题要在几天内提交凭证",
+          "top5_docs": [
+            "return_policy",
+            "return_electronics",
+            "refund_timeline",
+            "cross_border",
+            "return_food"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 452.22
+        },
+        {
+          "id": "r013",
+          "query": "超过7天又没有质量问题能退吗",
+          "top5_docs": [
+            "return_policy",
+            "return_electronics",
+            "cross_border",
+            "warranty_battery",
+            "shipping_cod"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 399.06
+        },
+        {
+          "id": "r014",
+          "query": "贴身服饰洗了还能退吗",
+          "top5_docs": [
+            "return_policy",
+            "return_apparel",
+            "size_guide",
+            "missing_wrong_item",
+            "shipping_cod"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 448.12
+        },
+        {
+          "id": "r015",
+          "query": "江浙沪多久发货",
+          "top5_docs": [
+            "shipping",
+            "shipping_cod",
+            "cross_border",
+            "faq"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 376.45
+        },
+        {
+          "id": "r016",
+          "query": "新疆要多久能到",
+          "top5_docs": [
+            "shipping",
+            "return_policy",
+            "refund_timeline",
+            "shipping_address"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 401.92
+        },
+        {
+          "id": "r017",
+          "query": "偏远附加费多少钱",
+          "top5_docs": [
+            "shipping",
+            "shipping_remote",
+            "shipping_address",
+            "coupons",
+            "membership_plus"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 421.05
+        },
+        {
+          "id": "r018",
+          "query": "支付后多久没发货可以催",
+          "top5_docs": [
+            "shipping",
+            "install_appliance",
+            "shipping_split",
+            "faq",
+            "shipping_address"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 392.8
+        },
+        {
+          "id": "r019",
+          "query": "物流停滞多久可以找客服",
+          "top5_docs": [
+            "logistics_exception",
+            "shipping",
+            "faq",
+            "handoff_hours",
+            "privacy_cs"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 405.69
+        },
+        {
+          "id": "r020",
+          "query": "家居百货保修几个月",
+          "top5_docs": [
+            "warranty",
+            "repair_onsite",
+            "warranty_jewelry",
+            "return_policy",
+            "gift_card"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 387.93
+        },
+        {
+          "id": "r021",
+          "query": "进水了能保修吗",
+          "top5_docs": [
+            "warranty_battery",
+            "return_policy",
+            "warranty",
+            "return_electronics"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.3333333333333333,
+          "latency_ms_median": 402.08
+        },
+        {
+          "id": "r022",
+          "query": "保修检测要多久",
+          "top5_docs": [
+            "warranty",
+            "repair_onsite",
+            "warranty_battery",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 439.89
+        },
+        {
+          "id": "r023",
+          "query": "NEW10满多少能用",
+          "top5_docs": [
+            "promo_stacking",
+            "return_custom",
+            "complaint_sla",
+            "coupons",
+            "live_presale"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.25,
+          "latency_ms_median": 348.63
+        },
+        {
+          "id": "r024",
+          "query": "新客券能和品类券叠加吗",
+          "top5_docs": [
+            "coupons",
+            "return_custom",
+            "gift_card",
+            "promo_stacking"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 490.47
+        },
+        {
+          "id": "r025",
+          "query": "包邮券能抵偏远附加费吗",
+          "top5_docs": [
+            "shipping",
+            "shipping_remote",
+            "coupons",
+            "membership_plus",
+            "return_custom"
+          ],
+          "relevant": [
+            "coupons",
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 468.24
+        },
+        {
+          "id": "r026",
+          "query": "积分能不能抵运费",
+          "top5_docs": [
+            "coupons",
+            "payment_methods",
+            "return_custom",
+            "faq"
+          ],
+          "relevant": [
+            "coupons",
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 0.5,
+          "mrr": 1.0,
+          "latency_ms_median": 429.72
+        },
+        {
+          "id": "r027",
+          "query": "定制商品能用NEW10吗",
+          "top5_docs": [
+            "return_custom",
+            "promo_stacking",
+            "coupons",
+            "shipping_cod",
+            "membership_plus"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.3333333333333333,
+          "latency_ms_median": 397.62
+        },
+        {
+          "id": "r028",
+          "query": "退款原路返回多久到账",
+          "top5_docs": [
+            "refund_timeline",
+            "return_policy",
+            "price_protect",
+            "points_expiry",
+            "shipping_address"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 388.43
+        },
+        {
+          "id": "r029",
+          "query": "签收后要不要检查包装",
+          "top5_docs": [
+            "shipping",
+            "return_food",
+            "pickup_return",
+            "return_electronics",
+            "shipping_cod"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 419.14
+        },
+        {
+          "id": "r030",
+          "query": "电子发票能拆分开吗",
+          "top5_docs": [
+            "faq",
+            "packaging_gift",
+            "invoice_vat",
+            "warranty",
+            "account_security"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 338.92
+        },
+        {
+          "id": "r031",
+          "query": "私拆耳机还保修吗",
+          "top5_docs": [
+            "warranty",
+            "warranty_battery",
+            "return_policy",
+            "return_electronics"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 498.7
+        },
+        {
+          "id": "r032",
+          "query": "预售商品按什么时间发货",
+          "top5_docs": [
+            "shipping",
+            "live_presale",
+            "shipping_cod",
+            "shipping_split",
+            "refund_timeline"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 497.73
+        },
+        {
+          "id": "r033",
+          "query": "耳机绑定序列号后还能七天无理由吗",
+          "top5_docs": [
+            "return_electronics",
+            "return_policy",
+            "shipping_cod"
+          ],
+          "relevant": [
+            "return_electronics"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 628.18
+        },
+        {
+          "id": "r034",
+          "query": "衣服洗了还能退吗尺码差多少算质量问题",
+          "top5_docs": [
+            "exchange_size",
+            "size_guide",
+            "return_apparel",
+            "shipping_cod",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "exchange_size",
+            "return_apparel"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 498.05
+        },
+        {
+          "id": "r035",
+          "query": "生鲜拆封了能退吗变质怎么赔",
+          "top5_docs": [
+            "return_food",
+            "return_policy",
+            "return_electronics"
+          ],
+          "relevant": [
+            "return_food"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 450.63
+        },
+        {
+          "id": "r036",
+          "query": "定制文案下单后还能改多久",
+          "top5_docs": [
+            "return_custom",
+            "promo_stacking",
+            "shipping_address",
+            "coupons",
+            "shipping_cod"
+          ],
+          "relevant": [
+            "return_custom"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 379.2
+        },
+        {
+          "id": "r037",
+          "query": "同一件衣服最多能换几次",
+          "top5_docs": [
+            "exchange_size",
+            "return_apparel",
+            "account_security",
+            "warranty_battery"
+          ],
+          "relevant": [
+            "exchange_size"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 345.19
+        },
+        {
+          "id": "r038",
+          "query": "漏发了要多久补发",
+          "top5_docs": [
+            "missing_wrong_item",
+            "points_expiry",
+            "logistics_exception"
+          ],
+          "relevant": [
+            "missing_wrong_item"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 368.38
+        },
+        {
+          "id": "r039",
+          "query": "花呗退款额度什么时候恢复",
+          "top5_docs": [
+            "refund_timeline",
+            "repair_onsite",
+            "return_food",
+            "points_expiry",
+            "cross_border"
+          ],
+          "relevant": [
+            "refund_timeline"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 410.24
+        },
+        {
+          "id": "r040",
+          "query": "上门取件码是什么开头多少钱",
+          "top5_docs": [
+            "pickup_return",
+            "repair_onsite",
+            "missing_wrong_item",
+            "complaint_sla"
+          ],
+          "relevant": [
+            "pickup_return"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 453.02
+        },
+        {
+          "id": "r041",
+          "query": "舟山岛屿运费怎么算",
+          "top5_docs": [
+            "shipping_remote",
+            "coupons",
+            "membership_plus",
+            "logistics_exception"
+          ],
+          "relevant": [
+            "shipping_remote"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 417.59
+        },
+        {
+          "id": "r042",
+          "query": "拆单发货会不会收两次运费",
+          "top5_docs": [
+            "shipping_split",
+            "complaint_sla",
+            "shipping_address",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "shipping_split"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 433.87
+        },
+        {
+          "id": "r043",
+          "query": "货到付款手续费多少哪些地区支持",
+          "top5_docs": [
+            "shipping_cod",
+            "gift_card",
+            "membership_plus"
+          ],
+          "relevant": [
+            "shipping_cod"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 347.04
+        },
+        {
+          "id": "r044",
+          "query": "显示已签收但没收到货怎么办",
+          "top5_docs": [
+            "logistics_exception",
+            "shipping",
+            "account_security",
+            "live_presale",
+            "restock_notify"
+          ],
+          "relevant": [
+            "logistics_exception"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 385.66
+        },
+        {
+          "id": "r045",
+          "query": "已经有运单号了还能改到外省吗",
+          "top5_docs": [
+            "shipping_split",
+            "complaint_sla",
+            "price_protect",
+            "return_apparel"
+          ],
+          "relevant": [
+            "shipping_address"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.0,
+          "latency_ms_median": 496.25
+        },
+        {
+          "id": "r046",
+          "query": "充电电池保修多久",
+          "top5_docs": [
+            "warranty_battery",
+            "return_policy",
+            "warranty"
+          ],
+          "relevant": [
+            "warranty_battery"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 371.4
+        },
+        {
+          "id": "r047",
+          "query": "空调安装打孔超过两个收费吗",
+          "top5_docs": [
+            "install_appliance",
+            "warranty_jewelry",
+            "logistics_exception"
+          ],
+          "relevant": [
+            "install_appliance"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 391.87
+        },
+        {
+          "id": "r048",
+          "query": "过保上门检测费多少钱",
+          "top5_docs": [
+            "repair_onsite",
+            "pickup_return",
+            "account_security"
+          ],
+          "relevant": [
+            "repair_onsite"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 393.5
+        },
+        {
+          "id": "r049",
+          "query": "镀金饰品保修几天",
+          "top5_docs": [
+            "warranty_jewelry",
+            "warranty",
+            "warranty_battery",
+            "return_policy",
+            "return_electronics"
+          ],
+          "relevant": [
+            "warranty_jewelry"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 381.71
+        },
+        {
+          "id": "r050",
+          "query": "花呗12期大概费率多少",
+          "top5_docs": [
+            "installment_huabei",
+            "account_security",
+            "payment_methods",
+            "invoice_vat"
+          ],
+          "relevant": [
+            "installment_huabei"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 397.56
+        },
+        {
+          "id": "r051",
+          "query": "专票要几个工作日能开",
+          "top5_docs": [
+            "invoice_vat",
+            "privacy_cs",
+            "repair_onsite",
+            "account_security"
+          ],
+          "relevant": [
+            "invoice_vat"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 457.87
+        },
+        {
+          "id": "r052",
+          "query": "PLUS会员每月几张运费券",
+          "top5_docs": [
+            "membership_plus",
+            "promo_stacking",
+            "return_custom"
+          ],
+          "relevant": [
+            "membership_plus"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 363.01
+        },
+        {
+          "id": "r053",
+          "query": "积分过期是几个月",
+          "top5_docs": [
+            "points_expiry",
+            "warranty",
+            "gift_card",
+            "warranty_battery",
+            "coupons"
+          ],
+          "relevant": [
+            "points_expiry"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 355.63
+        },
+        {
+          "id": "r054",
+          "query": "客服能不能要我短信验证码",
+          "top5_docs": [
+            "account_security",
+            "complaint_sla",
+            "restock_notify",
+            "points_expiry",
+            "return_policy"
+          ],
+          "relevant": [
+            "account_security"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 355.43
+        },
+        {
+          "id": "r055",
+          "query": "礼品卡最小面值多少不能提现吗",
+          "top5_docs": [
+            "gift_card",
+            "invoice_vat",
+            "packaging_gift",
+            "price_protect"
+          ],
+          "relevant": [
+            "gift_card"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 377.13
+        },
+        {
+          "id": "r056",
+          "query": "T恤M码胸围是多少",
+          "top5_docs": [
+            "size_guide",
+            "account_security",
+            "complaint_sla"
+          ],
+          "relevant": [
+            "size_guide"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 366.63
+        },
+        {
+          "id": "r057",
+          "query": "直播定金尾款开始后还能退吗",
+          "top5_docs": [
+            "live_presale",
+            "missing_wrong_item",
+            "return_food"
+          ],
+          "relevant": [
+            "live_presale"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 484.52
+        },
+        {
+          "id": "r058",
+          "query": "跨境购能七天无理由吗清关多久",
+          "top5_docs": [
+            "cross_border",
+            "return_policy",
+            "pickup_return"
+          ],
+          "relevant": [
+            "cross_border"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 436.78
+        },
+        {
+          "id": "r059",
+          "query": "投诉一般多久必须回复",
+          "top5_docs": [
+            "complaint_sla",
+            "account_security",
+            "handoff_hours"
+          ],
+          "relevant": [
+            "complaint_sla"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 390.75
+        },
+        {
+          "id": "r060",
+          "query": "凌晨能转人工退款审核吗",
+          "top5_docs": [
+            "faq",
+            "handoff_hours",
+            "return_policy",
+            "account_security"
+          ],
+          "relevant": [
+            "handoff_hours"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 455.58
+        },
+        {
+          "id": "r061",
+          "query": "价保几天价差多少可以补",
+          "top5_docs": [
+            "price_protect",
+            "account_security"
+          ],
+          "relevant": [
+            "price_protect"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 392.91
+        },
+        {
+          "id": "r062",
+          "query": "到货通知保留多久",
+          "top5_docs": [
+            "restock_notify",
+            "live_presale",
+            "account_security"
+          ],
+          "relevant": [
+            "restock_notify"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 382.36
+        },
+        {
+          "id": "r063",
+          "query": "礼品包装多少钱发票给谁",
+          "top5_docs": [
+            "packaging_gift",
+            "faq",
+            "invoice_vat",
+            "account_security"
+          ],
+          "relevant": [
+            "packaging_gift"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 409.7
+        },
+        {
+          "id": "r064",
+          "query": "客服可以查看我完整手机号吗",
+          "top5_docs": [
+            "privacy_cs",
+            "account_security",
+            "complaint_sla",
+            "shipping"
+          ],
+          "relevant": [
+            "privacy_cs"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 419.63
+        },
+        {
+          "id": "r065",
+          "query": "秒杀能用NEW10吗能不能叠加PLUS运费券",
+          "top5_docs": [
+            "membership_plus",
+            "coupons",
+            "promo_stacking",
+            "return_custom"
+          ],
+          "relevant": [
+            "membership_plus",
+            "promo_stacking"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 482.37
+        }
+      ]
+    },
+    {
+      "system": "dense+cross_encoder",
+      "n": 65,
+      "precision_at_1": 0.8923,
+      "recall_at_3": 0.9923,
+      "hit_at_1": 0.8923,
+      "hit_at_3": 1.0,
+      "mrr": 0.9436,
+      "latency_ms": {
+        "mean": 588.5,
+        "p50": 483.28,
+        "p95": 1200.39
+      },
+      "per_sample": [
+        {
+          "id": "r001",
+          "query": "定制商品能不能七天无理由退货",
+          "top5_docs": [
+            "return_policy",
+            "cross_border",
+            "size_guide"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 478.91
+        },
+        {
+          "id": "r002",
+          "query": "满59包邮吗偏远地区呢",
+          "top5_docs": [
+            "shipping",
+            "coupons",
+            "shipping_cod",
+            "shipping_remote",
+            "shipping_split"
+          ],
+          "relevant": [
+            "coupons",
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 460.52
+        },
+        {
+          "id": "r003",
+          "query": "质量问题运费谁承担",
+          "top5_docs": [
+            "return_policy",
+            "pickup_return",
+            "cross_border",
+            "return_custom",
+            "shipping_cod"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 408.3
+        },
+        {
+          "id": "r004",
+          "query": "电子发票多久能开",
+          "top5_docs": [
+            "faq",
+            "invoice_vat",
+            "gift_card",
+            "shipping"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 407.87
+        },
+        {
+          "id": "r005",
+          "query": "数码保修多长时间",
+          "top5_docs": [
+            "warranty",
+            "warranty_jewelry",
+            "repair_onsite",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 454.54
+        },
+        {
+          "id": "r006",
+          "query": "花呗可以分期吗",
+          "top5_docs": [
+            "faq",
+            "payment_methods",
+            "installment_huabei"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 520.39
+        },
+        {
+          "id": "r007",
+          "query": "订单多久不支付会取消",
+          "top5_docs": [
+            "faq",
+            "account_security",
+            "promo_stacking",
+            "repair_onsite",
+            "payment_methods"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 433.9
+        },
+        {
+          "id": "r008",
+          "query": "积分怎么抵钱",
+          "top5_docs": [
+            "points_expiry",
+            "faq",
+            "return_custom"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 361.41
+        },
+        {
+          "id": "r009",
+          "query": "客服工作时间到几点",
+          "top5_docs": [
+            "handoff_hours",
+            "faq",
+            "complaint_sla",
+            "logistics_exception",
+            "shipping"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 429.67
+        },
+        {
+          "id": "r010",
+          "query": "夜间能不能审核退款",
+          "top5_docs": [
+            "faq",
+            "missing_wrong_item",
+            "return_policy",
+            "return_electronics"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 468.83
+        },
+        {
+          "id": "r011",
+          "query": "拆封的数码产品能无理由退吗",
+          "top5_docs": [
+            "return_policy",
+            "return_food"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 455.83
+        },
+        {
+          "id": "r012",
+          "query": "质量问题要在几天内提交凭证",
+          "top5_docs": [
+            "return_policy",
+            "return_electronics",
+            "refund_timeline",
+            "cross_border"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 443.25
+        },
+        {
+          "id": "r013",
+          "query": "超过7天又没有质量问题能退吗",
+          "top5_docs": [
+            "return_policy",
+            "return_electronics",
+            "cross_border",
+            "size_guide"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 569.15
+        },
+        {
+          "id": "r014",
+          "query": "贴身服饰洗了还能退吗",
+          "top5_docs": [
+            "return_policy",
+            "return_apparel",
+            "size_guide"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 623.63
+        },
+        {
+          "id": "r015",
+          "query": "江浙沪多久发货",
+          "top5_docs": [
+            "shipping",
+            "shipping_cod",
+            "cross_border",
+            "invoice_vat"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 461.56
+        },
+        {
+          "id": "r016",
+          "query": "新疆要多久能到",
+          "top5_docs": [
+            "shipping",
+            "shipping_remote",
+            "repair_onsite",
+            "logistics_exception"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 476.59
+        },
+        {
+          "id": "r017",
+          "query": "偏远附加费多少钱",
+          "top5_docs": [
+            "shipping",
+            "shipping_remote",
+            "shipping_address",
+            "coupons",
+            "membership_plus"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 468.12
+        },
+        {
+          "id": "r018",
+          "query": "支付后多久没发货可以催",
+          "top5_docs": [
+            "shipping",
+            "repair_onsite",
+            "install_appliance",
+            "live_presale",
+            "restock_notify"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 419.65
+        },
+        {
+          "id": "r019",
+          "query": "物流停滞多久可以找客服",
+          "top5_docs": [
+            "logistics_exception",
+            "shipping",
+            "faq",
+            "handoff_hours"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 398.94
+        },
+        {
+          "id": "r020",
+          "query": "家居百货保修几个月",
+          "top5_docs": [
+            "warranty",
+            "repair_onsite",
+            "warranty_jewelry",
+            "install_appliance",
+            "return_electronics"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 463.46
+        },
+        {
+          "id": "r021",
+          "query": "进水了能保修吗",
+          "top5_docs": [
+            "warranty",
+            "warranty_battery",
+            "return_policy",
+            "return_food",
+            "return_electronics"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 428.67
+        },
+        {
+          "id": "r022",
+          "query": "保修检测要多久",
+          "top5_docs": [
+            "warranty",
+            "repair_onsite",
+            "warranty_battery",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 404.67
+        },
+        {
+          "id": "r023",
+          "query": "NEW10满多少能用",
+          "top5_docs": [
+            "promo_stacking",
+            "coupons",
+            "return_custom",
+            "complaint_sla",
+            "return_food"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 378.26
+        },
+        {
+          "id": "r024",
+          "query": "新客券能和品类券叠加吗",
+          "top5_docs": [
+            "coupons",
+            "return_custom",
+            "gift_card",
+            "promo_stacking"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 413.08
+        },
+        {
+          "id": "r025",
+          "query": "包邮券能抵偏远附加费吗",
+          "top5_docs": [
+            "shipping",
+            "shipping_remote",
+            "coupons",
+            "membership_plus"
+          ],
+          "relevant": [
+            "coupons",
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 482.28
+        },
+        {
+          "id": "r026",
+          "query": "积分能不能抵运费",
+          "top5_docs": [
+            "coupons",
+            "payment_methods",
+            "return_custom",
+            "faq"
+          ],
+          "relevant": [
+            "coupons",
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 0.5,
+          "mrr": 1.0,
+          "latency_ms_median": 483.28
+        },
+        {
+          "id": "r027",
+          "query": "定制商品能用NEW10吗",
+          "top5_docs": [
+            "return_custom",
+            "promo_stacking",
+            "coupons",
+            "membership_plus",
+            "price_protect"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.3333333333333333,
+          "latency_ms_median": 552.91
+        },
+        {
+          "id": "r028",
+          "query": "退款原路返回多久到账",
+          "top5_docs": [
+            "refund_timeline",
+            "return_policy",
+            "price_protect",
+            "repair_onsite",
+            "return_electronics"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 556.19
+        },
+        {
+          "id": "r029",
+          "query": "签收后要不要检查包装",
+          "top5_docs": [
+            "shipping",
+            "missing_wrong_item",
+            "pickup_return",
+            "return_electronics",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 433.45
+        },
+        {
+          "id": "r030",
+          "query": "电子发票能拆分开吗",
+          "top5_docs": [
+            "faq",
+            "packaging_gift",
+            "invoice_vat",
+            "shipping_split"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 468.86
+        },
+        {
+          "id": "r031",
+          "query": "私拆耳机还保修吗",
+          "top5_docs": [
+            "warranty",
+            "warranty_battery",
+            "return_electronics",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 548.46
+        },
+        {
+          "id": "r032",
+          "query": "预售商品按什么时间发货",
+          "top5_docs": [
+            "shipping",
+            "restock_notify",
+            "repair_onsite",
+            "invoice_vat"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 497.78
+        },
+        {
+          "id": "r033",
+          "query": "耳机绑定序列号后还能七天无理由吗",
+          "top5_docs": [
+            "return_electronics",
+            "return_policy",
+            "cross_border"
+          ],
+          "relevant": [
+            "return_electronics"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 566.25
+        },
+        {
+          "id": "r034",
+          "query": "衣服洗了还能退吗尺码差多少算质量问题",
+          "top5_docs": [
+            "exchange_size",
+            "size_guide",
+            "return_apparel",
+            "pickup_return"
+          ],
+          "relevant": [
+            "exchange_size",
+            "return_apparel"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 702.15
+        },
+        {
+          "id": "r035",
+          "query": "生鲜拆封了能退吗变质怎么赔",
+          "top5_docs": [
+            "return_food",
+            "return_policy",
+            "return_electronics"
+          ],
+          "relevant": [
+            "return_food"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 544.3
+        },
+        {
+          "id": "r036",
+          "query": "定制文案下单后还能改多久",
+          "top5_docs": [
+            "return_custom",
+            "return_policy",
+            "refund_timeline",
+            "return_electronics"
+          ],
+          "relevant": [
+            "return_custom"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 515.58
+        },
+        {
+          "id": "r037",
+          "query": "同一件衣服最多能换几次",
+          "top5_docs": [
+            "exchange_size",
+            "return_apparel"
+          ],
+          "relevant": [
+            "exchange_size"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 669.71
+        },
+        {
+          "id": "r038",
+          "query": "漏发了要多久补发",
+          "top5_docs": [
+            "missing_wrong_item",
+            "refund_timeline",
+            "price_protect",
+            "points_expiry"
+          ],
+          "relevant": [
+            "missing_wrong_item"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 486.68
+        },
+        {
+          "id": "r039",
+          "query": "花呗退款额度什么时候恢复",
+          "top5_docs": [
+            "refund_timeline",
+            "repair_onsite",
+            "membership_plus",
+            "return_food",
+            "points_expiry"
+          ],
+          "relevant": [
+            "refund_timeline"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 537.94
+        },
+        {
+          "id": "r040",
+          "query": "上门取件码是什么开头多少钱",
+          "top5_docs": [
+            "pickup_return",
+            "packaging_gift",
+            "repair_onsite",
+            "missing_wrong_item"
+          ],
+          "relevant": [
+            "pickup_return"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 546.31
+        },
+        {
+          "id": "r041",
+          "query": "舟山岛屿运费怎么算",
+          "top5_docs": [
+            "shipping_remote",
+            "coupons",
+            "membership_plus",
+            "shipping",
+            "return_policy"
+          ],
+          "relevant": [
+            "shipping_remote"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 473.54
+        },
+        {
+          "id": "r042",
+          "query": "拆单发货会不会收两次运费",
+          "top5_docs": [
+            "shipping_split",
+            "return_policy",
+            "logistics_exception",
+            "missing_wrong_item",
+            "shipping_address"
+          ],
+          "relevant": [
+            "shipping_split"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 498.9
+        },
+        {
+          "id": "r043",
+          "query": "货到付款手续费多少哪些地区支持",
+          "top5_docs": [
+            "shipping_cod",
+            "shipping",
+            "shipping_address"
+          ],
+          "relevant": [
+            "shipping_cod"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 510.47
+        },
+        {
+          "id": "r044",
+          "query": "显示已签收但没收到货怎么办",
+          "top5_docs": [
+            "logistics_exception",
+            "shipping",
+            "missing_wrong_item",
+            "shipping_split",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "logistics_exception"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 427.22
+        },
+        {
+          "id": "r045",
+          "query": "已经有运单号了还能改到外省吗",
+          "top5_docs": [
+            "shipping_address",
+            "privacy_cs",
+            "shipping_split",
+            "shipping_remote"
+          ],
+          "relevant": [
+            "shipping_address"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 541.42
+        },
+        {
+          "id": "r046",
+          "query": "充电电池保修多久",
+          "top5_docs": [
+            "warranty_battery",
+            "repair_onsite",
+            "return_policy",
+            "warranty"
+          ],
+          "relevant": [
+            "warranty_battery"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 440.83
+        },
+        {
+          "id": "r047",
+          "query": "空调安装打孔超过两个收费吗",
+          "top5_docs": [
+            "install_appliance",
+            "repair_onsite",
+            "coupons",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "install_appliance"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 478.61
+        },
+        {
+          "id": "r048",
+          "query": "过保上门检测费多少钱",
+          "top5_docs": [
+            "repair_onsite",
+            "coupons",
+            "shipping_cod",
+            "warranty"
+          ],
+          "relevant": [
+            "repair_onsite"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 462.62
+        },
+        {
+          "id": "r049",
+          "query": "镀金饰品保修几天",
+          "top5_docs": [
+            "warranty_jewelry",
+            "warranty",
+            "warranty_battery",
+            "return_apparel",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty_jewelry"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 479.74
+        },
+        {
+          "id": "r050",
+          "query": "花呗12期大概费率多少",
+          "top5_docs": [
+            "installment_huabei",
+            "points_expiry",
+            "shipping_cod",
+            "price_protect"
+          ],
+          "relevant": [
+            "installment_huabei"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 585.18
+        },
+        {
+          "id": "r051",
+          "query": "专票要几个工作日能开",
+          "top5_docs": [
+            "invoice_vat",
+            "faq",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "invoice_vat"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 461.04
+        },
+        {
+          "id": "r052",
+          "query": "PLUS会员每月几张运费券",
+          "top5_docs": [
+            "membership_plus",
+            "promo_stacking",
+            "coupons"
+          ],
+          "relevant": [
+            "membership_plus"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 446.85
+        },
+        {
+          "id": "r053",
+          "query": "积分过期是几个月",
+          "top5_docs": [
+            "points_expiry",
+            "installment_huabei"
+          ],
+          "relevant": [
+            "points_expiry"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 561.53
+        },
+        {
+          "id": "r054",
+          "query": "客服能不能要我短信验证码",
+          "top5_docs": [
+            "account_security",
+            "pickup_return",
+            "privacy_cs",
+            "logistics_exception"
+          ],
+          "relevant": [
+            "account_security"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 486.31
+        },
+        {
+          "id": "r055",
+          "query": "礼品卡最小面值多少不能提现吗",
+          "top5_docs": [
+            "gift_card",
+            "coupons",
+            "points_expiry",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "gift_card"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1131.91
+        },
+        {
+          "id": "r056",
+          "query": "T恤M码胸围是多少",
+          "top5_docs": [
+            "size_guide",
+            "exchange_size",
+            "warranty_jewelry",
+            "return_apparel"
+          ],
+          "relevant": [
+            "size_guide"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1269.43
+        },
+        {
+          "id": "r057",
+          "query": "直播定金尾款开始后还能退吗",
+          "top5_docs": [
+            "live_presale",
+            "promo_stacking",
+            "missing_wrong_item"
+          ],
+          "relevant": [
+            "live_presale"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1350.2
+        },
+        {
+          "id": "r058",
+          "query": "跨境购能七天无理由吗清关多久",
+          "top5_docs": [
+            "cross_border",
+            "return_policy",
+            "return_electronics"
+          ],
+          "relevant": [
+            "cross_border"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1285.06
+        },
+        {
+          "id": "r059",
+          "query": "投诉一般多久必须回复",
+          "top5_docs": [
+            "complaint_sla",
+            "refund_timeline",
+            "return_policy",
+            "shipping",
+            "faq"
+          ],
+          "relevant": [
+            "complaint_sla"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1094.45
+        },
+        {
+          "id": "r060",
+          "query": "凌晨能转人工退款审核吗",
+          "top5_docs": [
+            "faq",
+            "handoff_hours",
+            "return_policy",
+            "missing_wrong_item"
+          ],
+          "relevant": [
+            "handoff_hours"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 881.86
+        },
+        {
+          "id": "r061",
+          "query": "价保几天价差多少可以补",
+          "top5_docs": [
+            "price_protect",
+            "return_apparel",
+            "exchange_size",
+            "missing_wrong_item"
+          ],
+          "relevant": [
+            "price_protect"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 986.19
+        },
+        {
+          "id": "r062",
+          "query": "到货通知保留多久",
+          "top5_docs": [
+            "restock_notify",
+            "cross_border",
+            "invoice_vat",
+            "shipping"
+          ],
+          "relevant": [
+            "restock_notify"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1200.39
+        },
+        {
+          "id": "r063",
+          "query": "礼品包装多少钱发票给谁",
+          "top5_docs": [
+            "packaging_gift",
+            "gift_card",
+            "invoice_vat",
+            "shipping"
+          ],
+          "relevant": [
+            "packaging_gift"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 811.25
+        },
+        {
+          "id": "r064",
+          "query": "客服可以查看我完整手机号吗",
+          "top5_docs": [
+            "privacy_cs",
+            "account_security",
+            "complaint_sla",
+            "handoff_hours"
+          ],
+          "relevant": [
+            "privacy_cs"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 903.95
+        },
+        {
+          "id": "r065",
+          "query": "秒杀能用NEW10吗能不能叠加PLUS运费券",
+          "top5_docs": [
+            "membership_plus",
+            "promo_stacking",
+            "return_custom",
+            "coupons"
+          ],
+          "relevant": [
+            "membership_plus",
+            "promo_stacking"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1061.96
+        }
+      ]
+    },
+    {
+      "system": "hybrid+cross_encoder",
+      "n": 65,
+      "precision_at_1": 0.8923,
+      "recall_at_3": 0.9615,
+      "hit_at_1": 0.8923,
+      "hit_at_3": 0.9692,
+      "mrr": 0.9321,
+      "latency_ms": {
+        "mean": 866.79,
+        "p50": 882.97,
+        "p95": 1230.89
+      },
+      "per_sample": [
+        {
+          "id": "r001",
+          "query": "定制商品能不能七天无理由退货",
+          "top5_docs": [
+            "return_policy",
+            "cross_border"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1145.69
+        },
+        {
+          "id": "r002",
+          "query": "满59包邮吗偏远地区呢",
+          "top5_docs": [
+            "shipping",
+            "coupons",
+            "promo_stacking",
+            "shipping_cod",
+            "shipping_split"
+          ],
+          "relevant": [
+            "coupons",
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1099.56
+        },
+        {
+          "id": "r003",
+          "query": "质量问题运费谁承担",
+          "top5_docs": [
+            "return_policy",
+            "pickup_return",
+            "cross_border",
+            "return_custom"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 987.83
+        },
+        {
+          "id": "r004",
+          "query": "电子发票多久能开",
+          "top5_docs": [
+            "faq",
+            "invoice_vat",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1177.16
+        },
+        {
+          "id": "r005",
+          "query": "数码保修多长时间",
+          "top5_docs": [
+            "warranty",
+            "warranty_jewelry",
+            "repair_onsite",
+            "return_electronics",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 849.63
+        },
+        {
+          "id": "r006",
+          "query": "花呗可以分期吗",
+          "top5_docs": [
+            "faq",
+            "payment_methods",
+            "installment_huabei",
+            "points_expiry"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 942.56
+        },
+        {
+          "id": "r007",
+          "query": "订单多久不支付会取消",
+          "top5_docs": [
+            "faq",
+            "account_security",
+            "live_presale",
+            "promo_stacking",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 791.59
+        },
+        {
+          "id": "r008",
+          "query": "积分怎么抵钱",
+          "top5_docs": [
+            "points_expiry",
+            "faq",
+            "return_custom"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 704.53
+        },
+        {
+          "id": "r009",
+          "query": "客服工作时间到几点",
+          "top5_docs": [
+            "handoff_hours",
+            "complaint_sla",
+            "logistics_exception",
+            "shipping"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.0,
+          "latency_ms_median": 824.19
+        },
+        {
+          "id": "r010",
+          "query": "夜间能不能审核退款",
+          "top5_docs": [
+            "faq",
+            "handoff_hours",
+            "return_policy",
+            "return_electronics",
+            "return_food"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 991.42
+        },
+        {
+          "id": "r011",
+          "query": "拆封的数码产品能无理由退吗",
+          "top5_docs": [
+            "return_policy",
+            "return_apparel"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1128.5
+        },
+        {
+          "id": "r012",
+          "query": "质量问题要在几天内提交凭证",
+          "top5_docs": [
+            "return_policy",
+            "return_electronics",
+            "refund_timeline",
+            "cross_border"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 867.89
+        },
+        {
+          "id": "r013",
+          "query": "超过7天又没有质量问题能退吗",
+          "top5_docs": [
+            "return_policy",
+            "return_electronics",
+            "cross_border",
+            "warranty_battery"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 932.01
+        },
+        {
+          "id": "r014",
+          "query": "贴身服饰洗了还能退吗",
+          "top5_docs": [
+            "return_policy",
+            "return_apparel",
+            "size_guide",
+            "warranty_battery"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1012.05
+        },
+        {
+          "id": "r015",
+          "query": "江浙沪多久发货",
+          "top5_docs": [
+            "shipping",
+            "shipping_cod",
+            "cross_border",
+            "restock_notify"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 858.17
+        },
+        {
+          "id": "r016",
+          "query": "新疆要多久能到",
+          "top5_docs": [
+            "shipping",
+            "shipping_remote",
+            "return_policy",
+            "restock_notify"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 854.04
+        },
+        {
+          "id": "r017",
+          "query": "偏远附加费多少钱",
+          "top5_docs": [
+            "shipping",
+            "shipping_remote",
+            "shipping_address",
+            "coupons",
+            "membership_plus"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 883.42
+        },
+        {
+          "id": "r018",
+          "query": "支付后多久没发货可以催",
+          "top5_docs": [
+            "shipping",
+            "install_appliance",
+            "live_presale",
+            "restock_notify",
+            "shipping_split"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 850.21
+        },
+        {
+          "id": "r019",
+          "query": "物流停滞多久可以找客服",
+          "top5_docs": [
+            "logistics_exception",
+            "shipping",
+            "faq",
+            "handoff_hours"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 898.53
+        },
+        {
+          "id": "r020",
+          "query": "家居百货保修几个月",
+          "top5_docs": [
+            "warranty",
+            "repair_onsite",
+            "warranty_jewelry",
+            "return_policy",
+            "gift_card"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 878.07
+        },
+        {
+          "id": "r021",
+          "query": "进水了能保修吗",
+          "top5_docs": [
+            "warranty",
+            "warranty_battery",
+            "return_policy",
+            "return_electronics",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 901.15
+        },
+        {
+          "id": "r022",
+          "query": "保修检测要多久",
+          "top5_docs": [
+            "warranty",
+            "repair_onsite",
+            "warranty_battery",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 854.38
+        },
+        {
+          "id": "r023",
+          "query": "NEW10满多少能用",
+          "top5_docs": [
+            "promo_stacking",
+            "return_custom",
+            "complaint_sla",
+            "coupons",
+            "live_presale"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.25,
+          "latency_ms_median": 882.97
+        },
+        {
+          "id": "r024",
+          "query": "新客券能和品类券叠加吗",
+          "top5_docs": [
+            "coupons",
+            "return_custom",
+            "gift_card",
+            "promo_stacking"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 891.57
+        },
+        {
+          "id": "r025",
+          "query": "包邮券能抵偏远附加费吗",
+          "top5_docs": [
+            "shipping",
+            "shipping_remote",
+            "coupons",
+            "membership_plus"
+          ],
+          "relevant": [
+            "coupons",
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 881.17
+        },
+        {
+          "id": "r026",
+          "query": "积分能不能抵运费",
+          "top5_docs": [
+            "coupons",
+            "payment_methods",
+            "return_custom",
+            "faq"
+          ],
+          "relevant": [
+            "coupons",
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 0.5,
+          "mrr": 1.0,
+          "latency_ms_median": 835.12
+        },
+        {
+          "id": "r027",
+          "query": "定制商品能用NEW10吗",
+          "top5_docs": [
+            "return_custom",
+            "promo_stacking",
+            "coupons",
+            "shipping_cod",
+            "membership_plus"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.3333333333333333,
+          "latency_ms_median": 1190.96
+        },
+        {
+          "id": "r028",
+          "query": "退款原路返回多久到账",
+          "top5_docs": [
+            "refund_timeline",
+            "return_policy",
+            "price_protect",
+            "repair_onsite",
+            "points_expiry"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 1183.75
+        },
+        {
+          "id": "r029",
+          "query": "签收后要不要检查包装",
+          "top5_docs": [
+            "shipping",
+            "missing_wrong_item",
+            "return_food",
+            "pickup_return",
+            "return_electronics"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1449.34
+        },
+        {
+          "id": "r030",
+          "query": "电子发票能拆分开吗",
+          "top5_docs": [
+            "faq",
+            "packaging_gift",
+            "invoice_vat",
+            "shipping_split"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1063.01
+        },
+        {
+          "id": "r031",
+          "query": "私拆耳机还保修吗",
+          "top5_docs": [
+            "warranty",
+            "warranty_battery",
+            "return_electronics",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1230.89
+        },
+        {
+          "id": "r032",
+          "query": "预售商品按什么时间发货",
+          "top5_docs": [
+            "shipping",
+            "restock_notify",
+            "invoice_vat",
+            "live_presale"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1124.06
+        },
+        {
+          "id": "r033",
+          "query": "耳机绑定序列号后还能七天无理由吗",
+          "top5_docs": [
+            "return_electronics",
+            "return_policy",
+            "account_security"
+          ],
+          "relevant": [
+            "return_electronics"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1347.03
+        },
+        {
+          "id": "r034",
+          "query": "衣服洗了还能退吗尺码差多少算质量问题",
+          "top5_docs": [
+            "exchange_size",
+            "size_guide",
+            "return_apparel",
+            "return_policy"
+          ],
+          "relevant": [
+            "exchange_size",
+            "return_apparel"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1280.13
+        },
+        {
+          "id": "r035",
+          "query": "生鲜拆封了能退吗变质怎么赔",
+          "top5_docs": [
+            "return_food",
+            "return_policy",
+            "return_electronics"
+          ],
+          "relevant": [
+            "return_food"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1212.97
+        },
+        {
+          "id": "r036",
+          "query": "定制文案下单后还能改多久",
+          "top5_docs": [
+            "return_custom",
+            "return_policy",
+            "refund_timeline",
+            "promo_stacking"
+          ],
+          "relevant": [
+            "return_custom"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 953.73
+        },
+        {
+          "id": "r037",
+          "query": "同一件衣服最多能换几次",
+          "top5_docs": [
+            "exchange_size",
+            "return_apparel"
+          ],
+          "relevant": [
+            "exchange_size"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1113.03
+        },
+        {
+          "id": "r038",
+          "query": "漏发了要多久补发",
+          "top5_docs": [
+            "missing_wrong_item",
+            "refund_timeline",
+            "points_expiry"
+          ],
+          "relevant": [
+            "missing_wrong_item"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 932.16
+        },
+        {
+          "id": "r039",
+          "query": "花呗退款额度什么时候恢复",
+          "top5_docs": [
+            "refund_timeline",
+            "repair_onsite",
+            "return_food",
+            "points_expiry",
+            "cross_border"
+          ],
+          "relevant": [
+            "refund_timeline"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 899.16
+        },
+        {
+          "id": "r040",
+          "query": "上门取件码是什么开头多少钱",
+          "top5_docs": [
+            "pickup_return",
+            "packaging_gift",
+            "repair_onsite",
+            "missing_wrong_item"
+          ],
+          "relevant": [
+            "pickup_return"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 952.18
+        },
+        {
+          "id": "r041",
+          "query": "舟山岛屿运费怎么算",
+          "top5_docs": [
+            "shipping_remote",
+            "coupons",
+            "membership_plus",
+            "shipping",
+            "return_policy"
+          ],
+          "relevant": [
+            "shipping_remote"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 873.86
+        },
+        {
+          "id": "r042",
+          "query": "拆单发货会不会收两次运费",
+          "top5_docs": [
+            "shipping_split",
+            "missing_wrong_item",
+            "shipping_address"
+          ],
+          "relevant": [
+            "shipping_split"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 896.98
+        },
+        {
+          "id": "r043",
+          "query": "货到付款手续费多少哪些地区支持",
+          "top5_docs": [
+            "shipping_cod",
+            "shipping",
+            "shipping_address",
+            "gift_card"
+          ],
+          "relevant": [
+            "shipping_cod"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 939.32
+        },
+        {
+          "id": "r044",
+          "query": "显示已签收但没收到货怎么办",
+          "top5_docs": [
+            "logistics_exception",
+            "shipping",
+            "account_security",
+            "missing_wrong_item",
+            "shipping_split"
+          ],
+          "relevant": [
+            "logistics_exception"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 842.62
+        },
+        {
+          "id": "r045",
+          "query": "已经有运单号了还能改到外省吗",
+          "top5_docs": [
+            "shipping_address",
+            "shipping_split",
+            "privacy_cs"
+          ],
+          "relevant": [
+            "shipping_address"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1191.37
+        },
+        {
+          "id": "r046",
+          "query": "充电电池保修多久",
+          "top5_docs": [
+            "warranty_battery",
+            "repair_onsite",
+            "return_policy",
+            "warranty"
+          ],
+          "relevant": [
+            "warranty_battery"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 797.91
+        },
+        {
+          "id": "r047",
+          "query": "空调安装打孔超过两个收费吗",
+          "top5_docs": [
+            "install_appliance",
+            "repair_onsite",
+            "packaging_gift",
+            "warranty_jewelry"
+          ],
+          "relevant": [
+            "install_appliance"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 855.59
+        },
+        {
+          "id": "r048",
+          "query": "过保上门检测费多少钱",
+          "top5_docs": [
+            "repair_onsite",
+            "shipping_cod",
+            "pickup_return",
+            "price_protect"
+          ],
+          "relevant": [
+            "repair_onsite"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 894.04
+        },
+        {
+          "id": "r049",
+          "query": "镀金饰品保修几天",
+          "top5_docs": [
+            "warranty_jewelry",
+            "warranty",
+            "warranty_battery",
+            "return_policy",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "warranty_jewelry"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 822.9
+        },
+        {
+          "id": "r050",
+          "query": "花呗12期大概费率多少",
+          "top5_docs": [
+            "installment_huabei",
+            "price_protect",
+            "account_security"
+          ],
+          "relevant": [
+            "installment_huabei"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 833.59
+        },
+        {
+          "id": "r051",
+          "query": "专票要几个工作日能开",
+          "top5_docs": [
+            "invoice_vat",
+            "faq",
+            "privacy_cs"
+          ],
+          "relevant": [
+            "invoice_vat"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 1114.49
+        },
+        {
+          "id": "r052",
+          "query": "PLUS会员每月几张运费券",
+          "top5_docs": [
+            "membership_plus",
+            "promo_stacking",
+            "return_custom"
+          ],
+          "relevant": [
+            "membership_plus"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 566.73
+        },
+        {
+          "id": "r053",
+          "query": "积分过期是几个月",
+          "top5_docs": [
+            "points_expiry",
+            "warranty",
+            "installment_huabei"
+          ],
+          "relevant": [
+            "points_expiry"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 442.85
+        },
+        {
+          "id": "r054",
+          "query": "客服能不能要我短信验证码",
+          "top5_docs": [
+            "account_security",
+            "pickup_return",
+            "privacy_cs",
+            "complaint_sla"
+          ],
+          "relevant": [
+            "account_security"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 423.15
+        },
+        {
+          "id": "r055",
+          "query": "礼品卡最小面值多少不能提现吗",
+          "top5_docs": [
+            "gift_card",
+            "coupons",
+            "packaging_gift",
+            "invoice_vat"
+          ],
+          "relevant": [
+            "gift_card"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 385.42
+        },
+        {
+          "id": "r056",
+          "query": "T恤M码胸围是多少",
+          "top5_docs": [
+            "size_guide",
+            "exchange_size",
+            "account_security"
+          ],
+          "relevant": [
+            "size_guide"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 466.11
+        },
+        {
+          "id": "r057",
+          "query": "直播定金尾款开始后还能退吗",
+          "top5_docs": [
+            "live_presale",
+            "promo_stacking",
+            "missing_wrong_item"
+          ],
+          "relevant": [
+            "live_presale"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 532.76
+        },
+        {
+          "id": "r058",
+          "query": "跨境购能七天无理由吗清关多久",
+          "top5_docs": [
+            "cross_border",
+            "return_policy"
+          ],
+          "relevant": [
+            "cross_border"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 459.26
+        },
+        {
+          "id": "r059",
+          "query": "投诉一般多久必须回复",
+          "top5_docs": [
+            "complaint_sla",
+            "refund_timeline",
+            "shipping",
+            "handoff_hours",
+            "privacy_cs"
+          ],
+          "relevant": [
+            "complaint_sla"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 453.5
+        },
+        {
+          "id": "r060",
+          "query": "凌晨能转人工退款审核吗",
+          "top5_docs": [
+            "faq",
+            "handoff_hours",
+            "return_policy",
+            "account_security"
+          ],
+          "relevant": [
+            "handoff_hours"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 498.07
+        },
+        {
+          "id": "r061",
+          "query": "价保几天价差多少可以补",
+          "top5_docs": [
+            "price_protect",
+            "return_apparel",
+            "packaging_gift",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "price_protect"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 419.16
+        },
+        {
+          "id": "r062",
+          "query": "到货通知保留多久",
+          "top5_docs": [
+            "restock_notify",
+            "cross_border",
+            "live_presale",
+            "shipping"
+          ],
+          "relevant": [
+            "restock_notify"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 469.67
+        },
+        {
+          "id": "r063",
+          "query": "礼品包装多少钱发票给谁",
+          "top5_docs": [
+            "packaging_gift",
+            "gift_card",
+            "shipping",
+            "faq"
+          ],
+          "relevant": [
+            "packaging_gift"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 461.34
+        },
+        {
+          "id": "r064",
+          "query": "客服可以查看我完整手机号吗",
+          "top5_docs": [
+            "privacy_cs",
+            "account_security",
+            "complaint_sla",
+            "shipping"
+          ],
+          "relevant": [
+            "privacy_cs"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 391.41
+        },
+        {
+          "id": "r065",
+          "query": "秒杀能用NEW10吗能不能叠加PLUS运费券",
+          "top5_docs": [
+            "membership_plus",
+            "promo_stacking",
+            "coupons",
+            "return_custom"
+          ],
+          "relevant": [
+            "membership_plus",
+            "promo_stacking"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 453.16
+        }
+      ]
+    },
+    {
+      "system": "hybrid+lexical_fallback",
+      "n": 65,
+      "precision_at_1": 0.8615,
+      "recall_at_3": 0.9308,
+      "hit_at_1": 0.8615,
+      "hit_at_3": 0.9385,
+      "mrr": 0.9044,
+      "latency_ms": {
+        "mean": 22.4,
+        "p50": 22.03,
+        "p95": 26.06
+      },
+      "per_sample": [
+        {
+          "id": "r001",
+          "query": "定制商品能不能七天无理由退货",
+          "top5_docs": [
+            "return_policy",
+            "cross_border"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 24.67
+        },
+        {
+          "id": "r002",
+          "query": "满59包邮吗偏远地区呢",
+          "top5_docs": [
+            "shipping",
+            "shipping_cod",
+            "coupons",
+            "promo_stacking"
+          ],
+          "relevant": [
+            "coupons",
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 21.93
+        },
+        {
+          "id": "r003",
+          "query": "质量问题运费谁承担",
+          "top5_docs": [
+            "pickup_return",
+            "return_custom",
+            "return_policy",
+            "exchange_size",
+            "cross_border"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.3333333333333333,
+          "latency_ms_median": 20.35
+        },
+        {
+          "id": "r004",
+          "query": "电子发票多久能开",
+          "top5_docs": [
+            "faq",
+            "invoice_vat",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 22.03
+        },
+        {
+          "id": "r005",
+          "query": "数码保修多长时间",
+          "top5_docs": [
+            "warranty",
+            "warranty_jewelry",
+            "return_policy",
+            "warranty_battery"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 25.21
+        },
+        {
+          "id": "r006",
+          "query": "花呗可以分期吗",
+          "top5_docs": [
+            "payment_methods",
+            "faq",
+            "installment_huabei",
+            "refund_timeline"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 25.53
+        },
+        {
+          "id": "r007",
+          "query": "订单多久不支付会取消",
+          "top5_docs": [
+            "faq",
+            "payment_methods",
+            "promo_stacking",
+            "shipping_split",
+            "shipping_address"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 25.63
+        },
+        {
+          "id": "r008",
+          "query": "积分怎么抵钱",
+          "top5_docs": [
+            "faq",
+            "coupons",
+            "payment_methods",
+            "points_expiry",
+            "return_custom"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 20.69
+        },
+        {
+          "id": "r009",
+          "query": "客服工作时间到几点",
+          "top5_docs": [
+            "return_policy",
+            "shipping",
+            "logistics_exception",
+            "handoff_hours"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.0,
+          "latency_ms_median": 21.59
+        },
+        {
+          "id": "r010",
+          "query": "夜间能不能审核退款",
+          "top5_docs": [
+            "faq",
+            "return_policy",
+            "return_food",
+            "handoff_hours"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 21.09
+        },
+        {
+          "id": "r011",
+          "query": "拆封的数码产品能无理由退吗",
+          "top5_docs": [
+            "return_policy",
+            "return_apparel",
+            "shipping_cod"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 24.99
+        },
+        {
+          "id": "r012",
+          "query": "质量问题要在几天内提交凭证",
+          "top5_docs": [
+            "return_electronics",
+            "return_policy",
+            "refund_timeline",
+            "cross_border",
+            "exchange_size"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 22.91
+        },
+        {
+          "id": "r013",
+          "query": "超过7天又没有质量问题能退吗",
+          "top5_docs": [
+            "return_policy",
+            "return_electronics",
+            "cross_border",
+            "warranty_battery"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 24.48
+        },
+        {
+          "id": "r014",
+          "query": "贴身服饰洗了还能退吗",
+          "top5_docs": [
+            "return_policy",
+            "return_apparel",
+            "size_guide",
+            "return_food",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 23.66
+        },
+        {
+          "id": "r015",
+          "query": "江浙沪多久发货",
+          "top5_docs": [
+            "shipping",
+            "shipping_cod",
+            "cross_border",
+            "faq"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 21.55
+        },
+        {
+          "id": "r016",
+          "query": "新疆要多久能到",
+          "top5_docs": [
+            "shipping",
+            "shipping_address",
+            "restock_notify",
+            "warranty_battery"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 20.15
+        },
+        {
+          "id": "r017",
+          "query": "偏远附加费多少钱",
+          "top5_docs": [
+            "shipping",
+            "coupons",
+            "shipping_remote",
+            "shipping_address"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 21.81
+        },
+        {
+          "id": "r018",
+          "query": "支付后多久没发货可以催",
+          "top5_docs": [
+            "shipping",
+            "shipping_split",
+            "faq",
+            "install_appliance"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 22.91
+        },
+        {
+          "id": "r019",
+          "query": "物流停滞多久可以找客服",
+          "top5_docs": [
+            "shipping",
+            "logistics_exception",
+            "faq",
+            "handoff_hours",
+            "shipping_split"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 22.72
+        },
+        {
+          "id": "r020",
+          "query": "家居百货保修几个月",
+          "top5_docs": [
+            "warranty",
+            "repair_onsite",
+            "warranty_jewelry",
+            "warranty_battery",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 25.03
+        },
+        {
+          "id": "r021",
+          "query": "进水了能保修吗",
+          "top5_docs": [
+            "return_policy",
+            "warranty_battery",
+            "return_electronics",
+            "warranty_jewelry",
+            "warranty"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.2,
+          "latency_ms_median": 23.29
+        },
+        {
+          "id": "r022",
+          "query": "保修检测要多久",
+          "top5_docs": [
+            "warranty",
+            "warranty_battery",
+            "repair_onsite"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 21.75
+        },
+        {
+          "id": "r023",
+          "query": "NEW10满多少能用",
+          "top5_docs": [
+            "promo_stacking",
+            "membership_plus",
+            "return_custom",
+            "live_presale",
+            "complaint_sla"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.0,
+          "latency_ms_median": 21.43
+        },
+        {
+          "id": "r024",
+          "query": "新客券能和品类券叠加吗",
+          "top5_docs": [
+            "coupons",
+            "gift_card",
+            "return_custom",
+            "promo_stacking"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 20.82
+        },
+        {
+          "id": "r025",
+          "query": "包邮券能抵偏远附加费吗",
+          "top5_docs": [
+            "shipping_remote",
+            "shipping",
+            "coupons",
+            "membership_plus",
+            "shipping_address"
+          ],
+          "relevant": [
+            "coupons",
+            "shipping"
+          ],
+          "p@1": 0.0,
+          "r@3": 1.0,
+          "mrr": 0.5,
+          "latency_ms_median": 19.44
+        },
+        {
+          "id": "r026",
+          "query": "积分能不能抵运费",
+          "top5_docs": [
+            "payment_methods",
+            "coupons",
+            "return_custom",
+            "faq",
+            "membership_plus"
+          ],
+          "relevant": [
+            "coupons",
+            "faq"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.5,
+          "mrr": 0.5,
+          "latency_ms_median": 18.84
+        },
+        {
+          "id": "r027",
+          "query": "定制商品能用NEW10吗",
+          "top5_docs": [
+            "return_custom",
+            "membership_plus",
+            "promo_stacking",
+            "coupons",
+            "shipping_cod"
+          ],
+          "relevant": [
+            "coupons"
+          ],
+          "p@1": 0.0,
+          "r@3": 0.0,
+          "mrr": 0.25,
+          "latency_ms_median": 20.51
+        },
+        {
+          "id": "r028",
+          "query": "退款原路返回多久到账",
+          "top5_docs": [
+            "return_policy",
+            "refund_timeline",
+            "price_protect",
+            "points_expiry",
+            "exchange_size"
+          ],
+          "relevant": [
+            "return_policy"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 22.28
+        },
+        {
+          "id": "r029",
+          "query": "签收后要不要检查包装",
+          "top5_docs": [
+            "shipping",
+            "return_food",
+            "packaging_gift",
+            "return_electronics",
+            "pickup_return"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 20.6
+        },
+        {
+          "id": "r030",
+          "query": "电子发票能拆分开吗",
+          "top5_docs": [
+            "faq",
+            "packaging_gift",
+            "invoice_vat"
+          ],
+          "relevant": [
+            "faq"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 20.8
+        },
+        {
+          "id": "r031",
+          "query": "私拆耳机还保修吗",
+          "top5_docs": [
+            "warranty",
+            "return_electronics",
+            "return_policy",
+            "warranty_battery"
+          ],
+          "relevant": [
+            "warranty"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 20.35
+        },
+        {
+          "id": "r032",
+          "query": "预售商品按什么时间发货",
+          "top5_docs": [
+            "shipping",
+            "live_presale",
+            "shipping_cod",
+            "restock_notify",
+            "exchange_size"
+          ],
+          "relevant": [
+            "shipping"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 20.89
+        },
+        {
+          "id": "r033",
+          "query": "耳机绑定序列号后还能七天无理由吗",
+          "top5_docs": [
+            "return_electronics",
+            "return_policy",
+            "warranty_jewelry"
+          ],
+          "relevant": [
+            "return_electronics"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 21.03
+        },
+        {
+          "id": "r034",
+          "query": "衣服洗了还能退吗尺码差多少算质量问题",
+          "top5_docs": [
+            "return_apparel",
+            "exchange_size",
+            "size_guide",
+            "return_custom",
+            "shipping_cod"
+          ],
+          "relevant": [
+            "exchange_size",
+            "return_apparel"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 20.86
+        },
+        {
+          "id": "r035",
+          "query": "生鲜拆封了能退吗变质怎么赔",
+          "top5_docs": [
+            "return_food",
+            "return_policy",
+            "return_electronics"
+          ],
+          "relevant": [
+            "return_food"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 26.18
+        },
+        {
+          "id": "r036",
+          "query": "定制文案下单后还能改多久",
+          "top5_docs": [
+            "return_custom",
+            "promo_stacking",
+            "shipping_address",
+            "shipping_remote",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "return_custom"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 26.06
+        },
+        {
+          "id": "r037",
+          "query": "同一件衣服最多能换几次",
+          "top5_docs": [
+            "exchange_size",
+            "return_apparel",
+            "account_security",
+            "warranty_battery"
+          ],
+          "relevant": [
+            "exchange_size"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 24.42
+        },
+        {
+          "id": "r038",
+          "query": "漏发了要多久补发",
+          "top5_docs": [
+            "missing_wrong_item",
+            "points_expiry",
+            "logistics_exception"
+          ],
+          "relevant": [
+            "missing_wrong_item"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 21.0
+        },
+        {
+          "id": "r039",
+          "query": "花呗退款额度什么时候恢复",
+          "top5_docs": [
+            "refund_timeline",
+            "points_expiry",
+            "payment_methods",
+            "cross_border",
+            "installment_huabei"
+          ],
+          "relevant": [
+            "refund_timeline"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 22.54
+        },
+        {
+          "id": "r040",
+          "query": "上门取件码是什么开头多少钱",
+          "top5_docs": [
+            "pickup_return",
+            "repair_onsite",
+            "shipping_split",
+            "missing_wrong_item"
+          ],
+          "relevant": [
+            "pickup_return"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 21.98
+        },
+        {
+          "id": "r041",
+          "query": "舟山岛屿运费怎么算",
+          "top5_docs": [
+            "shipping_remote",
+            "membership_plus",
+            "coupons",
+            "logistics_exception"
+          ],
+          "relevant": [
+            "shipping_remote"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 20.2
+        },
+        {
+          "id": "r042",
+          "query": "拆单发货会不会收两次运费",
+          "top5_docs": [
+            "shipping_split",
+            "missing_wrong_item",
+            "shipping_address",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "shipping_split"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 26.35
+        },
+        {
+          "id": "r043",
+          "query": "货到付款手续费多少哪些地区支持",
+          "top5_docs": [
+            "shipping_cod",
+            "shipping_address",
+            "gift_card"
+          ],
+          "relevant": [
+            "shipping_cod"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 26.19
+        },
+        {
+          "id": "r044",
+          "query": "显示已签收但没收到货怎么办",
+          "top5_docs": [
+            "logistics_exception",
+            "shipping",
+            "shipping_split",
+            "account_security",
+            "restock_notify"
+          ],
+          "relevant": [
+            "logistics_exception"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 21.19
+        },
+        {
+          "id": "r045",
+          "query": "已经有运单号了还能改到外省吗",
+          "top5_docs": [
+            "shipping_address",
+            "shipping_split",
+            "return_apparel"
+          ],
+          "relevant": [
+            "shipping_address"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 20.66
+        },
+        {
+          "id": "r046",
+          "query": "充电电池保修多久",
+          "top5_docs": [
+            "warranty_battery",
+            "repair_onsite",
+            "warranty",
+            "warranty_jewelry",
+            "return_policy"
+          ],
+          "relevant": [
+            "warranty_battery"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 21.28
+        },
+        {
+          "id": "r047",
+          "query": "空调安装打孔超过两个收费吗",
+          "top5_docs": [
+            "install_appliance",
+            "exchange_size",
+            "repair_onsite",
+            "warranty_jewelry"
+          ],
+          "relevant": [
+            "install_appliance"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 22.15
+        },
+        {
+          "id": "r048",
+          "query": "过保上门检测费多少钱",
+          "top5_docs": [
+            "repair_onsite",
+            "pickup_return",
+            "shipping_cod",
+            "return_policy"
+          ],
+          "relevant": [
+            "repair_onsite"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 22.23
+        },
+        {
+          "id": "r049",
+          "query": "镀金饰品保修几天",
+          "top5_docs": [
+            "warranty_jewelry",
+            "return_policy",
+            "return_electronics",
+            "warranty"
+          ],
+          "relevant": [
+            "warranty_jewelry"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 22.45
+        },
+        {
+          "id": "r050",
+          "query": "花呗12期大概费率多少",
+          "top5_docs": [
+            "installment_huabei",
+            "payment_methods",
+            "refund_timeline",
+            "faq"
+          ],
+          "relevant": [
+            "installment_huabei"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 21.94
+        },
+        {
+          "id": "r051",
+          "query": "专票要几个工作日能开",
+          "top5_docs": [
+            "invoice_vat",
+            "privacy_cs",
+            "repair_onsite",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "invoice_vat"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 24.04
+        },
+        {
+          "id": "r052",
+          "query": "PLUS会员每月几张运费券",
+          "top5_docs": [
+            "membership_plus",
+            "promo_stacking",
+            "price_protect"
+          ],
+          "relevant": [
+            "membership_plus"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 22.51
+        },
+        {
+          "id": "r053",
+          "query": "积分过期是几个月",
+          "top5_docs": [
+            "points_expiry",
+            "payment_methods",
+            "coupons",
+            "warranty"
+          ],
+          "relevant": [
+            "points_expiry"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 23.1
+        },
+        {
+          "id": "r054",
+          "query": "客服能不能要我短信验证码",
+          "top5_docs": [
+            "account_security",
+            "complaint_sla",
+            "privacy_cs",
+            "points_expiry"
+          ],
+          "relevant": [
+            "account_security"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 22.94
+        },
+        {
+          "id": "r055",
+          "query": "礼品卡最小面值多少不能提现吗",
+          "top5_docs": [
+            "gift_card",
+            "packaging_gift",
+            "invoice_vat",
+            "price_protect"
+          ],
+          "relevant": [
+            "gift_card"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 19.63
+        },
+        {
+          "id": "r056",
+          "query": "T恤M码胸围是多少",
+          "top5_docs": [
+            "size_guide",
+            "exchange_size",
+            "account_security"
+          ],
+          "relevant": [
+            "size_guide"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 21.06
+        },
+        {
+          "id": "r057",
+          "query": "直播定金尾款开始后还能退吗",
+          "top5_docs": [
+            "live_presale",
+            "price_protect",
+            "installment_huabei",
+            "missing_wrong_item"
+          ],
+          "relevant": [
+            "live_presale"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 21.16
+        },
+        {
+          "id": "r058",
+          "query": "跨境购能七天无理由吗清关多久",
+          "top5_docs": [
+            "cross_border",
+            "return_policy",
+            "warranty_jewelry",
+            "shipping_cod"
+          ],
+          "relevant": [
+            "cross_border"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 25.82
+        },
+        {
+          "id": "r059",
+          "query": "投诉一般多久必须回复",
+          "top5_docs": [
+            "complaint_sla",
+            "handoff_hours",
+            "live_presale",
+            "refund_timeline"
+          ],
+          "relevant": [
+            "complaint_sla"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 24.34
+        },
+        {
+          "id": "r060",
+          "query": "凌晨能转人工退款审核吗",
+          "top5_docs": [
+            "handoff_hours",
+            "return_policy",
+            "refund_timeline",
+            "faq"
+          ],
+          "relevant": [
+            "handoff_hours"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 23.31
+        },
+        {
+          "id": "r061",
+          "query": "价保几天价差多少可以补",
+          "top5_docs": [
+            "price_protect",
+            "return_apparel",
+            "packaging_gift"
+          ],
+          "relevant": [
+            "price_protect"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 22.61
+        },
+        {
+          "id": "r062",
+          "query": "到货通知保留多久",
+          "top5_docs": [
+            "restock_notify",
+            "live_presale",
+            "cross_border",
+            "shipping"
+          ],
+          "relevant": [
+            "restock_notify"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 23.37
+        },
+        {
+          "id": "r063",
+          "query": "礼品包装多少钱发票给谁",
+          "top5_docs": [
+            "packaging_gift",
+            "gift_card",
+            "faq",
+            "invoice_vat"
+          ],
+          "relevant": [
+            "packaging_gift"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 19.76
+        },
+        {
+          "id": "r064",
+          "query": "客服可以查看我完整手机号吗",
+          "top5_docs": [
+            "privacy_cs",
+            "complaint_sla",
+            "account_security",
+            "shipping"
+          ],
+          "relevant": [
+            "privacy_cs"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 21.08
+        },
+        {
+          "id": "r065",
+          "query": "秒杀能用NEW10吗能不能叠加PLUS运费券",
+          "top5_docs": [
+            "membership_plus",
+            "promo_stacking",
+            "return_custom"
+          ],
+          "relevant": [
+            "membership_plus",
+            "promo_stacking"
+          ],
+          "p@1": 1.0,
+          "r@3": 1.0,
+          "mrr": 1.0,
+          "latency_ms_median": 22.63
+        }
+      ]
+    }
+  ],
+  "ablation_rrf_k": [
+    {
+      "system": "ablation_rrf_k1",
+      "n": 65,
+      "precision_at_1": 0.8154,
+      "recall_at_3": 0.9385,
+      "hit_at_1": 0.8154,
+      "hit_at_3": 0.9538,
+      "mrr": 0.8872,
+      "latency_ms": {
+        "mean": 20.18,
+        "p50": 19.81,
+        "p95": 26.46
+      }
+    },
+    {
+      "system": "ablation_rrf_k10",
+      "n": 65,
+      "precision_at_1": 0.8308,
+      "recall_at_3": 0.9462,
+      "hit_at_1": 0.8308,
+      "hit_at_3": 0.9538,
+      "mrr": 0.8923,
+      "latency_ms": {
+        "mean": 18.26,
+        "p50": 18.08,
+        "p95": 20.64
+      }
+    },
+    {
+      "system": "ablation_rrf_k60",
+      "n": 65,
+      "precision_at_1": 0.8308,
+      "recall_at_3": 0.9462,
+      "hit_at_1": 0.8308,
+      "hit_at_3": 0.9538,
+      "mrr": 0.8923,
+      "latency_ms": {
+        "mean": 20.04,
+        "p50": 20.15,
+        "p95": 23.09
+      }
+    },
+    {
+      "system": "ablation_rrf_k100",
+      "n": 65,
+      "precision_at_1": 0.8308,
+      "recall_at_3": 0.9462,
+      "hit_at_1": 0.8308,
+      "hit_at_3": 0.9538,
+      "mrr": 0.8923,
+      "latency_ms": {
+        "mean": 19.18,
+        "p50": 18.9,
+        "p95": 20.86
+      }
+    }
+  ],
+  "ablation_rerank_depth": [
+    {
+      "system": "ablation_hybrid_ce_depth5",
+      "n": 65,
+      "precision_at_1": 0.8923,
+      "recall_at_3": 0.9615,
+      "hit_at_1": 0.8923,
+      "hit_at_3": 0.9692,
+      "mrr": 0.9295,
+      "latency_ms": {
+        "mean": 271.93,
+        "p50": 271.29,
+        "p95": 334.55
+      }
+    },
+    {
+      "system": "ablation_hybrid_ce_depth8",
+      "n": 65,
+      "precision_at_1": 0.8923,
+      "recall_at_3": 0.9615,
+      "hit_at_1": 0.8923,
+      "hit_at_3": 0.9692,
+      "mrr": 0.9321,
+      "latency_ms": {
+        "mean": 378.75,
+        "p50": 371.95,
+        "p95": 451.19
+      }
+    },
+    {
+      "system": "ablation_hybrid_ce_depth12",
+      "n": 65,
+      "precision_at_1": 0.8923,
+      "recall_at_3": 0.9923,
+      "hit_at_1": 0.8923,
+      "hit_at_3": 1.0,
+      "mrr": 0.9436,
+      "latency_ms": {
+        "mean": 920.41,
+        "p50": 993.33,
+        "p95": 1421.01
+      }
+    },
+    {
+      "system": "ablation_hybrid_ce_depth20",
+      "n": 65,
+      "precision_at_1": 0.8923,
+      "recall_at_3": 0.9923,
+      "hit_at_1": 0.8923,
+      "hit_at_3": 1.0,
+      "mrr": 0.9436,
+      "latency_ms": {
+        "mean": 1077.16,
+        "p50": 992.34,
+        "p95": 1954.2
+      }
+    }
+  ],
+  "ablation_hybrid_topk": [
+    {
+      "system": "ablation_hybrid_topk3",
+      "n": 65,
+      "precision_at_1": 0.8308,
+      "recall_at_3": 0.9308,
+      "hit_at_1": 0.8308,
+      "hit_at_3": 0.9385,
+      "mrr": 0.8821,
+      "latency_ms": {
+        "mean": 42.46,
+        "p50": 42.04,
+        "p95": 62.38
+      }
+    },
+    {
+      "system": "ablation_hybrid_topk5",
+      "n": 65,
+      "precision_at_1": 0.8308,
+      "recall_at_3": 0.9462,
+      "hit_at_1": 0.8308,
+      "hit_at_3": 0.9538,
+      "mrr": 0.8923,
+      "latency_ms": {
+        "mean": 37.79,
+        "p50": 37.38,
+        "p95": 45.49
+      }
+    },
+    {
+      "system": "ablation_hybrid_topk8",
+      "n": 65,
+      "precision_at_1": 0.8308,
+      "recall_at_3": 0.9308,
+      "hit_at_1": 0.8308,
+      "hit_at_3": 0.9385,
+      "mrr": 0.8915,
+      "latency_ms": {
+        "mean": 31.78,
+        "p50": 30.24,
+        "p95": 43.86
+      }
+    },
+    {
+      "system": "ablation_hybrid_topk10",
+      "n": 65,
+      "precision_at_1": 0.8462,
+      "recall_at_3": 0.9308,
+      "hit_at_1": 0.8462,
+      "hit_at_3": 0.9385,
+      "mrr": 0.9005,
+      "latency_ms": {
+        "mean": 28.93,
+        "p50": 28.39,
+        "p95": 34.04
+      }
+    }
+  ]
+}

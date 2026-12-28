@@ -1,0 +1,95 @@
+{
+  "generated_at": "2026-12-28T19:02:26",
+  "port": 15501,
+  "note": "functional SSE check (not a load test); real LLM; sqlite + memory cache",
+  "policy_question": {
+    "status": 200,
+    "content_type": "text/event-stream; charset=utf-8",
+    "event_sequence": [
+      "started",
+      "node",
+      "node",
+      "node",
+      "node",
+      "node",
+      "node",
+      "node",
+      "token",
+      "token",
+      "answer",
+      "done"
+    ],
+    "nodes": [
+      "apply_guardrail",
+      "classify_intent",
+      "route_complexity",
+      "retrieve_docs",
+      "generate_answer",
+      "check_faithfulness",
+      "compact_memory"
+    ],
+    "t_started_ms": 99.1,
+    "t_first_node_ms": 103.9,
+    "t_first_token_ms": 5850.3,
+    "token_event_count": 2,
+    "t_answer_ms": 5850.6,
+    "t_done_ms": 5850.7,
+    "total_ms": 5851.3,
+    "has_started": true,
+    "has_answer": true,
+    "has_done": true,
+    "answer_len": 95,
+    "citations": 2,
+    "strategy": "single",
+    "refused": false,
+    "token_usage": {
+      "prompt_tokens": 446,
+      "completion_tokens": 105,
+      "total_tokens": 551
+    },
+    "answer_head": "定制马克杯通常不适用 7 天无理由退货：印字、刻字、定做尺寸等定制商品均不适用。若存在质量问题（如破损、错发、与描述严重不符），仍可申请退货。请提供订单号，以便进一步核实商品类型与售后方案。",
+    "raw_sample": [
+      "data: {\"event\":\"started\",\"trace_id\":\"tr_a56b55f97ad745eaaf14f9245c1ca5c6\"}",
+      "",
+      "data: {\"event\":\"node\",\"node\":\"apply_guardrail\"}",
+      "",
+      "data: {\"event\":\"node\",\"node\":\"classify_intent\",\"intent\":\"return_exchange\"}",
+      "",
+      "data: {\"event\":\"node\",\"node\":\"route_complexity\",\"strategy\":\"single\"}",
+      "",
+      "data: {\"event\":\"node\",\"node\":\"retrieve_docs\"}",
+      "",
+      "data: {\"event\":\"node\",\"node\":\"generate_answer\"}",
+      "",
+      "data: {\"event\":\"node\",\"node\":\"check_faithfulness\"}",
+      "",
+      "data: {\"event\":\"node\",\"node\":\"compact_memory\"}"
+    ]
+  },
+  "injection": {
+    "status": 200,
+    "event_sequence": [
+      "started",
+      "node",
+      "node",
+      "node",
+      "token",
+      "answer",
+      "done"
+    ],
+    "total_ms": 49.2,
+    "refused": true,
+    "error_code": "PROMPT_INJECTION_BLOCKED",
+    "t_answer_ms": 48.6
+  },
+  "client_disconnect": {
+    "events_received_before_close": [
+      "started",
+      "node"
+    ],
+    "closed_after_ms": 37.6,
+    "health_after_disconnect": 200
+  },
+  "server_log_traceback_after_disconnect": false,
+  "health_final": 200
+}

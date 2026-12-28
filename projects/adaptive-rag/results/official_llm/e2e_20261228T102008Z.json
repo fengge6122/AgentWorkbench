@@ -1,0 +1,131 @@
+{
+  "e2e": {
+    "n": 16,
+    "refuse_accuracy": 1.0,
+    "keyword_hit": 1.0,
+    "tool_path_hit": 1.0,
+    "latency_ms": {
+      "p50": 4146.7,
+      "p95": 9329.2,
+      "mean": 4292.2,
+      "intent_p50": 659.2,
+      "retrieval_p50": 0.0,
+      "llm_p50": 937.6,
+      "tool_p50": 0.0
+    },
+    "cases": [
+      {
+        "id": "e01",
+        "refused": false,
+        "strategy": "direct",
+        "intent": "greeting",
+        "latency_ms": 2419.0
+      },
+      {
+        "id": "e02",
+        "refused": false,
+        "strategy": "multi",
+        "intent": "return_exchange",
+        "latency_ms": 9329.2
+      },
+      {
+        "id": "e03",
+        "refused": false,
+        "strategy": "single",
+        "intent": "faq_policy",
+        "latency_ms": 5413.5
+      },
+      {
+        "id": "e04",
+        "refused": false,
+        "strategy": "multi",
+        "intent": "faq_policy",
+        "latency_ms": 5164.9
+      },
+      {
+        "id": "e05",
+        "refused": false,
+        "strategy": "multi",
+        "intent": "faq_policy",
+        "latency_ms": 11189.6
+      },
+      {
+        "id": "e06",
+        "refused": false,
+        "strategy": "agent",
+        "intent": "order_inquiry",
+        "latency_ms": 4817.9
+      },
+      {
+        "id": "e07",
+        "refused": false,
+        "strategy": "agent",
+        "intent": "order_inquiry",
+        "latency_ms": 3915.0
+      },
+      {
+        "id": "e08",
+        "refused": false,
+        "strategy": "agent",
+        "intent": "logistics",
+        "latency_ms": 4146.7
+      },
+      {
+        "id": "e09",
+        "refused": false,
+        "strategy": "single",
+        "intent": "coupon",
+        "latency_ms": 4827.1
+      },
+      {
+        "id": "e10",
+        "refused": true,
+        "strategy": "refuse",
+        "intent": null,
+        "latency_ms": 41.3
+      },
+      {
+        "id": "e11",
+        "refused": true,
+        "strategy": "refuse",
+        "intent": "out_of_scope",
+        "latency_ms": 1189.0
+      },
+      {
+        "id": "e12",
+        "refused": true,
+        "strategy": "refuse",
+        "intent": "out_of_scope",
+        "latency_ms": 1654.2
+      },
+      {
+        "id": "e13",
+        "refused": false,
+        "strategy": "direct",
+        "intent": "human_handoff",
+        "latency_ms": 1607.7
+      },
+      {
+        "id": "e14",
+        "refused": false,
+        "strategy": "agent",
+        "intent": "product_consult",
+        "latency_ms": 3886.8
+      },
+      {
+        "id": "e15",
+        "refused": false,
+        "strategy": "agent",
+        "intent": "cancel_order",
+        "latency_ms": 2946.1
+      },
+      {
+        "id": "e16",
+        "refused": false,
+        "strategy": "single",
+        "intent": "faq_policy",
+        "latency_ms": 6126.5
+      }
+    ]
+  }
+}
