@@ -1,0 +1,27 @@
+# local envs / caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+
+# secrets & local config (keep .env.example only)
+.env
+.env.*
+!.env.example
+
+# model weights & large binaries
+*.pt
+*.pth
+*.onnx
+*.safetensors
+
+# editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
