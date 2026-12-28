@@ -1,6 +1,6 @@
 # AgentWorkbench
 
-面向制造业信息化、企业服务、AI 应用与学习工具场景的开源项目工程集。仓库通过 `git subtree` 汇集 10 个可独立运行的项目，覆盖 RAG / Agent 应用、全栈 Web、后端服务、数据分析与可视化、实施与测试、考研英语学习等方向，用于学习、二次开发与技术验证。
+面向制造业信息化、企业服务与 AI 应用场景的开源项目工程集。仓库通过 `git subtree` 汇集 9 个可独立运行的项目，覆盖 RAG / Agent 应用、全栈 Web、后端服务、数据分析与可视化、实施与测试等方向，用于学习、二次开发与技术验证。
 
 ## 项目清单
 
@@ -15,7 +15,6 @@
 | [predictive-maintenance-analytics](projects/predictive-maintenance-analytics/) | 工业设备预测性维护分析 | Python + DuckDB + scikit-learn + Streamlit；数据校验、SQL 分析、类别不平衡建模与评估看板 | [abrahamkaunda-create/predictive-maintenance-analytics](https://github.com/abrahamkaunda-create/predictive-maintenance-analytics) | MIT |
 | [sales-analytics-dashboard](projects/sales-analytics-dashboard/) | 销售经营分析 | Python + pandas + Plotly + Streamlit；多条件筛选、KPI 同环比、趋势/渠道/区域/产品下钻、CSV 导出 | [mooceanstudio/streamlit-sales-dashboard](https://github.com/mooceanstudio/streamlit-sales-dashboard) | MIT |
 | [smart-facility](projects/smart-facility/) | 设备运维与工单管理 | Python + Streamlit + SQLite；设备状态与故障分析、AI 维护建议、工单与预防性维护计划 | [shreyaspatankar-07/Agentic-AI-for-Smart-Facility-Operations-and-Optimization](https://github.com/shreyaspatankar-07/Agentic-AI-for-Smart-Facility-Operations-and-Optimization) | MIT |
-| [english2-review](projects/english2-review/) | 考研英语二真题复盘与备考 | 原生 HTML/CSS/JS 单文件应用（约 7 MB，可离线双击打开）+ Python 打包器 + Cloudflare Pages Functions / D1 云同步；真题做题/订正/复盘/二刷、高频词 SRS 背诵、同义替换、义项推导、作文训练、手机端适配 | 本仓库新增（无上游仓库） | 未声明 |
 
 ## 快速启动
 
@@ -51,4 +50,4 @@ uvicorn app.main:create_app --factory --port 8000
 
 ## 原始项目来源与许可证
 
-各子项目均保留原仓库的 `LICENSE` 与版权声明，统一采用 MIT 许可证；项目来源见上表“来源仓库”列。`inventree`、`smart-facility` 内的数据集或第三方资源遵循其原始许可（如 AI4I 2020 数据集为 CC BY 4.0）。由本仓库新增的 `english2-review` 为自研项目，暂未声明许可证。
+各子项目均保留原仓库的 `LICENSE` 与版权声明，统一采用 MIT 许可证；项目来源见上表“来源仓库”列。`inventree`、`smart-facility` 内的数据集或第三方资源遵循其原始许可（如 AI4I 2020 数据集为 CC BY 4.0）。

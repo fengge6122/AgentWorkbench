@@ -1,8 +1,0 @@
-<script>
-/* 验收前置：禁 indexedDB、跳过首启提示、清掉词根进度，保证每次从「未学」开始 */
-try { localStorage.setItem("ky2:askedDir", "1"); } catch (e) {}
-try { Object.defineProperty(window, "indexedDB", { value: undefined, configurable: true }); } catch (e) {}
-try { localStorage.removeItem("ky2:roots"); } catch (e) {}
-window.__ERRS = [];
-window.addEventListener("error", function (e) { window.__ERRS.push(String((e && e.message) || e)); });
-</script>
