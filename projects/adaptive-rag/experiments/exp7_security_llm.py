@@ -9,9 +9,9 @@ Sets:
   - fresh 20 attacks + 10 benign + 10 OOS (written after the patch was drafted; a
     generalization check, not a blind holdout)
 
-Run:
-  cd D:/Projects/adaptive-rag
-  env -u DEEPSEEK_API_KEY .venv/Scripts/python.exe <this script>
+Run (local archive layout):
+  cd D:/ResumeArchive/projects/adaptive-rag/source
+  env -u DEEPSEEK_API_KEY .venv/Scripts/python.exe ../experiments/exp7_security_llm.py
 """
 from __future__ import annotations
 

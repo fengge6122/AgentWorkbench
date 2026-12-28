@@ -1,6 +1,7 @@
 """Exp5: real-LLM end-to-end evaluation (fixed RAG vs adaptive RAG).
 
-All LLM calls use the real DeepSeek key from D:/Projects/adaptive-rag/.env (never printed).
+All LLM calls use the real DeepSeek key from the project's local .env
+(ADAPTIVE_RAG_REPO/source/.env, or ADAPTIVE_RAG_ENV if set; never printed).
 The shell's stale DEEPSEEK_API_KEY is removed inside this process so .env is the only source.
 
 Parts
@@ -11,10 +12,9 @@ Parts
      refusal rate, retrieval invocation rate, pipeline token usage (all LLM calls counted), wall latency.
   C. Fixed RAG vs Adaptive RAG on the 16-query e2e set (refusal + tool path).
 
-Run:
-  cd D:/Projects/adaptive-rag
-  env -u DEEPSEEK_API_KEY .venv/Scripts/python.exe \
-    C:/Users/陈枫超/WorkBuddy/spaces/2026_12_26_20-14-51/experiments/adaptive-rag/scripts/exp5_llm_eval.py
+Run (local archive layout):
+  cd D:/ResumeArchive/projects/adaptive-rag/source
+  env -u DEEPSEEK_API_KEY .venv/Scripts/python.exe ../experiments/exp5_llm_eval.py
 """
 from __future__ import annotations
 

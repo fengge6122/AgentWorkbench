@@ -2,11 +2,13 @@
 
 The project's LLM graph (agent.py) is wired to DeepSeek through its OpenAI-compatible
 endpoint by patching `agent._build_llm` in this process only (upstream files untouched).
-Credentials are read from D:/Projects/adaptive-rag/.env and never printed.
+Credentials are read from the adaptive-rag local .env
+(D:/ResumeArchive/projects/adaptive-rag/source/.env, overridable via ADAPTIVE_RAG_ENV)
+and never printed.
 
-Run with the ops312 venv from the opsagent project root:
-  cd C:/Users/陈枫超/WorkBuddy/2026-12-26-19-37-47/AgentWorkbench/projects/opsagent
-  ../../../../experiments/venvs/ops312/Scripts/python.exe <this script>
+Run (local archive layout):
+  cd D:/ResumeArchive/projects/opsagent/source
+  ../../../../venvs/ops312/Scripts/python.exe ../experiments/exp6_opsagent_llm.py
 """
 from __future__ import annotations
 

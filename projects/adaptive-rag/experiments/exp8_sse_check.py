@@ -4,7 +4,8 @@ Covers: event sequence (started -> node* -> answer -> done), time-to-first-event
 time-to-answer, refusal path, and client disconnect (server stays healthy, no traceback).
 Not a load test.
 
-Run:  cd D:/Projects/adaptive-rag && env -u DEEPSEEK_API_KEY .venv/Scripts/python.exe <this script>
+Run (local archive layout):
+  cd D:/ResumeArchive/projects/adaptive-rag/source && env -u DEEPSEEK_API_KEY .venv/Scripts/python.exe ../experiments/exp8_sse_check.py
 """
 from __future__ import annotations
 
