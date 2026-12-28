@@ -1,0 +1,573 @@
+{
+  "experiment": "opsagent deterministic triage audit (no LLM)",
+  "generated_at": "2026-12-28T16:59:17",
+  "llm_agent_status": "NOT RUN - agent.py requires ANTHROPIC_API_KEY (not configured); deterministic layer only",
+  "fixtures": {
+    "rows": [
+      {
+        "fixture": "dependency_version_error.log",
+        "expected": "dependency_version_error",
+        "detected_any": true,
+        "expected_kind_hit": true,
+        "issue_count": 3,
+        "first_kind": "dependency_version_error",
+        "first_line": 6,
+        "first_detail": "fastapi==0.100.99",
+        "kinds": [
+          "dependency_version_error",
+          "dependency_version_error",
+          "process_exit_error"
+        ]
+      },
+      {
+        "fixture": "docker_build_error.log",
+        "expected": "docker_build_error",
+        "detected_any": true,
+        "expected_kind_hit": true,
+        "issue_count": 3,
+        "first_kind": "docker_build_error",
+        "first_line": 25,
+        "first_detail": "failed to build",
+        "kinds": [
+          "docker_build_error",
+          "docker_build_error",
+          "process_exit_error"
+        ]
+      },
+      {
+        "fixture": "health_check_failed.log",
+        "expected": "health_check_failed",
+        "detected_any": true,
+        "expected_kind_hit": true,
+        "issue_count": 5,
+        "first_kind": "kubernetes_error",
+        "first_line": 6,
+        "first_detail": "error: deployment \"api-service\" exceeded its progress deadline",
+        "kinds": [
+          "kubernetes_error",
+          "process_exit_error",
+          "health_check_failed",
+          "health_check_failed",
+          "kubernetes_error"
+        ]
+      },
+      {
+        "fixture": "helm_upgrade_failed.log",
+        "expected": "helm_error",
+        "detected_any": true,
+        "expected_kind_hit": true,
+        "issue_count": 3,
+        "first_kind": "helm_error",
+        "first_line": 13,
+        "first_detail": "timed out waiting for the condition",
+        "kinds": [
+          "helm_error",
+          "helm_error",
+          "process_exit_error"
+        ]
+      },
+      {
+        "fixture": "k8s_crash_loop.log",
+        "expected": "kubernetes_error",
+        "detected_any": true,
+        "expected_kind_hit": true,
+        "issue_count": 4,
+        "first_kind": "kubernetes_error",
+        "first_line": 9,
+        "first_detail": "error: deployment \"api-service\" exceeded its progress deadline",
+        "kinds": [
+          "kubernetes_error",
+          "process_exit_error",
+          "kubernetes_error",
+          "kubernetes_error"
+        ]
+      },
+      {
+        "fixture": "k8s_image_pull_error.log",
+        "expected": "kubernetes_error",
+        "detected_any": true,
+        "expected_kind_hit": true,
+        "issue_count": 5,
+        "first_kind": "kubernetes_error",
+        "first_line": 6,
+        "first_detail": "error: deployment \"worker\" exceeded its progress deadline",
+        "kinds": [
+          "kubernetes_error",
+          "process_exit_error",
+          "registry_error",
+          "kubernetes_error",
+          "kubernetes_error"
+        ]
+      },
+      {
+        "fixture": "oom_killed.log",
+        "expected": "oom_killed",
+        "detected_any": true,
+        "expected_kind_hit": true,
+        "issue_count": 2,
+        "first_kind": "oom_killed",
+        "first_line": 22,
+        "first_detail": "OOMKilled",
+        "kinds": [
+          "oom_killed",
+          "process_exit_error"
+        ]
+      },
+      {
+        "fixture": "python_import_error.log",
+        "expected": "missing_dependency",
+        "detected_any": true,
+        "expected_kind_hit": true,
+        "issue_count": 4,
+        "first_kind": "python_exception",
+        "first_line": 13,
+        "first_detail": "Traceback (most recent call last)",
+        "kinds": [
+          "python_exception",
+          "missing_dependency",
+          "missing_dependency",
+          "process_exit_error"
+        ]
+      },
+      {
+        "fixture": "registry_auth_error.log",
+        "expected": "registry_error",
+        "detected_any": true,
+        "expected_kind_hit": true,
+        "issue_count": 2,
+        "first_kind": "registry_error",
+        "first_line": 9,
+        "first_detail": "authentication required",
+        "kinds": [
+          "registry_error",
+          "process_exit_error"
+        ]
+      },
+      {
+        "fixture": "syntax_error.log",
+        "expected": "syntax_error",
+        "detected_any": true,
+        "expected_kind_hit": true,
+        "issue_count": 2,
+        "first_kind": "syntax_error",
+        "first_line": 8,
+        "first_detail": "expected ':'",
+        "kinds": [
+          "syntax_error",
+          "process_exit_error"
+        ]
+      },
+      {
+        "fixture": "terraform_error.log",
+        "expected": "terraform_error",
+        "detected_any": true,
+        "expected_kind_hit": true,
+        "issue_count": 3,
+        "first_kind": "terraform_error",
+        "first_line": 12,
+        "first_detail": "error creating Lambda Function: InvalidParameterValueException: The provided execution role does not",
+        "kinds": [
+          "terraform_error",
+          "terraform_error",
+          "process_exit_error"
+        ]
+      },
+      {
+        "fixture": "test_failure.log",
+        "expected": "test_failure",
+        "detected_any": true,
+        "expected_kind_hit": true,
+        "issue_count": 4,
+        "first_kind": "test_failure",
+        "first_line": 40,
+        "first_detail": "tests/test_auth.py::test_login_missing_token",
+        "kinds": [
+          "test_failure",
+          "test_failure",
+          "test_failure",
+          "process_exit_error"
+        ]
+      },
+      {
+        "fixture": "timeout.log",
+        "expected": "timeout",
+        "detected_any": true,
+        "expected_kind_hit": true,
+        "issue_count": 5,
+        "first_kind": "timeout",
+        "first_line": 18,
+        "first_detail": "timeout",
+        "kinds": [
+          "timeout",
+          "timeout",
+          "timeout",
+          "test_failure",
+          "process_exit_error"
+        ]
+      },
+      {
+        "fixture": "clean_build.log",
+        "expected": null,
+        "detected_any": false,
+        "expected_kind_hit": true,
+        "issue_count": 0,
+        "first_kind": null,
+        "first_line": null,
+        "first_detail": null,
+        "kinds": []
+      }
+    ],
+    "summary": {
+      "total": 14,
+      "failure_fixtures": 13,
+      "failure_detected_any": 13,
+      "expected_kind_hit": 13,
+      "clean_fixtures": 1,
+      "clean_false_positive": 0
+    }
+  },
+  "extra_corpus": {
+    "rows": [
+      {
+        "id": "x01_clean_pytest_zero_failed",
+        "label": "clean",
+        "expected_primary_kind": null,
+        "crashed": true,
+        "error": "AttributeError: 'NoneType' object has no attribute 'strip'",
+        "detected_any": false,
+        "expected_kind_hit": false,
+        "issue_count": null,
+        "first_kind": null,
+        "first_line": null,
+        "first_detail": null,
+        "kinds": []
+      },
+      {
+        "id": "x02_clean_npm_build",
+        "label": "clean",
+        "expected_primary_kind": null,
+        "crashed": false,
+        "detected_any": false,
+        "expected_kind_hit": true,
+        "issue_count": 0,
+        "first_kind": null,
+        "first_line": null,
+        "first_detail": null,
+        "kinds": []
+      },
+      {
+        "id": "x03_clean_docker_build",
+        "label": "clean",
+        "expected_primary_kind": null,
+        "crashed": false,
+        "detected_any": false,
+        "expected_kind_hit": true,
+        "issue_count": 0,
+        "first_kind": null,
+        "first_line": null,
+        "first_detail": null,
+        "kinds": []
+      },
+      {
+        "id": "x04_clean_timeout_config",
+        "label": "clean",
+        "expected_primary_kind": null,
+        "crashed": false,
+        "detected_any": true,
+        "expected_kind_hit": false,
+        "issue_count": 1,
+        "first_kind": "timeout",
+        "first_line": 2,
+        "first_detail": "timeout",
+        "kinds": [
+          "timeout"
+        ]
+      },
+      {
+        "id": "x05_clean_error_handling_word",
+        "label": "clean",
+        "expected_primary_kind": null,
+        "crashed": false,
+        "detected_any": false,
+        "expected_kind_hit": true,
+        "issue_count": 0,
+        "first_kind": null,
+        "first_line": null,
+        "first_detail": null,
+        "kinds": []
+      },
+      {
+        "id": "x06_clean_exit_code_zero",
+        "label": "clean",
+        "expected_primary_kind": null,
+        "crashed": true,
+        "error": "AttributeError: 'NoneType' object has no attribute 'strip'",
+        "detected_any": false,
+        "expected_kind_hit": false,
+        "issue_count": null,
+        "first_kind": null,
+        "first_line": null,
+        "first_detail": null,
+        "kinds": []
+      },
+      {
+        "id": "x07_go_build_undefined",
+        "label": "failure",
+        "expected_primary_kind": "generic_error",
+        "crashed": false,
+        "detected_any": true,
+        "expected_kind_hit": false,
+        "issue_count": 1,
+        "first_kind": "process_exit_error",
+        "first_line": 4,
+        "first_detail": "2",
+        "kinds": [
+          "process_exit_error"
+        ]
+      },
+      {
+        "id": "x08_maven_test_failure",
+        "label": "failure",
+        "expected_primary_kind": "test_failure",
+        "crashed": false,
+        "detected_any": true,
+        "expected_kind_hit": false,
+        "issue_count": 1,
+        "first_kind": "process_exit_error",
+        "first_line": 5,
+        "first_detail": "1",
+        "kinds": [
+          "process_exit_error"
+        ]
+      },
+      {
+        "id": "x09_npm_eresolve",
+        "label": "failure",
+        "expected_primary_kind": "dependency_version_error",
+        "crashed": false,
+        "detected_any": false,
+        "expected_kind_hit": false,
+        "issue_count": 0,
+        "first_kind": null,
+        "first_line": null,
+        "first_detail": null,
+        "kinds": []
+      },
+      {
+        "id": "x10_oom_then_cascade",
+        "label": "failure",
+        "expected_primary_kind": "oom_killed",
+        "crashed": false,
+        "detected_any": true,
+        "expected_kind_hit": true,
+        "issue_count": 10,
+        "first_kind": "oom_killed",
+        "first_line": 3,
+        "first_detail": "out of memory",
+        "kinds": [
+          "oom_killed",
+          "oom_killed",
+          "kubernetes_error",
+          "kubernetes_error",
+          "kubernetes_error",
+          "kubernetes_error",
+          "kubernetes_error",
+          "kubernetes_error"
+        ]
+      },
+      {
+        "id": "x11_retry_then_real_failure",
+        "label": "failure",
+        "expected_primary_kind": "test_failure",
+        "crashed": false,
+        "detected_any": true,
+        "expected_kind_hit": true,
+        "issue_count": 4,
+        "first_kind": "generic_error",
+        "first_line": 1,
+        "first_detail": "retrying download (attempt 1/3): connection reset",
+        "kinds": [
+          "generic_error",
+          "generic_error",
+          "test_failure",
+          "test_failure"
+        ]
+      },
+      {
+        "id": "x12_many_errors_cap",
+        "label": "failure",
+        "expected_primary_kind": "generic_error",
+        "crashed": false,
+        "detected_any": true,
+        "expected_kind_hit": false,
+        "issue_count": 50,
+        "first_kind": "test_failure",
+        "first_line": 1,
+        "first_detail": "0 failed",
+        "kinds": [
+          "test_failure",
+          "test_failure",
+          "test_failure",
+          "test_failure",
+          "test_failure",
+          "test_failure",
+          "test_failure",
+          "test_failure"
+        ]
+      },
+      {
+        "id": "x13_actions_cancelled",
+        "label": "failure",
+        "expected_primary_kind": "timeout",
+        "crashed": false,
+        "detected_any": true,
+        "expected_kind_hit": false,
+        "issue_count": 1,
+        "first_kind": "process_exit_error",
+        "first_line": 2,
+        "first_detail": "143",
+        "kinds": [
+          "process_exit_error"
+        ]
+      },
+      {
+        "id": "x14_pip_build_wheel",
+        "label": "failure",
+        "expected_primary_kind": "dependency_version_error",
+        "crashed": false,
+        "detected_any": true,
+        "expected_kind_hit": false,
+        "issue_count": 2,
+        "first_kind": "generic_error",
+        "first_line": 3,
+        "first_detail": "Could not build wheels for lxml, which is required to install pyproject.toml-based projects",
+        "kinds": [
+          "generic_error",
+          "generic_error"
+        ]
+      },
+      {
+        "id": "x15_git_fatal_auth",
+        "label": "failure",
+        "expected_primary_kind": "fatal_error",
+        "crashed": false,
+        "detected_any": true,
+        "expected_kind_hit": true,
+        "issue_count": 1,
+        "first_kind": "fatal_error",
+        "first_line": 2,
+        "first_detail": "Authentication failed for 'https://github.com/acme/private.git/'",
+        "kinds": [
+          "fatal_error"
+        ]
+      },
+      {
+        "id": "x16_clean_word_error_in_test_name",
+        "label": "clean",
+        "expected_primary_kind": null,
+        "crashed": false,
+        "detected_any": false,
+        "expected_kind_hit": true,
+        "issue_count": 0,
+        "first_kind": null,
+        "first_line": null,
+        "first_detail": null,
+        "kinds": []
+      }
+    ],
+    "summary": {
+      "clean_logs": 7,
+      "clean_false_positive_logs": 3,
+      "crashed_logs": 2,
+      "failure_logs": 9,
+      "failure_detected_any": 8,
+      "failure_primary_kind_hit": 3
+    }
+  },
+  "scaling": [
+    {
+      "target_lines": 1000,
+      "lines": 989,
+      "chars": 53060,
+      "issues": 50,
+      "capped_at_50": true,
+      "elapsed_ms_best_of_3": 151.3,
+      "peak_mem_mb": 0.16,
+      "ms_per_10k_lines": 1530.3
+    },
+    {
+      "target_lines": 5000,
+      "lines": 4988,
+      "chars": 267611,
+      "issues": 50,
+      "capped_at_50": true,
+      "elapsed_ms_best_of_3": 710.6,
+      "peak_mem_mb": 0.53,
+      "ms_per_10k_lines": 1424.6
+    },
+    {
+      "target_lines": 10000,
+      "lines": 9976,
+      "chars": 535223,
+      "issues": 50,
+      "capped_at_50": true,
+      "elapsed_ms_best_of_3": 1645.9,
+      "peak_mem_mb": 0.99,
+      "ms_per_10k_lines": 1649.8
+    },
+    {
+      "target_lines": 50000,
+      "lines": 49966,
+      "chars": 2680733,
+      "issues": 50,
+      "capped_at_50": true,
+      "elapsed_ms_best_of_3": 6639.9,
+      "peak_mem_mb": 4.68,
+      "ms_per_10k_lines": 1328.9
+    },
+    {
+      "target_lines": 100000,
+      "lines": 99975,
+      "chars": 5363774,
+      "issues": 50,
+      "capped_at_50": true,
+      "elapsed_ms_best_of_3": 5809.6,
+      "peak_mem_mb": 9.22,
+      "ms_per_10k_lines": 581.1
+    }
+  ],
+  "mcp_tools": {
+    "read_build_log": {
+      "chars": 212,
+      "contains_failed_test": true
+    },
+    "analyze_log_issues": {
+      "chars": 283,
+      "has_test_failure": true
+    },
+    "list_workspace_files": {
+      "contains_app_py": true
+    },
+    "get_recent_commits": {
+      "has_fix_commit": true,
+      "has_initial": true
+    },
+    "get_git_diff": {
+      "has_added_line": true,
+      "has_diff_stat": true,
+      "chars": 255
+    },
+    "get_git_blame": {
+      "has_author": true,
+      "has_line2": true
+    },
+    "all_passed": true
+  },
+  "patched_rule_check": {
+    "fixtures_pass": "14/14",
+    "fixtures_crash": 0,
+    "extra_clean_pass": "7/7",
+    "extra_failure_primary_hit": "3/9",
+    "extra_crashed": 0
+  }
+}

@@ -1,0 +1,629 @@
+{
+  "meta": {
+    "started_at": "2026-12-28T18:56:04",
+    "model": "deepseek-chat",
+    "llm_endpoint": "https://api.deepseek.com",
+    "agent_patch": "agent._build_llm replaced in-process with ChatOpenAI(base_url=DeepSeek)",
+    "kind_classifier": "pure-LLM: explicit root_cause_kind field from its JSON (regex fallback); agent: regex on the Root Cause sentence only; rule: analyzer kind",
+    "finished_at": "2026-12-28T18:58:48"
+  },
+  "rows": [
+    {
+      "fixture": "dependency_version_error.log",
+      "expected": "dependency_version_error",
+      "rule": {
+        "kind": "dependency_version_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 0.33,
+        "text": "Downloading fastapi-0.100.99.tar.gz ... ERROR: Could not find a version that satisfies the requirement fastapi==0.100.99 (from versions: 0.95.0, 0.95.1, 0.95.2, 0.96.0, 0.96.1, 0.97.0, 0.98.0, 0.99.0, 0.99.1, 0.100.0, 0.100.1, 0.101.0, 0.103.0) | fastapi==0.100.99"
+      },
+      "pure_llm": {
+        "kind": "dependency_version_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 1378.3,
+        "tokens": {
+          "calls": 1,
+          "prompt_tokens": 311,
+          "completion_tokens": 68,
+          "total_tokens": 379
+        },
+        "text": "{\"root_cause_kind\": \"dependency_version_error\", \"root_cause\": \"requirements.txt 中指定的 fastapi==0.100.99 版本不存在，无法从 PyPI 找到匹配的发行版。\", \"evidence_line\": \"ERROR: No matching distribution found for fastapi==0.100.99\"}"
+      },
+      "rule_plus_agent": {
+        "kind": "dependency_version_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 14192.3,
+        "tokens": {
+          "calls": 6,
+          "prompt_tokens": 28967,
+          "completion_tokens": 2870,
+          "total_tokens": 31837
+        },
+        "root_cause": "`requirements.txt` line 1 pins `fastapi==0.100.99`, a version that does not exist on PyPI, so pip cannot resolve the dependency and aborts the install step with exit code 1.",
+        "error": null,
+        "text": "## Root Cause Analysis\n\n**Root Cause:** `requirements.txt` line 1 pins `fastapi==0.100.99`, a version that does not exist on PyPI, so pip cannot resolve the dependency and aborts the install step with exit code 1.\n\n**Severity:** P2\n- Build fails hard at the dependency-install step, blocking all downstream stages; no workaround exists without editing the pin. Not P1 because no production service is down — this is a build-time failure.\n\n**Evidence:**\n- Log line: `Collecting fastapi==0.100.99 (from -r requirements.txt (line 1))`\n- Log line: `ERROR: Could not find a version that satisfies the requirement fastapi==0.100.99 (from versions: 0.95.0, 0.95.1, 0.95.2, 0.96.0, 0.96.1, 0.97.0, 0.98.0, 0.99.0, 0.99.1, 0.100.0, 0.100.1, 0.101.0, 0.103.0)`\n- Log line: `ERROR: No matching distribution found for fastapi==0.100.99`\n- Log line: `##[error]Process completed with exit code 1.`\n- Commit: `a856df53af` — squash-import of `projects/opsagent` by `zzsjbme` (2026-12-26 20:25:47 +0800) — introduced the project tree and the fixture\n- Changed file: `tests/fixtures/dependency_version_error.log` — added as a test fixture; the offending pin lives in the referenced `requirements.txt`, which is not pre"
+      }
+    },
+    {
+      "fixture": "docker_build_error.log",
+      "expected": "docker_build_error",
+      "rule": {
+        "kind": "docker_build_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 0.59,
+        "text": "#6 45.221 ERROR: failed to build: failed to solve: process \"/bin/sh -c pip install -r requirements.txt\" did not complete successfully: exit code 1 | failed to build"
+      },
+      "pure_llm": {
+        "kind": "docker_build_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 602.7,
+        "tokens": {
+          "calls": 1,
+          "prompt_tokens": 393,
+          "completion_tokens": 84,
+          "total_tokens": 477
+        },
+        "text": "{\"root_cause_kind\": \"docker_build_error\", \"root_cause\": \"Docker 构建在 pip install -r requirements.txt 步骤失败，退出码为 1（依赖安装失败）。\", \"evidence_line\": \"ERROR: failed to build: failed to solve: process \\\"/bin/sh -c pip install -r requirements.txt\\\" did not complete successfully: exit code 1\"}"
+      },
+      "rule_plus_agent": {
+        "kind": "docker_build_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 10060.8,
+        "tokens": {
+          "calls": 5,
+          "prompt_tokens": 18718,
+          "completion_tokens": 2559,
+          "total_tokens": 21277
+        },
+        "root_cause": "The Docker build failed at step `#6 [4/5] RUN pip install -r requirements.txt` with exit code 1 while installing `uvicorn[standard]`, and the log truncates the underlying pip error so the specific dependency failure is not captured.",
+        "error": null,
+        "text": "## Root Cause Analysis\n\n**Root Cause:** The Docker build failed at step `#6 [4/5] RUN pip install -r requirements.txt` with exit code 1 while installing `uvicorn[standard]`, and the log truncates the underlying pip error so the specific dependency failure is not captured.\n\n**Severity:** P3\n- The build is blocked (no image produced), but the log is a synthetic test fixture in the `opsagent` repo, not a production build of a deployed service. No user-facing service is down. If this were a real pipeline, it would be P2 (build broken, no workaround).\n\n**Evidence:**\n- Log line: `#6 0.312 Collecting uvicorn[standard]`\n- Log line: `#6 45.221 ERROR: failed to build: failed to solve: process \"/bin/sh -c pip install -r requirements.txt\" did not complete successfully: exit code 1`\n- Log line: `##[error]Process completed with exit code 1.`\n- Timing signal: `0.312s` → `45.221s` (~45s stall) between `Collecting uvicorn[standard]` and the failure — consistent with a network/resolution timeout or wheel build failure, not an immediate syntax error.\n- Commit: `f81c0ac884` — `docs: add travel-checklist to README project table` by HEAD. Diff touches only `README.md` (+2/-1) — unrelated to the Docker b"
+      }
+    },
+    {
+      "fixture": "health_check_failed.log",
+      "expected": "health_check_failed",
+      "rule": {
+        "kind": "kubernetes_error",
+        "correct": false,
+        "evidence_hit": true,
+        "latency_ms": 0.49,
+        "text": "error: deployment \"api-service\" exceeded its progress deadline | error: deployment \"api-service\" exceeded its progress deadline"
+      },
+      "pure_llm": {
+        "kind": "health_check_failed",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 705.4,
+        "tokens": {
+          "calls": 1,
+          "prompt_tokens": 349,
+          "completion_tokens": 85,
+          "total_tokens": 434
+        },
+        "text": "{\"root_cause_kind\": \"health_check_failed\", \"root_cause\": \"新部署的 api-service Pod 健康检查失败（就绪探针返回 503、存活探针连接被拒），导致滚动更新超过进度期限。\", \"evidence_line\": \"Warning  Unhealthy  90s   kubelet  Readiness probe failed: HTTP probe failed with statuscode: 503\"}"
+      },
+      "rule_plus_agent": {
+        "kind": "health_check_failed",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 14349.4,
+        "tokens": {
+          "calls": 8,
+          "prompt_tokens": 36529,
+          "completion_tokens": 3023,
+          "total_tokens": 39552
+        },
+        "root_cause": "The `api-service` container in the `production` namespace never became healthy — its readiness probe returned HTTP 503 and its liveness probe hit `connection refused` on port 8080 — so 0 of 3 updated replicas became available and the rollout exceeded its progress deadline.",
+        "error": null,
+        "text": "## Root Cause Analysis\n\n**Root Cause:** The `api-service` container in the `production` namespace never became healthy — its readiness probe returned HTTP 503 and its liveness probe hit `connection refused` on port 8080 — so 0 of 3 updated replicas became available and the rollout exceeded its progress deadline.\n\n**Severity:** P1\n- Production deployment `api-service` failed to roll out with zero updated replicas available; the release is blocked and the service is not serving the new version.\n\n**Evidence:**\n- Log line (line 5): `Waiting for deployment \"api-service\" rollout to finish: 0 of 3 updated replicas are available...`\n- Log line (line 6): `error: deployment \"api-service\" exceeded its progress deadline`\n- Log line (line 7): `##[error]Process completed with exit code 1.`\n- Log line (line 14): `Warning  Unhealthy  90s   kubelet  Readiness probe failed: HTTP probe failed with statuscode: 503`\n- Log line (line 15): `Warning  Unhealthy  60s   kubelet  Liveness probe failed: Get \"http://10.0.1.5:8080/health\": dial tcp 10.0.1.5:8080: connect: connection refused`\n- Log line (line 16): `Warning  BackOff    30s   kubelet  Back-off restarting failed container`\n- Commit: `a856df53af` — `"
+      }
+    },
+    {
+      "fixture": "helm_upgrade_failed.log",
+      "expected": "helm_error",
+      "rule": {
+        "kind": "helm_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 0.79,
+        "text": "Error: UPGRADE FAILED: timed out waiting for the condition | timed out waiting for the condition"
+      },
+      "pure_llm": {
+        "kind": "timeout",
+        "correct": false,
+        "evidence_hit": true,
+        "latency_ms": 594.0,
+        "tokens": {
+          "calls": 1,
+          "prompt_tokens": 280,
+          "completion_tokens": 63,
+          "total_tokens": 343
+        },
+        "text": "{\"root_cause_kind\": \"timeout\", \"root_cause\": \"Helm upgrade 等待 Pod 就绪超时（5 分钟内 Pod 未变为 Ready），导致发布失败。\", \"evidence_line\": \"Error: UPGRADE FAILED: timed out waiting for the condition\"}"
+      },
+      "rule_plus_agent": {
+        "kind": "helm_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 9470.5,
+        "tokens": {
+          "calls": 5,
+          "prompt_tokens": 15412,
+          "completion_tokens": 2000,
+          "total_tokens": 17412
+        },
+        "root_cause": "The `helm upgrade --install` of `api-service` into the `production` namespace timed out after 5 minutes waiting for pods to become ready, because the newly-installed release's pods never reached a Ready state within the `--wait` window.",
+        "error": null,
+        "text": "## Root Cause Analysis\n\n**Root Cause:** The `helm upgrade --install` of `api-service` into the `production` namespace timed out after 5 minutes waiting for pods to become ready, because the newly-installed release's pods never reached a Ready state within the `--wait` window.\n\n**Severity:** P2\n- P1: Service is down / data loss / security breach\n- P2: Major feature broken, no workaround\n- P3: Feature degraded, workaround exists\n- P4: Minor issue, cosmetic or low impact\n\n**Evidence:**\n- Log line: `Error: UPGRADE FAILED: timed out waiting for the condition`\n- Log line: `helm.go:84: [debug] error occurred: timed out waiting for the condition`\n- Log line: `Release \"api-service\" does not exist. Installing it now.`\n- Log line: `Waiting for pods to become ready...`\n- Log line: `##[error]Process completed with exit code 1.`\n- Command invoked: `helm upgrade --install api-service ./charts/api-service -n production --set image.tag=${{ github.sha }} --wait --timeout 5m`\n- Commit: `f81c0ac884` — `docs: add travel-checklist to README project table` by (author not returned by tool) — unrelated to the failure\n- Changed file: `README.md` — only a documentation table row was added; the diff vs `HEAD~"
+      }
+    },
+    {
+      "fixture": "k8s_crash_loop.log",
+      "expected": "kubernetes_error",
+      "rule": {
+        "kind": "kubernetes_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 1.28,
+        "text": "error: deployment \"api-service\" exceeded its progress deadline | error: deployment \"api-service\" exceeded its progress deadline"
+      },
+      "pure_llm": {
+        "kind": "kubernetes_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 748.3,
+        "tokens": {
+          "calls": 1,
+          "prompt_tokens": 424,
+          "completion_tokens": 70,
+          "total_tokens": 494
+        },
+        "text": "{\"root_cause_kind\": \"kubernetes_error\", \"root_cause\": \"api-service 新 Pod 容器启动后以退出码 1 崩溃并进入 CrashLoopBackOff，导致 Deployment 滚动更新超过 progress deadline 失败。\", \"evidence_line\": \"error: deployment \\\"api-service\\\" exceeded its progress deadline\"}"
+      },
+      "rule_plus_agent": {
+        "kind": "kubernetes_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 15562.0,
+        "tokens": {
+          "calls": 7,
+          "prompt_tokens": 67083,
+          "completion_tokens": 3142,
+          "total_tokens": 70225
+        },
+        "root_cause": "The `api-service` deployment in the `production` namespace never reached a healthy state because its container enters `CrashLoopBackOff` (exit code 1, 5 restarts), so `kubectl rollout status` exceeded its 300s progress deadline and the pipeline exited with code 1.",
+        "error": null,
+        "text": "## Root Cause Analysis\n\n**Root Cause:** The `api-service` deployment in the `production` namespace never reached a healthy state because its container enters `CrashLoopBackOff` (exit code 1, 5 restarts), so `kubectl rollout status` exceeded its 300s progress deadline and the pipeline exited with code 1.\n\n**Severity:** P1\n- The `production` namespace deployment is degraded: only 2 of 3 replicas updated, 1 old replica pending termination, and the new pod is `Ready: False`. This is a live production rollout failure, not a build-time issue.\n\n**Evidence:**\n- Log line (line 9): `error: deployment \"api-service\" exceeded its progress deadline`\n- Log line (line 10): `##[error]Process completed with exit code 1.`\n- Log line (line 22): `      Reason:    CrashLoopBackOff`\n- Log lines (24–27): `      Reason:    Error` / `      Exit Code: 1` / `    Ready:       False` / `    Restart Count: 5`\n- Log line (line 29): `  Warning  BackOff   2m    kubelet  Back-off restarting failed container`\n- Commit: `a856df53af` — `Squashed 'projects/opsagent/' content from commit 76e4d8f17` by `zzsjbme` (subtree import that brought in the fixture and analyzer; **not** the cause of the k8s failure)\n- Changed file:"
+      }
+    },
+    {
+      "fixture": "k8s_image_pull_error.log",
+      "expected": "kubernetes_error",
+      "rule": {
+        "kind": "kubernetes_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 1.31,
+        "text": "error: deployment \"worker\" exceeded its progress deadline | error: deployment \"worker\" exceeded its progress deadline"
+      },
+      "pure_llm": {
+        "kind": "registry_error",
+        "correct": false,
+        "evidence_hit": true,
+        "latency_ms": 653.0,
+        "tokens": {
+          "calls": 1,
+          "prompt_tokens": 534,
+          "completion_tokens": 96,
+          "total_tokens": 630
+        },
+        "text": "{\"root_cause_kind\": \"registry_error\", \"root_cause\": \"Deployment 引用的镜像 ghcr.io/acme/worker:notexist 在镜像仓库中不存在（manifest unknown），导致 ImagePullBackOff 并使 rollout 超时。\", \"evidence_line\": \"Failed to pull image \\\"ghcr.io/acme/worker:notexist\\\": rpc error: code = Unknown desc = failed to pull and unpack image: manifest unknown\"}"
+      },
+      "rule_plus_agent": {
+        "kind": "kubernetes_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 9286.6,
+        "tokens": {
+          "calls": 4,
+          "prompt_tokens": 13449,
+          "completion_tokens": 2072,
+          "total_tokens": 15521
+        },
+        "root_cause": "The `worker` Deployment in the `staging` namespace references a container image tag that does not exist in the registry (`ghcr.io/acme/worker:notexist`), so the pod can never pull its image and the rollout exceeds its progress deadline.",
+        "error": null,
+        "text": "## Root Cause Analysis\n\n**Root Cause:** The `worker` Deployment in the `staging` namespace references a container image tag that does not exist in the registry (`ghcr.io/acme/worker:notexist`), so the pod can never pull its image and the rollout exceeds its progress deadline.\n\n**Severity:** P2\n- The `staging` `worker` deployment is completely unavailable (0 of 2 replicas available) and the pipeline is blocked. No production impact is evidenced, and a workaround exists (correct/revert the image tag), so P2 rather than P1.\n\n**Evidence:**\n- Log line: `error: deployment \"worker\" exceeded its progress deadline`\n- Log line: `staging     44s         Warning   Failed      pod/worker-6d8f9b7c5-mn3xp    Failed to pull image \"ghcr.io/acme/worker:notexist\": rpc error: code = Unknown desc = failed to pull and unpack image: manifest unknown`\n- Log line: `staging     30s         Warning   Failed      pod/worker-6d8f9b7c5-mn3xp    Error: ImagePullBackOff`\n- Commit: `f81c0ac884` — `docs: add travel-checklist to README project table` by (HEAD, main) — unrelated to this failure\n- Changed file: `README.md` — only a documentation table row and a project count (9 → 10) were changed; no Kubernetes manife"
+      }
+    },
+    {
+      "fixture": "oom_killed.log",
+      "expected": "oom_killed",
+      "rule": {
+        "kind": "oom_killed",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 0.74,
+        "text": "docker: Error response from daemon: OOMKilled. | OOMKilled"
+      },
+      "pure_llm": {
+        "kind": "oom_killed",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 664.1,
+        "tokens": {
+          "calls": 1,
+          "prompt_tokens": 443,
+          "completion_tokens": 60,
+          "total_tokens": 503
+        },
+        "text": "{\"root_cause_kind\": \"oom_killed\", \"root_cause\": \"pip install 在构建容器内因内存不足被 OOM 杀死，导致 docker build 失败。\", \"evidence_line\": \"docker: Error response from daemon: OOMKilled.\"}"
+      },
+      "rule_plus_agent": {
+        "kind": "oom_killed",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 9013.1,
+        "tokens": {
+          "calls": 5,
+          "prompt_tokens": 16751,
+          "completion_tokens": 2046,
+          "total_tokens": 18797
+        },
+        "root_cause": "The `docker build` step was terminated by the Docker daemon with `OOMKilled` while `pip install -r requirements.txt` was installing large scientific Python wheels (numpy, pandas, scikit-learn) inside the build container, exceeding the available memory limit.",
+        "error": null,
+        "text": "## Root Cause Analysis\n\n**Root Cause:** The `docker build` step was terminated by the Docker daemon with `OOMKilled` while `pip install -r requirements.txt` was installing large scientific Python wheels (numpy, pandas, scikit-learn) inside the build container, exceeding the available memory limit.\n\n**Severity:** P2\n- Major feature broken, no workaround: the image build fails deterministically at Step 4/12, blocking publication of `my-service:latest` and all downstream stages. No runtime service is down, so this is not P1.\n\n**Evidence:**\n- Log line: `The container was killed during pip install.`\n- Log line: `docker: Error response from daemon: OOMKilled.`\n- Log line: `##[error]Process completed with exit code 125.`\n- Log line: `Sending build context to Docker daemon  512.3MB` — a 512 MB build context is transferred to the daemon, adding memory pressure on a constrained runner.\n- Log lines: `Collecting numpy==1.24.3` (17.3 MB), `Collecting pandas==2.0.2` (12.2 MB), `Collecting scikit-learn==1.3.0` (10.7 MB) — three large wheels downloaded and unpacked in a single `RUN` layer.\n- Commit: `f81c0ac884` — `docs: add travel-checklist to README project table` (author not shown in tool outpu"
+      }
+    },
+    {
+      "fixture": "python_import_error.log",
+      "expected": "missing_dependency",
+      "rule": {
+        "kind": "python_exception",
+        "correct": false,
+        "evidence_hit": false,
+        "latency_ms": 0.91,
+        "text": "Traceback (most recent call last): | Traceback (most recent call last)"
+      },
+      "pure_llm": {
+        "kind": "missing_dependency",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 592.8,
+        "tokens": {
+          "calls": 1,
+          "prompt_tokens": 387,
+          "completion_tokens": 49,
+          "total_tokens": 436
+        },
+        "text": "{\"root_cause_kind\": \"missing_dependency\", \"root_cause\": \"测试环境缺少 redis 依赖包，导致测试模块导入失败。\", \"evidence_line\": \"ModuleNotFoundError: No module named 'redis'\"}"
+      },
+      "rule_plus_agent": {
+        "kind": "missing_dependency",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 10743.6,
+        "tokens": {
+          "calls": 6,
+          "prompt_tokens": 28511,
+          "completion_tokens": 2448,
+          "total_tokens": 30959
+        },
+        "root_cause": "`tests/test_api.py` imports `app.cache`, which imports the third-party package `redis`, but `redis` is not installed in the CI environment, causing pytest to abort during collection before any test executes.",
+        "error": null,
+        "text": "## Root Cause Analysis\n\n**Root Cause:** `tests/test_api.py` imports `app.cache`, which imports the third-party package `redis`, but `redis` is not installed in the CI environment, causing pytest to abort during collection before any test executes.\n\n**Severity:** P2\n- The entire test suite fails to collect (`collected 0 items / 1 error`), so zero tests run and the pipeline is fully red with no in-pipeline workaround.\n\n**Evidence:**\n- Log line: `ModuleNotFoundError: No module named 'redis'`\n- Log line: `File \"/home/runner/work/my-service/my-service/tests/test_api.py\", line 4, in <module>` → `from app.cache import get_redis_client`\n- Log line: `File \"/home/runner/work/my-service/my-service/app/cache.py\", line 2, in <module>` → `import redis`\n- Log line: `!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!`\n- Log line: `##[error]Process completed with exit code 2.`\n- Commit: `f81c0ac884` — `docs: add travel-checklist to README project table` by (author not returned by tool)\n- Changed file: `README.md` — added a `travel-checklist` row to the project table and bumped the project count from 9 to 10; no code or dependency changes, so the latest commit is not the "
+      }
+    },
+    {
+      "fixture": "registry_auth_error.log",
+      "expected": "registry_error",
+      "rule": {
+        "kind": "registry_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 0.36,
+        "text": "unauthorized: authentication required | authentication required"
+      },
+      "pure_llm": {
+        "kind": "registry_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 513.0,
+        "tokens": {
+          "calls": 1,
+          "prompt_tokens": 212,
+          "completion_tokens": 48,
+          "total_tokens": 260
+        },
+        "text": "{\"root_cause_kind\": \"registry_error\", \"root_cause\": \"推送镜像到 ghcr.io 时认证失败，缺少有效的 registry 登录凭据。\", \"evidence_line\": \"unauthorized: authentication required\"}"
+      },
+      "rule_plus_agent": {
+        "kind": "registry_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 11088.7,
+        "tokens": {
+          "calls": 7,
+          "prompt_tokens": 25654,
+          "completion_tokens": 2364,
+          "total_tokens": 28018
+        },
+        "root_cause": "The `docker push` step to GitHub Container Registry (`ghcr.io/acme/api-service`) failed because the runner had no valid authentication credentials for the registry, which rejected the push with `unauthorized: authentication required`.",
+        "error": null,
+        "text": "## Root Cause Analysis\n\n**Root Cause:** The `docker push` step to GitHub Container Registry (`ghcr.io/acme/api-service`) failed because the runner had no valid authentication credentials for the registry, which rejected the push with `unauthorized: authentication required`.\n\n**Severity:** P2\n- The image build completed (layers reached the \"Preparing\"/\"Waiting\" stage), but the artifact was never published to the registry, so the release/deploy stage cannot proceed. No workaround exists within the pipeline as written; a credential fix is required.\n\n**Evidence:**\n- Log line: `unauthorized: authentication required` — immediately followed by `##[error]Process completed with exit code 1.`\n- Log line (failing step): `docker push ghcr.io/acme/api-service:abc1234` (step: `Run docker push ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}`, shell `/usr/bin/bash -e {0}`)\n- Log line (context): `The push refers to repository [ghcr.io/acme/api-service]` / `abc123def456: Preparing` / `789ghi012jkl: Preparing` / `abc123def456: Waiting`\n- Commit: `f81c0ac884` — `docs: add travel-checklist to README project table` by (author not returned by tool) — HEAD of `main`; unrelated to the failure\n-"
+      }
+    },
+    {
+      "fixture": "syntax_error.log",
+      "expected": "syntax_error",
+      "rule": {
+        "kind": "syntax_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 0.18,
+        "text": "SyntaxError: expected ':' | expected ':'"
+      },
+      "pure_llm": {
+        "kind": "syntax_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 623.9,
+        "tokens": {
+          "calls": 1,
+          "prompt_tokens": 192,
+          "completion_tokens": 50,
+          "total_tokens": 242
+        },
+        "text": "{\"root_cause_kind\": \"syntax_error\", \"root_cause\": \"app/main.py 第47行函数定义缺少冒号，导致 Python 语法错误。\", \"evidence_line\": \"SyntaxError: expected ':'\"}"
+      },
+      "rule_plus_agent": {
+        "kind": "syntax_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 9145.4,
+        "tokens": {
+          "calls": 5,
+          "prompt_tokens": 16103,
+          "completion_tokens": 1868,
+          "total_tokens": 17971
+        },
+        "root_cause": "A Python syntax error in `app/main.py` line 47 — the function definition `def create_user(name: str, email: str)` is missing its trailing colon, causing `python -m py_compile` to fail and abort the pipeline.",
+        "error": null,
+        "text": "## Root Cause Analysis\n\n**Root Cause:** A Python syntax error in `app/main.py` line 47 — the function definition `def create_user(name: str, email: str)` is missing its trailing colon, causing `python -m py_compile` to fail and abort the pipeline.\n\n**Severity:** P2\n- The compile stage fails hard (exit code 1), blocking all downstream stages with no workaround short of a code fix. Not P1 because the defect is caught at compile time — no production service is down, no data loss, no security impact.\n\n**Evidence:**\n- Log line: `File \"/home/runner/work/my-service/my-service/app/main.py\", line 47` / `def create_user(name: str, email: str)` / `SyntaxError: expected ':'` / `##[error]Process completed with exit code 1.`\n- Failing step: `Run python -m py_compile app/main.py` (shell: `/usr/bin/bash -e {0}`)\n- Commit: `f81c0ac884` — `docs: add travel-checklist to README project table` by (author not returned by tool) — **not the cause**\n- Changed file: `README.md` — documentation only (+2/-1 lines, project table row); no Python code touched\n- Workspace check: `app/main.py` does not exist in `projects/opsagent` (`get_git_blame` → `File not found`; `list_workspace_files` → no `**/main.py` match)"
+      }
+    },
+    {
+      "fixture": "terraform_error.log",
+      "expected": "terraform_error",
+      "rule": {
+        "kind": "terraform_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 0.41,
+        "text": "│ Error: error creating Lambda Function: InvalidParameterValueException: The provided execution role does not have permissions to call CreateNetworkInterface on EC2 | error creating Lambda Function: InvalidParameterValueException: The provided execution role does not have permissions to call CreateN"
+      },
+      "pure_llm": {
+        "kind": "terraform_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 710.0,
+        "tokens": {
+          "calls": 1,
+          "prompt_tokens": 318,
+          "completion_tokens": 76,
+          "total_tokens": 394
+        },
+        "text": "{\"root_cause_kind\": \"terraform_error\", \"root_cause\": \"Lambda 执行角色缺少 EC2 CreateNetworkInterface 权限，导致 VPC 内 Lambda 函数创建失败。\", \"evidence_line\": \"Error: error creating Lambda Function: InvalidParameterValueException: The provided execution role does not have permissions to call CreateNetworkInterface on EC2\"}"
+      },
+      "rule_plus_agent": {
+        "kind": "terraform_error",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 11603.7,
+        "tokens": {
+          "calls": 5,
+          "prompt_tokens": 18012,
+          "completion_tokens": 3006,
+          "total_tokens": 21018
+        },
+        "root_cause": "The IAM execution role `lambda_exec` attached to `aws_lambda_function.api` lacks the `ec2:CreateNetworkInterface` permission required for VPC-attached Lambda functions, causing AWS to reject the function creation during `terraform apply`.",
+        "error": null,
+        "text": "## Root Cause Analysis\n\n**Root Cause:** The IAM execution role `lambda_exec` attached to `aws_lambda_function.api` lacks the `ec2:CreateNetworkInterface` permission required for VPC-attached Lambda functions, causing AWS to reject the function creation during `terraform apply`.\n\n**Severity:** P2\n- The `terraform apply` aborts with exit code 1, so the stack fails to converge. `aws_security_group.api` and `aws_iam_role.lambda_exec` were created, but the Lambda — the actual workload — never comes up. No workaround exists without an IAM policy change.\n\n**Evidence:**\n- Log line: `│ Error: error creating Lambda Function: InvalidParameterValueException: The provided execution role does not have permissions to call CreateNetworkInterface on EC2`\n- Log line: `│   on lambda.tf line 12, in resource \"aws_lambda_function\" \"api\":`\n- Log line: `##[error]Process completed with exit code 1.`\n- Log line: `aws_security_group.api: Creation complete after 5s [id=sg-0a1b2c3d4e5f]` — a security group was provisioned, corroborating that the Lambda is VPC-configured (`vpc_config`), which is what triggers the ENI permission requirement.\n- Commit: `f81c0ac884` — `docs: add travel-checklist to README project "
+      }
+    },
+    {
+      "fixture": "test_failure.log",
+      "expected": "test_failure",
+      "rule": {
+        "kind": "test_failure",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 1.2,
+        "text": "FAILED tests/test_auth.py::test_login_missing_token - AssertionError: assert 500 == 401 | tests/test_auth.py::test_login_missing_token"
+      },
+      "pure_llm": {
+        "kind": "test_failure",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 762.7,
+        "tokens": {
+          "calls": 1,
+          "prompt_tokens": 656,
+          "completion_tokens": 80,
+          "total_tokens": 736
+        },
+        "text": "{\"root_cause_kind\": \"test_failure\", \"root_cause\": \"两个单元测试断言失败：test_login_missing_token 返回 500 而非 401，test_refund 返回 failed 而非 refunded。\", \"evidence_line\": \"FAILED tests/test_auth.py::test_login_missing_token - AssertionError: assert 500 == 401\"}"
+      },
+      "rule_plus_agent": {
+        "kind": "test_failure",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 10898.5,
+        "tokens": {
+          "calls": 6,
+          "prompt_tokens": 23686,
+          "completion_tokens": 2508,
+          "total_tokens": 26194
+        },
+        "root_cause": "Two independent assertion failures in the `my-service` test suite — `test_login_missing_token` returns HTTP 500 instead of 401, and `test_refund` returns `\"failed\"` instead of `\"refunded\"` — causing pytest to exit with code 1.",
+        "error": null,
+        "text": "## Root Cause Analysis\n\n**Root Cause:** Two independent assertion failures in the `my-service` test suite — `test_login_missing_token` returns HTTP 500 instead of 401, and `test_refund` returns `\"failed\"` instead of `\"refunded\"` — causing pytest to exit with code 1.\n\n**Severity:** P3\n- P1: Service is down / data loss / security breach\n- P2: Major feature broken, no workaround\n- P3: Feature degraded, workaround exists\n- P4: Minor issue, cosmetic or low impact\n\n**Evidence:**\n- Log line: `tests/test_auth.py:45: in test_login_missing_token` / `AssertionError: assert 500 == 401`\n- Log line: `tests/test_billing.py:88: in test_refund` / `AssertionError: assert \"failed\" == \"refunded\"`\n- Log line: `========================= 2 failed, 12 passed in 4.23s =========================`\n- Log line: `##[error]Process completed with exit code 1.`\n- Log line: `rootdir: /home/runner/work/my-service` — the failing project is `my-service`, not the `opsagent` workspace\n- Commit: `f81c0ac884` — `docs: add travel-checklist to README project table` by (author not returned by tool)\n- Changed file: `README.md` — 2 insertions, 1 deletion; documentation-only change, no code touched\n\n**Blast Radius:** The `my-ser"
+      }
+    },
+    {
+      "fixture": "timeout.log",
+      "expected": "timeout",
+      "rule": {
+        "kind": "timeout",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 0.56,
+        "text": "response = requests.get(\"https://api.partner.example.com/sync\", timeout=60) | timeout"
+      },
+      "pure_llm": {
+        "kind": "timeout",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 892.9,
+        "tokens": {
+          "calls": 1,
+          "prompt_tokens": 454,
+          "completion_tokens": 108,
+          "total_tokens": 562
+        },
+        "text": "{\"root_cause_kind\": \"timeout\", \"root_cause\": \"集成测试调用外部合作方 API 时连接超时（60 秒内无法建立连接），导致测试失败。\", \"evidence_line\": \"requests.exceptions.ConnectTimeout: HTTPSConnectionPool(host='api.partner.example.com', port=443): Max retries exceeded with url: /sync (Caused by ConnectTimeoutError(..., 'Connection to api.partner.example.com timed out. (connect timeout=60)'))\"}"
+      },
+      "rule_plus_agent": {
+        "kind": "timeout",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 11615.8,
+        "tokens": {
+          "calls": 5,
+          "prompt_tokens": 17624,
+          "completion_tokens": 2289,
+          "total_tokens": 19913
+        },
+        "root_cause": "The integration test `test_external_api_sync` makes a live HTTPS request to the third-party endpoint `api.partner.example.com`, which is unreachable from the CI runner, causing a 60-second connect timeout that fails the build.",
+        "error": null,
+        "text": "## Root Cause Analysis\n\n**Root Cause:** The integration test `test_external_api_sync` makes a live HTTPS request to the third-party endpoint `api.partner.example.com`, which is unreachable from the CI runner, causing a 60-second connect timeout that fails the build.\n\n**Severity:** P3\n- The pipeline fails deterministically, but the failure is isolated to a single external-dependency integration test; the other 2 tests pass, no production service is affected, and a workaround exists (mock or skip the external call).\n\n**Evidence:**\n- Log line: `tests/test_integration.py:72: in test_external_api_sync` / `response = requests.get(\"https://api.partner.example.com/sync\", timeout=60)`\n- Log line: `requests.exceptions.ConnectTimeout: HTTPSConnectionPool(host='api.partner.example.com', port=443): Max retries exceeded with url: /sync (Caused by ConnectTimeoutError(<urllib3.connection.HTTPSConnection object at 0x7f1234567890>, 'Connection to api.partner.example.com timed out. (connect timeout=60)'))`\n- Log line: `FAILED tests/test_integration.py::test_external_api_sync - requests.exceptions.ConnectTimeout: connection timed out`\n- Log line: `========================= 1 failed, 2 passed in 62.45s"
+      }
+    },
+    {
+      "fixture": "clean_build.log",
+      "expected": "clean",
+      "rule": {
+        "kind": "clean",
+        "correct": true,
+        "evidence_hit": false,
+        "latency_ms": 0.47,
+        "text": "no issues detected"
+      },
+      "pure_llm": {
+        "kind": "clean",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 687.6,
+        "tokens": {
+          "calls": 1,
+          "prompt_tokens": 350,
+          "completion_tokens": 52,
+          "total_tokens": 402
+        },
+        "text": "{\"root_cause_kind\": \"clean\", \"root_cause\": \"所有 10 个测试均通过，构建日志无错误。\", \"evidence_line\": \"============================== 10 passed in 2.34s ==============================\"}"
+      },
+      "rule_plus_agent": {
+        "kind": "clean",
+        "correct": true,
+        "evidence_hit": true,
+        "latency_ms": 7144.8,
+        "tokens": {
+          "calls": 4,
+          "prompt_tokens": 11671,
+          "completion_tokens": 1472,
+          "total_tokens": 13143
+        },
+        "root_cause": "No failure exists — the supplied log is a clean, fully passing test run, and the file is a test fixture (`tests/fixtures/clean_build.log`) rather than a real pipeline log.",
+        "error": null,
+        "text": "## Root Cause Analysis\n\n**Root Cause:** No failure exists — the supplied log is a clean, fully passing test run, and the file is a test fixture (`tests/fixtures/clean_build.log`) rather than a real pipeline log.\n\n**Severity:** P4\n- P1: Service is down / data loss / security breach\n- P2: Major feature broken, no workaround\n- P3: Feature degraded, workaround exists\n- P4: Minor issue, cosmetic or low impact\n\n**Evidence:**\n- Log line: `============================== 10 passed in 2.34s ==============================`\n- Log line: `collected 10 items` — all 10 tests reported `PASSED` (`test_health_check` through `test_profile_update`)\n- Pre-scan result: `No issues detected — log appears clean.` — independently corroborated by full log read\n- Workspace: the log resides at `tests\\fixtures\\clean_build.log`, alongside 13 sibling fixtures that do contain failures (`oom_killed.log`, `syntax_error.log`, `test_failure.log`, `timeout.log`, etc.) — this is the \"happy path\" fixture used to assert the analyzer stays silent on healthy builds\n- Commit: `f81c0ac884` — `docs: add travel-checklist to README project table` by the repository maintainer\n- Changed file: `README.md` — 2 insertions, 1 deletion;"
+      }
+    }
+  ],
+  "summary": {
+    "failures_13": {
+      "rule": {
+        "n": 13,
+        "root_cause_accuracy": 0.8462,
+        "evidence_hit_rate": 0.9231,
+        "avg_tokens": null,
+        "avg_latency_ms": 0.7
+      },
+      "pure_llm": {
+        "n": 13,
+        "root_cause_accuracy": 0.8462,
+        "evidence_hit_rate": 1.0,
+        "avg_tokens": 453.1,
+        "avg_latency_ms": 726.2
+      },
+      "rule_plus_agent": {
+        "n": 13,
+        "root_cause_accuracy": 1.0,
+        "evidence_hit_rate": 1.0,
+        "avg_tokens": 27591.8,
+        "avg_latency_ms": 11310.0
+      }
+    },
+    "clean_1": {
+      "rule": {
+        "n": 1,
+        "root_cause_accuracy": 1.0,
+        "evidence_hit_rate": 0.0,
+        "avg_tokens": null,
+        "avg_latency_ms": 0.5
+      },
+      "pure_llm": {
+        "n": 1,
+        "root_cause_accuracy": 1.0,
+        "evidence_hit_rate": 1.0,
+        "avg_tokens": 402.0,
+        "avg_latency_ms": 687.6
+      },
+      "rule_plus_agent": {
+        "n": 1,
+        "root_cause_accuracy": 1.0,
+        "evidence_hit_rate": 1.0,
+        "avg_tokens": 13143.0,
+        "avg_latency_ms": 7144.8
+      }
+    },
+    "all_14": {
+      "rule": {
+        "n": 14,
+        "root_cause_accuracy": 0.8571,
+        "evidence_hit_rate": 0.8571,
+        "avg_tokens": null,
+        "avg_latency_ms": 0.7
+      },
+      "pure_llm": {
+        "n": 14,
+        "root_cause_accuracy": 0.8571,
+        "evidence_hit_rate": 1.0,
+        "avg_tokens": 449.4,
+        "avg_latency_ms": 723.5
+      },
+      "rule_plus_agent": {
+        "n": 14,
+        "root_cause_accuracy": 1.0,
+        "evidence_hit_rate": 1.0,
+        "avg_tokens": 26559.8,
+        "avg_latency_ms": 11012.5
+      }
+    }
+  }
+}
