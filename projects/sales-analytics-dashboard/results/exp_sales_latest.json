@@ -1,153 +1,633 @@
-"""Init cost / memory / multi-dim filter correctness of the sales-dashboard optimizations.
-
-The optimizations (category dtype + date sort + searchsorted/codes + daily rollup) live in
-exp_sales.py only; this script measures what they would cost if integrated:
-  - one-time init time and memory for 175k and 1.4M rows
-  - daily rollup build time / rows / memory
-  - correctness of the optimized multi-dim filter vs the baseline apply_filters on 8 specs
-
-Run with sales312 venv:
-  cd <project root>
-  <venv>/python.exe experiments/sales-dashboard/scripts/init_cost_check.py
-"""
-from __future__ import annotations
-
-import json
-import sys
-import time
-import tracemalloc
-from datetime import date, datetime
-from pathlib import Path
-
-import numpy as np
-
-_P1 = Path(__file__).resolve().parents[1]
-PROJECT = Path(os.environ.get("PROJECT_ROOT") or (_P1 / "source" if (_P1 / "source").is_dir() else _P1))
-sys.path.insert(0, str(PROJECT / "src"))
-
-from sales_dashboard import DatasetConfig, generate_sales  # noqa: E402
-from sales_dashboard.metrics import FilterSpec, apply_filters, compute_kpis  # noqa: E402
-
-OUT = Path(__file__).resolve().parents[1] / "results"
-OUT.mkdir(parents=True, exist_ok=True)
-
-
-def mem_mb(obj) -> float:
-    try:
-        return round(float(obj.memory_usage(deep=True).sum()) / 1024 / 1024, 2)
-    except Exception:  # noqa: BLE001
-        return 0.0
-
-
-def build_opt(data):
-    t0 = time.perf_counter()
-    opt = data.copy()
-    for col in ("region", "channel", "category", "product"):
-        opt[col] = opt[col].astype("category")
-    opt = opt.sort_values("date", kind="mergesort").reset_index(drop=True)
-    date_ns = opt["date"].to_numpy()
-    region_codes = opt["region"].cat.categories
-    channel_codes = opt["channel"].cat.categories
-    cat_codes = opt["category"].cat.categories
-    arrays = {
-        "date_ns": date_ns,
-        "region": opt["region"].cat.codes.to_numpy(),
-        "channel": opt["channel"].cat.codes.to_numpy(),
-        "category": opt["category"].cat.codes.to_numpy(),
+{
+  "experiment": "sales dashboard: KPI caliber, insights, reconciliation, performance",
+  "generated_at": "2026-12-28T16:55:20",
+  "data_quality": {
+    "rows": 175204,
+    "columns": [
+      "order_id",
+      "date",
+      "year",
+      "month",
+      "region",
+      "channel",
+      "category",
+      "product",
+      "units",
+      "unit_price",
+      "discount",
+      "revenue",
+      "cost",
+      "profit"
+    ],
+    "date_min": "2022-01-01",
+    "date_max": "2024-12-31",
+    "missing_total": 0,
+    "duplicate_order_ids": 0,
+    "negative_or_zero_units": 0,
+    "negative_revenue": 0,
+    "discount_range": [
+      0.0,
+      0.3
+    ],
+    "max_abs_accounting_error": 1.8189894035458565e-12,
+    "n_regions": 5,
+    "n_categories": 5,
+    "n_channels": 4,
+    "n_products": 15,
+    "generate_seconds": 0.423,
+    "is_synthetic": true
+  },
+  "kpis_full": {
+    "revenue": {
+      "value": 280877586.29,
+      "delta": null
+    },
+    "profit": {
+      "value": 111182636.66,
+      "delta": null
+    },
+    "orders": {
+      "value": 175204.0,
+      "delta": null
+    },
+    "units": {
+      "value": 1261936.0,
+      "delta": null
+    },
+    "avg_order_value": {
+      "value": 1603.146,
+      "delta": null
+    },
+    "profit_margin": {
+      "value": 0.3958,
+      "delta": null
     }
-    init_ms = (time.perf_counter() - t0) * 1000
-    return opt, arrays, {"region": region_codes, "channel": channel_codes, "category": cat_codes}, init_ms
-
-
-def opt_filter(opt, arrays, cats, spec: FilterSpec):
-    lo = np.searchsorted(arrays["date_ns"], np.datetime64(spec.start), side="left")
-    hi = np.searchsorted(arrays["date_ns"], np.datetime64(spec.end) + np.timedelta64(1, "D"), side="left")
-    mask = np.ones(hi - lo, dtype=bool)
-    for dim, values in (("region", spec.regions), ("channel", spec.channels), ("category", spec.categories)):
-        if values:
-            codes = [int(np.where(cats[dim] == v)[0][0]) for v in values if v in set(cats[dim])]
-            if not codes:
-                mask[:] = False
-            else:
-                mask &= np.isin(arrays[dim][lo:hi], codes)
-    idx = np.nonzero(mask)[0] + lo
-    return opt.take(idx)
-
-
-def run_scale(scale: int, avg_orders: int, check_specs: bool) -> dict:
-    cfg = DatasetConfig(avg_orders_per_day=avg_orders)
-    data = generate_sales(cfg)
-
-    tracemalloc.start()
-    base_mem = mem_mb(data)
-    opt, arrays, cats, init_ms = build_opt(data)
-    opt_mem = mem_mb(opt)
-    current, peak = tracemalloc.get_traced_memory()
-    tracemalloc.stop()
-
-    tracemalloc.start()
-    t0 = time.perf_counter()
-    roll = data.groupby("date", as_index=False).agg(
-        revenue=("revenue", "sum"), profit=("profit", "sum"), orders=("order_id", "nunique")
-    )
-    roll_ms = (time.perf_counter() - t0) * 1000
-    _, roll_peak = tracemalloc.get_traced_memory()
-    tracemalloc.stop()
-
-    res = {
-        "scale": scale,
-        "rows": int(len(data)),
-        "baseline_frame_mb": base_mem,
-        "opt_frame_mb": opt_mem,
-        "opt_extra_mb": round(opt_mem - base_mem, 2),
-        "init_ms": round(init_ms, 1),
-        "init_peak_mb": round(peak / 1024 / 1024, 2),
-        "rollup_rows": int(len(roll)),
-        "rollup_ms": round(roll_ms, 1),
-        "rollup_peak_mb": round(roll_peak / 1024 / 1024, 2),
+  },
+  "yoy": {
+    "2023_vs_2022": {
+      "revenue": {
+        "value": 91810405.28,
+        "delta": 0.1673
+      },
+      "profit": {
+        "value": 36354118.41,
+        "delta": 0.167
+      },
+      "orders": {
+        "value": 57564.0,
+        "delta": 0.1786
+      },
+      "units": {
+        "value": 414885.0,
+        "delta": 0.1809
+      },
+      "avg_order_value": {
+        "value": 1594.9275,
+        "delta": -0.0096
+      },
+      "profit_margin": {
+        "value": 0.396,
+        "delta": -0.0003
+      }
+    },
+    "2024_vs_2023": {
+      "revenue": {
+        "value": 110413053.06,
+        "delta": 0.2026
+      },
+      "profit": {
+        "value": 43675735.52,
+        "delta": 0.2014
+      },
+      "orders": {
+        "value": 68798.0,
+        "delta": 0.1952
+      },
+      "units": {
+        "value": 495733.0,
+        "delta": 0.1949
+      },
+      "avg_order_value": {
+        "value": 1604.8875,
+        "delta": 0.0062
+      },
+      "profit_margin": {
+        "value": 0.3956,
+        "delta": -0.001
+      }
+    },
+    "2024_kpi_from_filtered": {
+      "revenue": 110413053.06,
+      "profit": 43675735.52,
+      "orders": 68798.0,
+      "units": 495733.0,
+      "avg_order_value": 1604.8875,
+      "profit_margin": 0.3956
     }
-
-    if check_specs:
-        specs = [
-            ("2024 full", FilterSpec(start=date(2024, 1, 1), end=date(2024, 12, 31))),
-            ("2024 Europe+Online", FilterSpec(start=date(2024, 1, 1), end=date(2024, 12, 31), regions=("Europe",), channels=("Online",))),
-            ("2023 NA+Laptops+Retail", FilterSpec(start=date(2023, 1, 1), end=date(2023, 12, 31), regions=("North America",), categories=("Laptops",), channels=("Retail",))),
-            ("2022H1 APAC+Phones", FilterSpec(start=date(2022, 1, 1), end=date(2022, 6, 30), regions=("Asia Pacific",), categories=("Phones",))),
-            ("2022-2024 Wholesale+Europe+APAC", FilterSpec(start=date(2022, 1, 1), end=date(2024, 12, 31), regions=("Europe", "Asia Pacific"), channels=("Wholesale",))),
-            ("one day", FilterSpec(start=date(2024, 11, 11), end=date(2024, 11, 11))),
-            ("empty region", FilterSpec(start=date(2024, 1, 1), end=date(2024, 12, 31), regions=("Antarctica",))),
-            ("2024 Toys+Partner+Online", FilterSpec(start=date(2024, 1, 1), end=date(2024, 12, 31), categories=("Toys",), channels=("Partner", "Online"))),
-        ]
-        checks = []
-        for name, spec in specs:
-            a = compute_kpis(apply_filters(data, spec))
-            b = compute_kpis(opt_filter(opt, arrays, cats, spec))
-            diffs = {}
-            for k in a:
-                va = a[k]["value"] if isinstance(a[k], dict) and "value" in a[k] else a[k]
-                vb = b[k]["value"] if isinstance(b[k], dict) and "value" in b[k] else b[k]
-                try:
-                    diffs[k] = abs(float(va) - float(vb))
-                except Exception:  # noqa: BLE001
-                    diffs[k] = 0.0 if va == vb else float("inf")
-            checks.append({"spec": name, "max_abs_diff": max(diffs.values()) if diffs else 0.0,
-                           "match": all(v < 1e-6 for v in diffs.values())})
-        res["filter_checks"] = checks
-        res["filter_all_match"] = all(c["match"] for c in checks)
-    return res
-
-
-def main() -> None:
-    out = {"generated_at": datetime.now().isoformat(timespec="seconds"),
-           "note": "opt frame = category dtype on 4 dims + stable sort by date + codes/date_ns arrays; rollup = groupby(date)",
-           "scales": []}
-    out["scales"].append(run_scale(1, 120, True))
-    out["scales"].append(run_scale(4, 480, False))
-    out["scales"].append(run_scale(8, 960, False))
-    text = json.dumps(out, ensure_ascii=False, indent=2)
-    (OUT / "init_cost_check.json").write_text(text, encoding="utf-8")
-    print(text)
-
-
-if __name__ == "__main__":
-    main()
+  },
+  "seasonality": {
+    "1": 0.92,
+    "2": 0.856,
+    "3": 0.954,
+    "4": 0.925,
+    "5": 0.96,
+    "6": 0.879,
+    "7": 0.889,
+    "8": 0.917,
+    "9": 0.966,
+    "10": 1.089,
+    "11": 1.341,
+    "12": 1.304
+  },
+  "region_breakdown": [
+    {
+      "region": "North America",
+      "revenue": 86498249.85,
+      "profit": 34242703.11,
+      "orders": 53724,
+      "revenue_share": 0.308
+    },
+    {
+      "region": "Europe",
+      "revenue": 73337210.22,
+      "profit": 29019599.47,
+      "orders": 45783,
+      "revenue_share": 0.2611
+    },
+    {
+      "region": "Asia Pacific",
+      "revenue": 60979847.88,
+      "profit": 24131783.55,
+      "orders": 37896,
+      "revenue_share": 0.2171
+    },
+    {
+      "region": "Latin America",
+      "revenue": 34315695.06,
+      "profit": 13581890.36,
+      "orders": 21660,
+      "revenue_share": 0.1222
+    },
+    {
+      "region": "Middle East & Africa",
+      "revenue": 25746583.28,
+      "profit": 10206660.17,
+      "orders": 16141,
+      "revenue_share": 0.0917
+    }
+  ],
+  "channel_breakdown": [
+    {
+      "channel": "Online",
+      "revenue": 126280160.0,
+      "profit": 58088873.4,
+      "profit_margin": 0.46
+    },
+    {
+      "channel": "Retail",
+      "revenue": 84009868.05,
+      "profit": 31923749.93,
+      "profit_margin": 0.38
+    },
+    {
+      "channel": "Wholesale",
+      "revenue": 42477615.87,
+      "profit": 11893732.32,
+      "profit_margin": 0.28
+    },
+    {
+      "channel": "Partner",
+      "revenue": 28109942.37,
+      "profit": 9276281.01,
+      "profit_margin": 0.33
+    }
+  ],
+  "category_breakdown": [
+    {
+      "category": "Laptops",
+      "revenue": 66145758.68,
+      "profit": 26169137.87,
+      "margin": 0.3956
+    },
+    {
+      "category": "Phones",
+      "revenue": 65196284.5,
+      "profit": 25738331.43,
+      "margin": 0.3948
+    },
+    {
+      "category": "Audio",
+      "revenue": 62785524.6,
+      "profit": 24894121.94,
+      "margin": 0.3965
+    },
+    {
+      "category": "Accessories",
+      "revenue": 49056060.4,
+      "profit": 19423912.77,
+      "margin": 0.396
+    },
+    {
+      "category": "Wearables",
+      "revenue": 37693958.11,
+      "profit": 14957132.65,
+      "margin": 0.3968
+    }
+  ],
+  "top5_products_by_revenue": [
+    {
+      "product": "Vertex Gaming 17",
+      "category": "Laptops",
+      "revenue": 22272061.85,
+      "profit": 8854485.52,
+      "units": 10645
+    },
+    {
+      "product": "Aurora 15 Pro",
+      "category": "Laptops",
+      "revenue": 22234327.94,
+      "profit": 8768350.39,
+      "units": 13751
+    },
+    {
+      "product": "Pulse X Mini",
+      "category": "Phones",
+      "revenue": 21831642.81,
+      "profit": 8633486.47,
+      "units": 32615
+    },
+    {
+      "product": "Pulse Note",
+      "category": "Phones",
+      "revenue": 21687571.38,
+      "profit": 8554191.56,
+      "units": 20721
+    },
+    {
+      "product": "Pulse X",
+      "category": "Phones",
+      "revenue": 21677070.31,
+      "profit": 8550653.4,
+      "units": 25282
+    }
+  ],
+  "promo_effect": {
+    "False": {
+      "rows": 137077.0,
+      "revenue": 219457672.0,
+      "profit": 86821770.28,
+      "units": 957778.0,
+      "avg_discount": 0.0,
+      "margin": 0.3956,
+      "aov": 1600.981
+    },
+    "True": {
+      "rows": 38127.0,
+      "revenue": 61419914.29,
+      "profit": 24360866.38,
+      "units": 304158.0,
+      "avg_discount": 0.175,
+      "margin": 0.3966,
+      "aov": 1610.9296
+    }
+  },
+  "wholesale_margin_sensitivity": {
+    "wholesale_revenue": 42477615.87,
+    "wholesale_margin": 0.28,
+    "online_margin": 0.46,
+    "margin_gap_pp": 18.0,
+    "profit_uplift_if_plus_5pp": 2123880.79,
+    "note": "illustrative sensitivity on synthetic data, not a realized business result"
+  },
+  "edge_cases": {
+    "empty_filter_rows": 0,
+    "empty_kpis": {
+      "revenue": {
+        "value": 0.0,
+        "delta": -1.0
+      },
+      "profit": {
+        "value": 0.0,
+        "delta": -1.0
+      },
+      "orders": {
+        "value": 0.0,
+        "delta": -1.0
+      },
+      "units": {
+        "value": 0.0,
+        "delta": -1.0
+      },
+      "avg_order_value": {
+        "value": 0.0,
+        "delta": -1.0
+      },
+      "profit_margin": {
+        "value": 0.0,
+        "delta": -1.0
+      }
+    },
+    "reversed_range_rows": 0,
+    "end_date_inclusive": 132,
+    "end_date_equals_rows_on_that_day": 132,
+    "multi_select_region_rows": 83679,
+    "multi_select_matches_manual": true,
+    "input_not_mutated_columns": [
+      "order_id",
+      "date",
+      "year",
+      "month",
+      "region",
+      "channel",
+      "category",
+      "product",
+      "units",
+      "unit_price",
+      "discount",
+      "revenue",
+      "cost",
+      "profit"
+    ]
+  },
+  "reconciliation": {
+    "slices_checked": 21,
+    "max_abs_diff": 5.960464477539063e-08,
+    "monthly_buckets": 36,
+    "monthly_max_abs_diff": 1.862645149230957e-09,
+    "all_match": true,
+    "details": [
+      {
+        "slice": "all",
+        "rows": 175204,
+        "revenue": 280877586.29,
+        "profit": 111182636.66,
+        "orders": 175204,
+        "units": 1261936,
+        "max_abs_diff": 5.960464477539063e-08
+      },
+      {
+        "slice": "year=2022",
+        "rows": 48842,
+        "revenue": 78654127.95,
+        "profit": 31152782.73,
+        "orders": 48842,
+        "units": 351318,
+        "max_abs_diff": 3.725290298461914e-09
+      },
+      {
+        "slice": "year=2023",
+        "rows": 57564,
+        "revenue": 91810405.28,
+        "profit": 36354118.41,
+        "orders": 57564,
+        "units": 414885,
+        "max_abs_diff": 7.450580596923828e-09
+      },
+      {
+        "slice": "year=2024",
+        "rows": 68798,
+        "revenue": 110413053.06,
+        "profit": 43675735.52,
+        "orders": 68798,
+        "units": 495733,
+        "max_abs_diff": 7.450580596923828e-09
+      },
+      {
+        "slice": "region=North America",
+        "rows": 53724,
+        "revenue": 86498249.85,
+        "profit": 34242703.11,
+        "orders": 53724,
+        "units": 386300,
+        "max_abs_diff": 0.0
+      },
+      {
+        "slice": "region=Europe",
+        "rows": 45783,
+        "revenue": 73337210.22,
+        "profit": 29019599.47,
+        "orders": 45783,
+        "units": 330015,
+        "max_abs_diff": 0.0
+      },
+      {
+        "slice": "region=Asia Pacific",
+        "rows": 37896,
+        "revenue": 60979847.88,
+        "profit": 24131783.55,
+        "orders": 37896,
+        "units": 273111,
+        "max_abs_diff": 7.450580596923828e-09
+      },
+      {
+        "slice": "region=Latin America",
+        "rows": 21660,
+        "revenue": 34315695.06,
+        "profit": 13581890.36,
+        "orders": 21660,
+        "units": 155752,
+        "max_abs_diff": 0.0
+      },
+      {
+        "slice": "region=Middle East & Africa",
+        "rows": 16141,
+        "revenue": 25746583.28,
+        "profit": 10206660.17,
+        "orders": 16141,
+        "units": 116758,
+        "max_abs_diff": 0.0
+      },
+      {
+        "slice": "channel=Online",
+        "rows": 78860,
+        "revenue": 126280160.0,
+        "profit": 58088873.4,
+        "orders": 78860,
+        "units": 568423,
+        "max_abs_diff": 0.0
+      },
+      {
+        "slice": "channel=Retail",
+        "rows": 52488,
+        "revenue": 84009868.05,
+        "profit": 31923749.93,
+        "orders": 52488,
+        "units": 378097,
+        "max_abs_diff": 1.4901161193847656e-08
+      },
+      {
+        "slice": "channel=Wholesale",
+        "rows": 26353,
+        "revenue": 42477615.87,
+        "profit": 11893732.32,
+        "orders": 26353,
+        "units": 189614,
+        "max_abs_diff": 7.450580596923828e-09
+      },
+      {
+        "slice": "channel=Partner",
+        "rows": 17503,
+        "revenue": 28109942.37,
+        "profit": 9276281.01,
+        "orders": 17503,
+        "units": 125802,
+        "max_abs_diff": 1.862645149230957e-09
+      },
+      {
+        "slice": "category=Laptops",
+        "rows": 13090,
+        "revenue": 66145758.68,
+        "profit": 26169137.87,
+        "orders": 13090,
+        "units": 41848,
+        "max_abs_diff": 7.450580596923828e-09
+      },
+      {
+        "slice": "category=Phones",
+        "rows": 18240,
+        "revenue": 65196284.5,
+        "profit": 25738331.43,
+        "orders": 18240,
+        "units": 78618,
+        "max_abs_diff": 0.0
+      },
+      {
+        "slice": "category=Audio",
+        "rows": 33163,
+        "revenue": 62785524.6,
+        "profit": 24894121.94,
+        "orders": 33163,
+        "units": 248761,
+        "max_abs_diff": 7.450580596923828e-09
+      },
+      {
+        "slice": "category=Wearables",
+        "rows": 24846,
+        "revenue": 37693958.11,
+        "profit": 14957132.65,
+        "orders": 24846,
+        "units": 186594,
+        "max_abs_diff": 0.0
+      },
+      {
+        "slice": "category=Accessories",
+        "rows": 85865,
+        "revenue": 49056060.4,
+        "profit": 19423912.77,
+        "orders": 85865,
+        "units": 706115,
+        "max_abs_diff": 3.725290298461914e-09
+      },
+      {
+        "slice": "2024+Online",
+        "rows": 31019,
+        "revenue": 49566449.46,
+        "profit": 22800566.83,
+        "orders": 31019,
+        "units": 223694,
+        "max_abs_diff": 7.450580596923828e-09
+      },
+      {
+        "slice": "2023+Europe+Laptops",
+        "rows": 1089,
+        "revenue": 5396053.96,
+        "profit": 2150335.17,
+        "orders": 1089,
+        "units": 3380,
+        "max_abs_diff": 0.0
+      },
+      {
+        "slice": "2024H1+Online+Phones",
+        "rows": 1455,
+        "revenue": 5185971.29,
+        "profit": 2385546.76,
+        "orders": 1455,
+        "units": 6274,
+        "max_abs_diff": 4.656612873077393e-10
+      }
+    ]
+  },
+  "performance": {
+    "note": "single process, Windows, pandas 3.x, Python 3.12; median-free arithmetic mean over repeats after warmup; SQLite in-memory",
+    "scales": [
+      {
+        "scale": 1,
+        "rows": 175204,
+        "avg_orders_per_day": 120,
+        "ms": {
+          "pandas_filter": 42.46,
+          "pandas_filter_plus_kpi": 47.19,
+          "pandas_full_kpi": 13.79,
+          "pandas_monthly_trend": 59.97,
+          "pandas_region_breakdown": 90.97,
+          "sqlite_filtered_agg_no_index": 91.25,
+          "sqlite_filtered_agg_with_index": 39.08,
+          "sqlite_full_agg": 237.91,
+          "opt_cat_sorted_filter": 2.92,
+          "opt_cat_sorted_filter_plus_kpi": 5.67,
+          "opt_daily_rollup_monthly_trend": 7.12,
+          "memoized_repeat_filter_kpi": 0.0014
+        },
+        "speedup": {
+          "filter_opt_vs_baseline": 14.55,
+          "filter_kpi_opt_vs_baseline": 8.32,
+          "sql_index_vs_no_index": 2.34,
+          "rollup_vs_raw_trend": 8.43,
+          "memo_vs_uncached": 33340.3
+        }
+      },
+      {
+        "scale": 4,
+        "rows": 700346,
+        "avg_orders_per_day": 480,
+        "ms": {
+          "pandas_filter": 107.52,
+          "pandas_filter_plus_kpi": 119.4,
+          "pandas_full_kpi": 65.55,
+          "pandas_monthly_trend": 245.69,
+          "pandas_region_breakdown": 289.7,
+          "sqlite_filtered_agg_no_index": 459.1,
+          "sqlite_filtered_agg_with_index": 195.44,
+          "sqlite_full_agg": 994.76,
+          "opt_cat_sorted_filter": 6.8,
+          "opt_cat_sorted_filter_plus_kpi": 14.2,
+          "opt_daily_rollup_monthly_trend": 7.96,
+          "memoized_repeat_filter_kpi": 0.0019
+        },
+        "speedup": {
+          "filter_opt_vs_baseline": 15.8,
+          "filter_kpi_opt_vs_baseline": 8.41,
+          "sql_index_vs_no_index": 2.35,
+          "rollup_vs_raw_trend": 30.87,
+          "memo_vs_uncached": 61291.4
+        }
+      },
+      {
+        "scale": 8,
+        "rows": 1400806,
+        "avg_orders_per_day": 960,
+        "ms": {
+          "pandas_filter": 508.83,
+          "pandas_filter_plus_kpi": 522.01,
+          "pandas_full_kpi": 244.87,
+          "pandas_monthly_trend": 988.57,
+          "pandas_region_breakdown": 1162.37,
+          "sqlite_filtered_agg_no_index": 740.62,
+          "sqlite_filtered_agg_with_index": 956.2,
+          "sqlite_full_agg": 4679.98,
+          "opt_cat_sorted_filter": 31.68,
+          "opt_cat_sorted_filter_plus_kpi": 57.9,
+          "opt_daily_rollup_monthly_trend": 8.56,
+          "memoized_repeat_filter_kpi": 0.0038
+        },
+        "speedup": {
+          "filter_opt_vs_baseline": 16.06,
+          "filter_kpi_opt_vs_baseline": 9.02,
+          "sql_index_vs_no_index": 0.77,
+          "rollup_vs_raw_trend": 115.52,
+          "memo_vs_uncached": 137333.7
+        }
+      }
+    ]
+  }
+}
