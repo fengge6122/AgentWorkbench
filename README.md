@@ -51,3 +51,15 @@ uvicorn app.main:create_app --factory --port 8000
 ## 原始项目来源与许可证
 
 各子项目均保留原仓库的 `LICENSE` 与版权声明，统一采用 MIT 许可证；项目来源见上表“来源仓库”列。`inventree`、`smart-facility` 内的数据集或第三方资源遵循其原始许可（如 AI4I 2020 数据集为 CC BY 4.0）。
+
+## 本地评测与复现实验
+
+以下 4 个项目在复现上游代码的基础上，补充了评测脚本与逐样本结果（位于各项目目录的 `experiments/` 与 `results/`，均为上游代码之外新增，未改动上游主流程；`adaptive-rag` 另有 4 个文件的耗时 / Token 观测修改，见其 `experiments/README.md`）。每个目录的 README 说明数据来源与性质、实验口径、边界与复现命令：
+
+| 项目 | 本地实验 | 内容 |
+| --- | --- | --- |
+| adaptive-rag | [experiments/](projects/adaptive-rag/experiments/) · [results/](projects/adaptive-rag/results/) | 65 条政策问答上的检索对照、规则 / LLM 五类路由、固定 vs 自适应 RAG、注入检测补丁、SSE 功能检查 |
+| opsagent | [experiments/](projects/opsagent/experiments/) · [results/](projects/opsagent/results/) | 规则 / 纯 LLM / 规则 + Agent 三臂根因诊断对照（14 份夹具）、对抗日志缺陷定位 |
+| predictive-maintenance-analytics | [experiments/](projects/predictive-maintenance-analytics/experiments/) · [results/](projects/predictive-maintenance-analytics/results/) | 8 模型 5 折 CV + 留出集评估、阈值与成本分析、数据泄漏审计（AI4I 2020 合成数据） |
+| sales-analytics-dashboard | [experiments/](projects/sales-analytics-dashboard/experiments/) · [results/](projects/sales-analytics-dashboard/results/) | pandas vs SQLite 对账、17.5 万 / 70 万 / 140 万行性能基准、优化初始化成本（仅基准脚本，未集成到看板） |
+| yolo-research | [README](projects/yolo-research/README.md) | Scientific Reports 论文说明与本人参与内容（医学图像与原始数据不公开） |
