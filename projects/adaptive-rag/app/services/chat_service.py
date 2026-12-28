@@ -281,6 +281,7 @@ class ChatService:
         REQUEST_LATENCY.observe(total_ms / 1000)
         STAGE_LATENCY.labels(stage="intent").observe(response.latency.intent_ms / 1000)
         STAGE_LATENCY.labels(stage="retrieval").observe(response.latency.retrieval_ms / 1000)
+        STAGE_LATENCY.labels(stage="rerank").observe(response.latency.rerank_ms / 1000)
         STAGE_LATENCY.labels(stage="llm").observe(response.latency.llm_ms / 1000)
         TOKEN_USAGE.labels(kind="total").inc(response.token_usage.total_tokens)
         logger.info(

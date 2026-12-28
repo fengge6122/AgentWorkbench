@@ -96,10 +96,23 @@ class DeepSeekProvider:
             except (KeyError, IndexError, TypeError) as exc:
                 raise LLMProviderError("DeepSeek response missing choices") from exc
             usage_raw = body.get("usage") or {}
+            prompt_tokens = int(usage_raw.get("prompt_tokens") or 0)
+            completion_tokens = int(usage_raw.get("completion_tokens") or 0)
+            total_tokens = int(usage_raw.get("total_tokens") or 0)
+            logger.info(
+                "deepseek_generate_completed",
+                extra={
+                    "model": body.get("model") or self._settings.deepseek_model,
+                    "response_id": body.get("id"),
+                    "prompt_tokens": prompt_tokens,
+                    "completion_tokens": completion_tokens,
+                    "total_tokens": total_tokens,
+                },
+            )
             usage = TokenUsage(
-                prompt_tokens=int(usage_raw.get("prompt_tokens") or 0),
-                completion_tokens=int(usage_raw.get("completion_tokens") or 0),
-                total_tokens=int(usage_raw.get("total_tokens") or 0),
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=total_tokens,
             )
             return LLMResponse(
                 content=content or "", usage=usage, model=self._settings.deepseek_model
