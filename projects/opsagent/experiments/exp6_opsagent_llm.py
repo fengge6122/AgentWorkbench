@@ -8,7 +8,7 @@ and never printed.
 
 Run (local archive layout):
   cd D:/ResumeArchive/projects/opsagent/source
-  ../../../../venvs/ops312/Scripts/python.exe ../experiments/exp6_opsagent_llm.py
+  D:/ResumeArchive/venvs/ops312/Scripts/python.exe ../experiments/exp6_opsagent_llm.py
 """
 from __future__ import annotations
 
