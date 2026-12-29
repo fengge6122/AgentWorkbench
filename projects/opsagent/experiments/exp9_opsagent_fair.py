@@ -34,6 +34,10 @@ The only in-process patches to upstream files are:
 
 Run from the opsagent project root:
   <venv>/python.exe experiments/exp9_opsagent_fair.py
+  # rerun only the adversarial set (e.g. after the API balance was refilled) and
+  # merge those rows back into a previous complete result:
+  <venv>/python.exe experiments/exp9_opsagent_fair.py --sets adversarial --rounds-std 0 \
+      --rounds-hard 2 --merge-from results/exp9_opsagent_fair_latest.json
 """
 from __future__ import annotations
 
@@ -295,8 +299,18 @@ async def main() -> None:
     ap.add_argument("--rounds-hard", type=int, default=2)
     ap.add_argument("--limit", type=int, default=0, help="debug: only first N cases per set")
     ap.add_argument("--arms", default="rule,pure,agent")
+    ap.add_argument("--sets", default="standard,adversarial",
+                    help="comma-separated sets to run: standard,adversarial (others can be merged back with --merge-from)")
+    ap.add_argument("--merge-from", default="",
+                    help="previous exp9 JSON whose rows for non-selected sets are kept; summary is recomputed over the union")
+    ap.add_argument("--out-name", default="",
+                    help="write to results/<out-name> instead of the timestamped file + latest (for smoke tests)")
     args = ap.parse_args()
     arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+    sets = [s.strip() for s in args.sets.split(",") if s.strip()]
+    for s in sets:
+        if s not in ("standard", "adversarial"):
+            raise SystemExit(f"unknown set {s!r}")
 
     key = load_deepseek_key()
     from langchain_core.callbacks import BaseCallbackHandler
@@ -436,7 +450,11 @@ async def main() -> None:
         hard = hard[:args.limit]
 
     cases = std + hard
-    plan = [("standard", r + 1) for r in range(args.rounds_std)] + [("adversarial", r + 1) for r in range(args.rounds_hard)]
+    plan = []
+    if "standard" in sets:
+        plan += [("standard", r + 1) for r in range(args.rounds_std)]
+    if "adversarial" in sets:
+        plan += [("adversarial", r + 1) for r in range(args.rounds_hard)]
 
     out: dict = {
         "experiment": "opsagent three-arm fair comparison v2 (unified labels/output, neutral workspace, error taxonomy)",
@@ -445,7 +463,20 @@ async def main() -> None:
             "model": "deepseek-chat", "temperature": 0,
             "label_space": ALL_KINDS + ["clean"],
             "sets": {"standard": len(std), "adversarial": len(hard)},
-            "rounds": {"standard": args.rounds_std, "adversarial": args.rounds_hard},
+            "rounds": {
+                "standard": args.rounds_std if "standard" in sets else 0,
+                "adversarial": args.rounds_hard if "adversarial" in sets else 0,
+            },
+            "ran_in_this_invocation": list(sets),
+            "merged_from": args.merge_from or None,
+            "provenance": [{
+                "sets": list(sets),
+                "rounds": {
+                    "standard": args.rounds_std if "standard" in sets else 0,
+                    "adversarial": args.rounds_hard if "adversarial" in sets else 0,
+                },
+                "started_at": datetime.now().isoformat(timespec="seconds"),
+            }],
             "input_policy": "identical raw log text to all arms; 12000-char cap applies to all (longest log is < 3 KB)",
             "agent_patches_in_process": [
                 "agent._build_llm -> ChatOpenAI(deepseek-chat)",
@@ -492,6 +523,24 @@ async def main() -> None:
                 print(f"[{set_name[:3]} r{rnd}] {case['id']:34s} exp={case['expected']:24s} "
                       f"rule={brief('rule'):28s} pure={brief('pure_llm'):28s} agent={brief('rule_plus_agent'):28s}",
                       flush=True)
+
+    # ---------------- optional merge with a previous run ----------------
+    if args.merge_from:
+        prev = json.loads(Path(args.merge_from).read_text(encoding="utf-8"))
+        kept = [r for r in prev.get("rows", []) if r["set"] not in sets]
+        order = {c["id"]: i for i, c in enumerate(cases)}
+        merged = kept + out["rows"]
+        merged.sort(key=lambda r: (0 if r["set"] == "standard" else 1, r["round"], order.get(r["case"], 999)))
+        out["rows"] = merged
+        prev_meta = prev.get("meta", {})
+        prov_prev = prev_meta.get("provenance") or [{
+            "sets": list(prev_meta.get("ran_in_this_invocation") or ["standard", "adversarial"]),
+            "rounds": prev_meta.get("rounds", {}),
+            "started_at": prev.get("started_at"),
+        }]
+        out["meta"]["provenance"] = prov_prev + out["meta"]["provenance"]
+        for s in ("standard", "adversarial"):
+            out["meta"]["rounds"][s] = len({r["round"] for r in out["rows"] if r["set"] == s})
 
     # ---------------- summaries ----------------
     def pct(values: list[float], p: float) -> float:
@@ -559,12 +608,16 @@ async def main() -> None:
 
     stamp = datetime.now().strftime("%Y%m%dT%H%M%S")
     text = json.dumps(out, ensure_ascii=False, indent=2)
-    (OUT / f"exp9_opsagent_fair_{stamp}.json").write_text(text, encoding="utf-8")
-    (OUT / "exp9_opsagent_fair_latest.json").write_text(text, encoding="utf-8")
+    if args.out_name:
+        (OUT / args.out_name).write_text(text, encoding="utf-8")
+        print("saved", OUT / args.out_name)
+    else:
+        (OUT / f"exp9_opsagent_fair_{stamp}.json").write_text(text, encoding="utf-8")
+        (OUT / "exp9_opsagent_fair_latest.json").write_text(text, encoding="utf-8")
     print("\n===== SUMMARY =====")
     print(json.dumps(summary, ensure_ascii=False, indent=1))
     print(json.dumps(stability, ensure_ascii=False, indent=1))
-    print("saved", OUT / "exp9_opsagent_fair_latest.json")
+    print("saved", OUT / (args.out_name or "exp9_opsagent_fair_latest.json"))
 
 
 if __name__ == "__main__":
