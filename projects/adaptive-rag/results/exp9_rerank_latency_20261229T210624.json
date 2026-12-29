@@ -1,0 +1,6609 @@
+{
+  "experiment": "rerank latency vs retrieval quality: candidate depth (5 vs 8) + RRF-margin confidence gate",
+  "generated_at": "2026-12-29T21:06:24",
+  "settings": {
+    "n_queries": 65,
+    "top_k": 5,
+    "repeats": 3,
+    "warmup": 5,
+    "hybrid": "BM25 + bge-small-zh-v1.5 dense, RRF k=60; each sub-retriever returns top_d",
+    "cross_encoder": "bge-reranker-base",
+    "depths": [
+      5,
+      8
+    ],
+    "gate_depth": 8,
+    "gate_feature": "RRF score margin s1 - s2 of the depth-8 pool (no extra retrieval call)",
+    "gate_rule": "skip CE and return hybrid top-5 when margin >= tau",
+    "gate_tau_selection": "offline sweep on the same 65 queries; pick max skip rate keeping ce_depth8 P@1",
+    "note": "quality and latency use the same functions: pool for depth d = hybrid.retrieve(top_k=d), CE reranks that pool and keeps top-5; latency is end-to-end (hybrid + optional CE), interleaved across configs with 3 repeats per query."
+  },
+  "quality": {
+    "hybrid_depth5": {
+      "precision_at_1": 0.8308,
+      "recall_at_3": 0.9462,
+      "hit_at_1": 0.8308,
+      "mrr": 0.8923
+    },
+    "ce_depth5": {
+      "precision_at_1": 0.8923,
+      "recall_at_3": 0.9615,
+      "hit_at_1": 0.8923,
+      "mrr": 0.9295
+    },
+    "ce_depth8": {
+      "precision_at_1": 0.8923,
+      "recall_at_3": 0.9615,
+      "hit_at_1": 0.8923,
+      "mrr": 0.9321
+    }
+  },
+  "gate_sweep": [
+    {
+      "tau_rrf_margin": 0.0,
+      "skip_rate": 1.0,
+      "precision_at_1": 0.8308,
+      "recall_at_3": 0.9308,
+      "mrr": 0.889
+    },
+    {
+      "tau_rrf_margin": 8e-06,
+      "skip_rate": 0.9077,
+      "precision_at_1": 0.8154,
+      "recall_at_3": 0.9308,
+      "mrr": 0.8851
+    },
+    {
+      "tau_rrf_margin": 1.6e-05,
+      "skip_rate": 0.8923,
+      "precision_at_1": 0.8,
+      "recall_at_3": 0.9308,
+      "mrr": 0.8774
+    },
+    {
+      "tau_rrf_margin": 3.7e-05,
+      "skip_rate": 0.8769,
+      "precision_at_1": 0.8,
+      "recall_at_3": 0.9308,
+      "mrr": 0.8774
+    },
+    {
+      "tau_rrf_margin": 0.000209,
+      "skip_rate": 0.8615,
+      "precision_at_1": 0.8,
+      "recall_at_3": 0.9308,
+      "mrr": 0.8774
+    },
+    {
+      "tau_rrf_margin": 0.00024,
+      "skip_rate": 0.8462,
+      "precision_at_1": 0.8154,
+      "recall_at_3": 0.9308,
+      "mrr": 0.8851
+    },
+    {
+      "tau_rrf_margin": 0.000248,
+      "skip_rate": 0.8308,
+      "precision_at_1": 0.8154,
+      "recall_at_3": 0.9308,
+      "mrr": 0.8851
+    },
+    {
+      "tau_rrf_margin": 0.000256,
+      "skip_rate": 0.8154,
+      "precision_at_1": 0.8154,
+      "recall_at_3": 0.9308,
+      "mrr": 0.8851
+    },
+    {
+      "tau_rrf_margin": 0.000264,
+      "skip_rate": 0.7385,
+      "precision_at_1": 0.8615,
+      "recall_at_3": 0.9308,
+      "mrr": 0.9108
+    },
+    {
+      "tau_rrf_margin": 0.000457,
+      "skip_rate": 0.7077,
+      "precision_at_1": 0.8615,
+      "recall_at_3": 0.9308,
+      "mrr": 0.9108
+    },
+    {
+      "tau_rrf_margin": 0.000529,
+      "skip_rate": 0.6923,
+      "precision_at_1": 0.8769,
+      "recall_at_3": 0.9462,
+      "mrr": 0.9231
+    },
+    {
+      "tau_rrf_margin": 0.000721,
+      "skip_rate": 0.4923,
+      "precision_at_1": 0.8615,
+      "recall_at_3": 0.9462,
+      "mrr": 0.9154
+    },
+    {
+      "tau_rrf_margin": 0.000785,
+      "skip_rate": 0.4769,
+      "precision_at_1": 0.8769,
+      "recall_at_3": 0.9462,
+      "mrr": 0.9231
+    },
+    {
+      "tau_rrf_margin": 0.000977,
+      "skip_rate": 0.3077,
+      "precision_at_1": 0.8769,
+      "recall_at_3": 0.9615,
+      "mrr": 0.9244
+    },
+    {
+      "tau_rrf_margin": 0.001033,
+      "skip_rate": 0.2923,
+      "precision_at_1": 0.8769,
+      "recall_at_3": 0.9615,
+      "mrr": 0.9244
+    },
+    {
+      "tau_rrf_margin": 0.001041,
+      "skip_rate": 0.1846,
+      "precision_at_1": 0.8769,
+      "recall_at_3": 0.9615,
+      "mrr": 0.9244
+    },
+    {
+      "tau_rrf_margin": 0.001273,
+      "skip_rate": 0.1385,
+      "precision_at_1": 0.8769,
+      "recall_at_3": 0.9615,
+      "mrr": 0.9244
+    },
+    {
+      "tau_rrf_margin": 0.001289,
+      "skip_rate": 0.1077,
+      "precision_at_1": 0.8769,
+      "recall_at_3": 0.9615,
+      "mrr": 0.9244
+    },
+    {
+      "tau_rrf_margin": 0.001529,
+      "skip_rate": 0.0923,
+      "precision_at_1": 0.8769,
+      "recall_at_3": 0.9615,
+      "mrr": 0.9244
+    },
+    {
+      "tau_rrf_margin": 0.001537,
+      "skip_rate": 0.0769,
+      "precision_at_1": 0.8769,
+      "recall_at_3": 0.9615,
+      "mrr": 0.9244
+    },
+    {
+      "tau_rrf_margin": 0.002477,
+      "skip_rate": 0.0615,
+      "precision_at_1": 0.8769,
+      "recall_at_3": 0.9615,
+      "mrr": 0.9244
+    },
+    {
+      "tau_rrf_margin": 0.014442,
+      "skip_rate": 0.0462,
+      "precision_at_1": 0.8769,
+      "recall_at_3": 0.9615,
+      "mrr": 0.9244
+    },
+    {
+      "tau_rrf_margin": 0.016658,
+      "skip_rate": 0.0308,
+      "precision_at_1": 0.8923,
+      "recall_at_3": 0.9615,
+      "mrr": 0.9321
+    }
+  ],
+  "gate_chosen": {
+    "tau_rrf_margin": 0.016658,
+    "skip_rate": 0.0308,
+    "precision_at_1": 0.8923,
+    "recall_at_3": 0.9615,
+    "mrr": 0.9321
+  },
+  "timing": {
+    "hybrid_only": {
+      "n": 65,
+      "mean_ms": 32.2,
+      "p50_ms": 25.9,
+      "p95_ms": 59.6
+    },
+    "ce_depth5": {
+      "n": 65,
+      "mean_ms": 334.8,
+      "p50_ms": 294.0,
+      "p95_ms": 518.8
+    },
+    "ce_depth8": {
+      "n": 65,
+      "mean_ms": 485.3,
+      "p50_ms": 416.9,
+      "p95_ms": 777.8
+    },
+    "gate": {
+      "n": 65,
+      "mean_ms": 486.7,
+      "p50_ms": 428.8,
+      "p95_ms": 813.8
+    }
+  },
+  "per_query": [
+    {
+      "id": "r001",
+      "query": "定制商品能不能七天无理由退货",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "return_policy_2f2e66b9_01",
+            "stem": "return_policy",
+            "rrf_score": 0.032266,
+            "ce_score": 0.994471
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_02",
+            "stem": "return_policy",
+            "rrf_score": 0.032018,
+            "ce_score": 0.999607
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.032002,
+            "ce_score": 0.989303
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_03",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.016129,
+            "ce_score": 0.252532
+          },
+          {
+            "chunk_id": "cross_border_60f6605a_02",
+            "stem": "cross_border",
+            "rrf_score": 0.015625,
+            "ce_score": 0.992473
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "return_policy_2f2e66b9_01",
+            "stem": "return_policy",
+            "rrf_score": 0.032266,
+            "ce_score": 0.994471
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_02",
+            "stem": "return_policy",
+            "rrf_score": 0.032018,
+            "ce_score": 0.999607
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.032002,
+            "ce_score": 0.989303
+          },
+          {
+            "chunk_id": "cross_border_60f6605a_02",
+            "stem": "cross_border",
+            "rrf_score": 0.03055,
+            "ce_score": 0.992473
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_05",
+            "stem": "return_policy",
+            "rrf_score": 0.030536,
+            "ce_score": 0.970095
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_03",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.016129,
+            "ce_score": 0.252532
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_03",
+            "stem": "repair_onsite",
+            "rrf_score": 0.015385,
+            "ce_score": 0.431515
+          },
+          {
+            "chunk_id": "pickup_return_d230b6de_03",
+            "stem": "pickup_return",
+            "rrf_score": 0.015152,
+            "ce_score": 0.822374
+          }
+        ]
+      },
+      "rrf_top1": 0.032266,
+      "rrf_top2": 0.032018,
+      "rrf_margin": 0.000248,
+      "latency_ms": {
+        "hybrid_only": 49.5,
+        "ce_depth5": 503.7,
+        "ce_depth8": 764.2,
+        "gate": 706.4
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r002",
+      "query": "满59包邮吗偏远地区呢",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "shipping_6c5f3232_01",
+            "stem": "shipping",
+            "rrf_score": 0.032787,
+            "ce_score": 0.998538
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_02",
+            "stem": "shipping_cod",
+            "rrf_score": 0.032002,
+            "ce_score": 0.640945
+          },
+          {
+            "chunk_id": "coupons_2d68704d_01",
+            "stem": "coupons",
+            "rrf_score": 0.032002,
+            "ce_score": 0.990135
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_02",
+            "stem": "promo_stacking",
+            "rrf_score": 0.015625,
+            "ce_score": 0.865468
+          },
+          {
+            "chunk_id": "shipping_remote_104aa5d1_03",
+            "stem": "shipping_remote",
+            "rrf_score": 0.015625,
+            "ce_score": 0.051459
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "shipping_6c5f3232_01",
+            "stem": "shipping",
+            "rrf_score": 0.032787,
+            "ce_score": 0.998538
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_02",
+            "stem": "shipping_cod",
+            "rrf_score": 0.032002,
+            "ce_score": 0.640945
+          },
+          {
+            "chunk_id": "coupons_2d68704d_01",
+            "stem": "coupons",
+            "rrf_score": 0.032002,
+            "ce_score": 0.990135
+          },
+          {
+            "chunk_id": "shipping_remote_104aa5d1_03",
+            "stem": "shipping_remote",
+            "rrf_score": 0.030777,
+            "ce_score": 0.051459
+          },
+          {
+            "chunk_id": "shipping_split_5cae1477_01",
+            "stem": "shipping_split",
+            "rrf_score": 0.03009,
+            "ce_score": 0.153424
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_00",
+            "stem": "shipping",
+            "rrf_score": 0.029857,
+            "ce_score": 0.149747
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_01",
+            "stem": "shipping_address",
+            "rrf_score": 0.029851,
+            "ce_score": 0.075319
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_02",
+            "stem": "promo_stacking",
+            "rrf_score": 0.015625,
+            "ce_score": 0.865468
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032002,
+      "rrf_margin": 0.000785,
+      "latency_ms": {
+        "hybrid_only": 50.3,
+        "ce_depth5": 446.2,
+        "ce_depth8": 670.1,
+        "gate": 739.2
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r003",
+      "query": "质量问题运费谁承担",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "pickup_return_d230b6de_03",
+            "stem": "pickup_return",
+            "rrf_score": 0.032522,
+            "ce_score": 0.988603
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_02",
+            "stem": "return_custom",
+            "rrf_score": 0.032266,
+            "ce_score": 0.973927
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_03",
+            "stem": "return_policy",
+            "rrf_score": 0.031514,
+            "ce_score": 0.995663
+          },
+          {
+            "chunk_id": "exchange_size_216f0802_02",
+            "stem": "exchange_size",
+            "rrf_score": 0.03125,
+            "ce_score": 0.638822
+          },
+          {
+            "chunk_id": "cross_border_60f6605a_02",
+            "stem": "cross_border",
+            "rrf_score": 0.015873,
+            "ce_score": 0.97457
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "pickup_return_d230b6de_03",
+            "stem": "pickup_return",
+            "rrf_score": 0.032522,
+            "ce_score": 0.988603
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_02",
+            "stem": "return_custom",
+            "rrf_score": 0.032266,
+            "ce_score": 0.973927
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_03",
+            "stem": "return_policy",
+            "rrf_score": 0.031514,
+            "ce_score": 0.995663
+          },
+          {
+            "chunk_id": "exchange_size_216f0802_02",
+            "stem": "exchange_size",
+            "rrf_score": 0.03125,
+            "ce_score": 0.638822
+          },
+          {
+            "chunk_id": "cross_border_60f6605a_02",
+            "stem": "cross_border",
+            "rrf_score": 0.031025,
+            "ce_score": 0.97457
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_03",
+            "stem": "shipping_cod",
+            "rrf_score": 0.015385,
+            "ce_score": 0.800356
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_01",
+            "stem": "return_policy",
+            "rrf_score": 0.015152,
+            "ce_score": 0.976803
+          },
+          {
+            "chunk_id": "size_guide_d5cd5f47_03",
+            "stem": "size_guide",
+            "rrf_score": 0.014925,
+            "ce_score": 0.145029
+          }
+        ]
+      },
+      "rrf_top1": 0.032522,
+      "rrf_top2": 0.032266,
+      "rrf_margin": 0.000256,
+      "latency_ms": {
+        "hybrid_only": 48.1,
+        "ce_depth5": 530.3,
+        "ce_depth8": 757.5,
+        "gate": 636.5
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r004",
+      "query": "电子发票多久能开",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "invoice_vat_d600f1a3_00",
+            "stem": "invoice_vat",
+            "rrf_score": 0.032522,
+            "ce_score": 0.996205
+          },
+          {
+            "chunk_id": "faq_1021b2da_01",
+            "stem": "faq",
+            "rrf_score": 0.032266,
+            "ce_score": 0.997653
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_02",
+            "stem": "packaging_gift",
+            "rrf_score": 0.016129,
+            "ce_score": 0.089296
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_01",
+            "stem": "invoice_vat",
+            "rrf_score": 0.015873,
+            "ce_score": 0.514918
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_02",
+            "stem": "return_apparel",
+            "rrf_score": 0.015625,
+            "ce_score": 3.7e-05
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "invoice_vat_d600f1a3_00",
+            "stem": "invoice_vat",
+            "rrf_score": 0.032522,
+            "ce_score": 0.996205
+          },
+          {
+            "chunk_id": "faq_1021b2da_01",
+            "stem": "faq",
+            "rrf_score": 0.032266,
+            "ce_score": 0.997653
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_02",
+            "stem": "packaging_gift",
+            "rrf_score": 0.016129,
+            "ce_score": 0.089296
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_01",
+            "stem": "invoice_vat",
+            "rrf_score": 0.015873,
+            "ce_score": 0.514918
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_02",
+            "stem": "return_apparel",
+            "rrf_score": 0.015625,
+            "ce_score": 3.7e-05
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_02",
+            "stem": "invoice_vat",
+            "rrf_score": 0.015625,
+            "ce_score": 0.157502
+          },
+          {
+            "chunk_id": "account_security_afb16737_00",
+            "stem": "account_security",
+            "rrf_score": 0.015385,
+            "ce_score": 0.000296
+          },
+          {
+            "chunk_id": "missing_wrong_item_3dcbac87_01",
+            "stem": "missing_wrong_item",
+            "rrf_score": 0.015385,
+            "ce_score": 0.084129
+          }
+        ]
+      },
+      "rrf_top1": 0.032522,
+      "rrf_top2": 0.032266,
+      "rrf_margin": 0.000256,
+      "latency_ms": {
+        "hybrid_only": 43.4,
+        "ce_depth5": 506.5,
+        "ce_depth8": 777.8,
+        "gate": 810.6
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r005",
+      "query": "数码保修多长时间",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.032787,
+            "ce_score": 0.998996
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_01",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.031754,
+            "ce_score": 0.5235
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_02",
+            "stem": "warranty",
+            "rrf_score": 0.016129,
+            "ce_score": 0.233494
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.015873,
+            "ce_score": 0.235418
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_01",
+            "stem": "repair_onsite",
+            "rrf_score": 0.015873,
+            "ce_score": 0.329697
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.032787,
+            "ce_score": 0.998996
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_01",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.031754,
+            "ce_score": 0.5235
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_02",
+            "stem": "warranty",
+            "rrf_score": 0.031054,
+            "ce_score": 0.233494
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.031025,
+            "ce_score": 0.235418
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_01",
+            "stem": "warranty_battery",
+            "rrf_score": 0.03009,
+            "ce_score": 0.051339
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_01",
+            "stem": "repair_onsite",
+            "rrf_score": 0.015873,
+            "ce_score": 0.329697
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_02",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.015625,
+            "ce_score": 0.004286
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_03",
+            "stem": "return_electronics",
+            "rrf_score": 0.015385,
+            "ce_score": 0.328754
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.031754,
+      "rrf_margin": 0.001033,
+      "latency_ms": {
+        "hybrid_only": 49.1,
+        "ce_depth5": 478.5,
+        "ce_depth8": 662.1,
+        "gate": 628.9
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r006",
+      "query": "花呗可以分期吗",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "faq_1021b2da_00",
+            "stem": "faq",
+            "rrf_score": 0.032522,
+            "ce_score": 0.371278
+          },
+          {
+            "chunk_id": "payment_methods_82a85cb2_02",
+            "stem": "payment_methods",
+            "rrf_score": 0.032522,
+            "ce_score": 0.048711
+          },
+          {
+            "chunk_id": "installment_huabei_55f3f6f1_03",
+            "stem": "installment_huabei",
+            "rrf_score": 0.031498,
+            "ce_score": 0.01888
+          },
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_01",
+            "stem": "refund_timeline",
+            "rrf_score": 0.031258,
+            "ce_score": 3.7e-05
+          },
+          {
+            "chunk_id": "installment_huabei_55f3f6f1_02",
+            "stem": "installment_huabei",
+            "rrf_score": 0.015625,
+            "ce_score": 0.02199
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "faq_1021b2da_00",
+            "stem": "faq",
+            "rrf_score": 0.032522,
+            "ce_score": 0.371278
+          },
+          {
+            "chunk_id": "payment_methods_82a85cb2_02",
+            "stem": "payment_methods",
+            "rrf_score": 0.032522,
+            "ce_score": 0.048711
+          },
+          {
+            "chunk_id": "installment_huabei_55f3f6f1_03",
+            "stem": "installment_huabei",
+            "rrf_score": 0.031498,
+            "ce_score": 0.01888
+          },
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_01",
+            "stem": "refund_timeline",
+            "rrf_score": 0.031258,
+            "ce_score": 3.7e-05
+          },
+          {
+            "chunk_id": "installment_huabei_55f3f6f1_02",
+            "stem": "installment_huabei",
+            "rrf_score": 0.015625,
+            "ce_score": 0.02199
+          },
+          {
+            "chunk_id": "account_security_afb16737_00",
+            "stem": "account_security",
+            "rrf_score": 0.015385,
+            "ce_score": 0.000261
+          },
+          {
+            "chunk_id": "account_security_afb16737_01",
+            "stem": "account_security",
+            "rrf_score": 0.015152,
+            "ce_score": 3.7e-05
+          },
+          {
+            "chunk_id": "points_expiry_52095870_01",
+            "stem": "points_expiry",
+            "rrf_score": 0.015152,
+            "ce_score": 0.004273
+          }
+        ]
+      },
+      "rrf_top1": 0.032522,
+      "rrf_top2": 0.032522,
+      "rrf_margin": 0.0,
+      "latency_ms": {
+        "hybrid_only": 48.4,
+        "ce_depth5": 487.7,
+        "ce_depth8": 708.1,
+        "gate": 763.2
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r007",
+      "query": "订单多久不支付会取消",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "faq_1021b2da_00",
+            "stem": "faq",
+            "rrf_score": 0.032787,
+            "ce_score": 0.988689
+          },
+          {
+            "chunk_id": "shipping_split_5cae1477_02",
+            "stem": "shipping_split",
+            "rrf_score": 0.032258,
+            "ce_score": 0.468335
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_03",
+            "stem": "promo_stacking",
+            "rrf_score": 0.031498,
+            "ce_score": 0.686607
+          },
+          {
+            "chunk_id": "payment_methods_82a85cb2_03",
+            "stem": "payment_methods",
+            "rrf_score": 0.015873,
+            "ce_score": 0.597806
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_01",
+            "stem": "shipping_address",
+            "rrf_score": 0.015625,
+            "ce_score": 0.012052
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "faq_1021b2da_00",
+            "stem": "faq",
+            "rrf_score": 0.032787,
+            "ce_score": 0.988689
+          },
+          {
+            "chunk_id": "shipping_split_5cae1477_02",
+            "stem": "shipping_split",
+            "rrf_score": 0.032258,
+            "ce_score": 0.468335
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_03",
+            "stem": "promo_stacking",
+            "rrf_score": 0.031498,
+            "ce_score": 0.686607
+          },
+          {
+            "chunk_id": "payment_methods_82a85cb2_03",
+            "stem": "payment_methods",
+            "rrf_score": 0.031025,
+            "ce_score": 0.597806
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_01",
+            "stem": "shipping_address",
+            "rrf_score": 0.015625,
+            "ce_score": 0.012052
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_02",
+            "stem": "live_presale",
+            "rrf_score": 0.015385,
+            "ce_score": 0.86511
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_03",
+            "stem": "repair_onsite",
+            "rrf_score": 0.015385,
+            "ce_score": 0.637479
+          },
+          {
+            "chunk_id": "account_security_afb16737_03",
+            "stem": "account_security",
+            "rrf_score": 0.015152,
+            "ce_score": 0.93973
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032258,
+      "rrf_margin": 0.000529,
+      "latency_ms": {
+        "hybrid_only": 44.1,
+        "ce_depth5": 410.6,
+        "ce_depth8": 631.1,
+        "gate": 611.2
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r008",
+      "query": "积分怎么抵钱",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "faq_1021b2da_02",
+            "stem": "faq",
+            "rrf_score": 0.032266,
+            "ce_score": 0.804383
+          },
+          {
+            "chunk_id": "coupons_2d68704d_02",
+            "stem": "coupons",
+            "rrf_score": 0.032258,
+            "ce_score": 0.47142
+          },
+          {
+            "chunk_id": "points_expiry_52095870_01",
+            "stem": "points_expiry",
+            "rrf_score": 0.03125,
+            "ce_score": 0.252989
+          },
+          {
+            "chunk_id": "payment_methods_82a85cb2_02",
+            "stem": "payment_methods",
+            "rrf_score": 0.016393,
+            "ce_score": 0.197366
+          },
+          {
+            "chunk_id": "points_expiry_52095870_03",
+            "stem": "points_expiry",
+            "rrf_score": 0.015873,
+            "ce_score": 0.7359
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "faq_1021b2da_02",
+            "stem": "faq",
+            "rrf_score": 0.032266,
+            "ce_score": 0.804383
+          },
+          {
+            "chunk_id": "coupons_2d68704d_02",
+            "stem": "coupons",
+            "rrf_score": 0.032258,
+            "ce_score": 0.47142
+          },
+          {
+            "chunk_id": "payment_methods_82a85cb2_02",
+            "stem": "payment_methods",
+            "rrf_score": 0.031319,
+            "ce_score": 0.197366
+          },
+          {
+            "chunk_id": "points_expiry_52095870_01",
+            "stem": "points_expiry",
+            "rrf_score": 0.03125,
+            "ce_score": 0.252989
+          },
+          {
+            "chunk_id": "points_expiry_52095870_03",
+            "stem": "points_expiry",
+            "rrf_score": 0.031025,
+            "ce_score": 0.7359
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_03",
+            "stem": "return_custom",
+            "rrf_score": 0.03009,
+            "ce_score": 0.731142
+          },
+          {
+            "chunk_id": "points_expiry_52095870_02",
+            "stem": "points_expiry",
+            "rrf_score": 0.030077,
+            "ce_score": 0.775395
+          },
+          {
+            "chunk_id": "points_expiry_52095870_00",
+            "stem": "points_expiry",
+            "rrf_score": 0.015385,
+            "ce_score": 0.862232
+          }
+        ]
+      },
+      "rrf_top1": 0.032266,
+      "rrf_top2": 0.032258,
+      "rrf_margin": 8e-06,
+      "latency_ms": {
+        "hybrid_only": 58.6,
+        "ce_depth5": 396.9,
+        "ce_depth8": 585.9,
+        "gate": 555.1
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r009",
+      "query": "客服工作时间到几点",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "return_policy_2f2e66b9_03",
+            "stem": "return_policy",
+            "rrf_score": 0.016393,
+            "ce_score": 0.042191
+          },
+          {
+            "chunk_id": "handoff_hours_2d7a34e9_01",
+            "stem": "handoff_hours",
+            "rrf_score": 0.016393,
+            "ce_score": 0.939561
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_02",
+            "stem": "shipping",
+            "rrf_score": 0.016129,
+            "ce_score": 0.087731
+          },
+          {
+            "chunk_id": "complaint_sla_f6fe97f8_01",
+            "stem": "complaint_sla",
+            "rrf_score": 0.016129,
+            "ce_score": 0.759007
+          },
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_02",
+            "stem": "refund_timeline",
+            "rrf_score": 0.015873,
+            "ce_score": 0.00362
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "shipping_6c5f3232_02",
+            "stem": "shipping",
+            "rrf_score": 0.030835,
+            "ce_score": 0.087731
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_03",
+            "stem": "shipping",
+            "rrf_score": 0.030798,
+            "ce_score": 0.109526
+          },
+          {
+            "chunk_id": "logistics_exception_b97f65d5_00",
+            "stem": "logistics_exception",
+            "rrf_score": 0.030331,
+            "ce_score": 0.166913
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_03",
+            "stem": "return_policy",
+            "rrf_score": 0.016393,
+            "ce_score": 0.042191
+          },
+          {
+            "chunk_id": "handoff_hours_2d7a34e9_01",
+            "stem": "handoff_hours",
+            "rrf_score": 0.016393,
+            "ce_score": 0.939561
+          },
+          {
+            "chunk_id": "complaint_sla_f6fe97f8_01",
+            "stem": "complaint_sla",
+            "rrf_score": 0.016129,
+            "ce_score": 0.759007
+          },
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_02",
+            "stem": "refund_timeline",
+            "rrf_score": 0.015873,
+            "ce_score": 0.00362
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_01",
+            "stem": "shipping_address",
+            "rrf_score": 0.015625,
+            "ce_score": 4.1e-05
+          }
+        ]
+      },
+      "rrf_top1": 0.030835,
+      "rrf_top2": 0.030798,
+      "rrf_margin": 3.7e-05,
+      "latency_ms": {
+        "hybrid_only": 49.8,
+        "ce_depth5": 494.0,
+        "ce_depth8": 692.4,
+        "gate": 703.7
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r010",
+      "query": "夜间能不能审核退款",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "faq_1021b2da_03",
+            "stem": "faq",
+            "rrf_score": 0.032787,
+            "ce_score": 0.996537
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_03",
+            "stem": "return_policy",
+            "rrf_score": 0.031498,
+            "ce_score": 0.083013
+          },
+          {
+            "chunk_id": "return_food_287bf71d_03",
+            "stem": "return_food",
+            "rrf_score": 0.016129,
+            "ce_score": 0.106379
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.016129,
+            "ce_score": 0.256707
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_03",
+            "stem": "repair_onsite",
+            "rrf_score": 0.015873,
+            "ce_score": 0.069635
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "faq_1021b2da_03",
+            "stem": "faq",
+            "rrf_score": 0.032787,
+            "ce_score": 0.996537
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_03",
+            "stem": "return_policy",
+            "rrf_score": 0.031498,
+            "ce_score": 0.083013
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.031054,
+            "ce_score": 0.256707
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_03",
+            "stem": "return_electronics",
+            "rrf_score": 0.029857,
+            "ce_score": 0.128203
+          },
+          {
+            "chunk_id": "return_food_287bf71d_03",
+            "stem": "return_food",
+            "rrf_score": 0.016129,
+            "ce_score": 0.106379
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_03",
+            "stem": "repair_onsite",
+            "rrf_score": 0.015873,
+            "ce_score": 0.069635
+          },
+          {
+            "chunk_id": "handoff_hours_2d7a34e9_01",
+            "stem": "handoff_hours",
+            "rrf_score": 0.015625,
+            "ce_score": 0.323681
+          },
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_01",
+            "stem": "refund_timeline",
+            "rrf_score": 0.015385,
+            "ce_score": 0.032496
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.031498,
+      "rrf_margin": 0.001289,
+      "latency_ms": {
+        "hybrid_only": 57.3,
+        "ce_depth5": 491.3,
+        "ce_depth8": 749.5,
+        "gate": 770.8
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r011",
+      "query": "拆封的数码产品能无理由退吗",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "return_policy_2f2e66b9_05",
+            "stem": "return_policy",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999742
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_01",
+            "stem": "return_policy",
+            "rrf_score": 0.032258,
+            "ce_score": 0.972634
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_03",
+            "stem": "shipping_cod",
+            "rrf_score": 0.015873,
+            "ce_score": 0.800884
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_02",
+            "stem": "return_electronics",
+            "rrf_score": 0.015873,
+            "ce_score": 0.635278
+          },
+          {
+            "chunk_id": "return_food_287bf71d_02",
+            "stem": "return_food",
+            "rrf_score": 0.015625,
+            "ce_score": 0.817867
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "return_policy_2f2e66b9_05",
+            "stem": "return_policy",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999742
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_01",
+            "stem": "return_policy",
+            "rrf_score": 0.032258,
+            "ce_score": 0.972634
+          },
+          {
+            "chunk_id": "return_food_287bf71d_02",
+            "stem": "return_food",
+            "rrf_score": 0.03055,
+            "ce_score": 0.817867
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_03",
+            "stem": "shipping_cod",
+            "rrf_score": 0.015873,
+            "ce_score": 0.800884
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_02",
+            "stem": "return_electronics",
+            "rrf_score": 0.015873,
+            "ce_score": 0.635278
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.015625,
+            "ce_score": 0.84034
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_02",
+            "stem": "return_apparel",
+            "rrf_score": 0.015385,
+            "ce_score": 0.899234
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_02",
+            "stem": "return_policy",
+            "rrf_score": 0.015385,
+            "ce_score": 0.838661
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032258,
+      "rrf_margin": 0.000529,
+      "latency_ms": {
+        "hybrid_only": 62.1,
+        "ce_depth5": 518.8,
+        "ce_depth8": 828.1,
+        "gate": 823.3
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r012",
+      "query": "质量问题要在几天内提交凭证",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "return_electronics_ecb5e89c_03",
+            "stem": "return_electronics",
+            "rrf_score": 0.032522,
+            "ce_score": 0.999084
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_03",
+            "stem": "return_policy",
+            "rrf_score": 0.032266,
+            "ce_score": 0.999387
+          },
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_02",
+            "stem": "refund_timeline",
+            "rrf_score": 0.032002,
+            "ce_score": 0.997915
+          },
+          {
+            "chunk_id": "exchange_size_216f0802_02",
+            "stem": "exchange_size",
+            "rrf_score": 0.015625,
+            "ce_score": 0.000924
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.015625,
+            "ce_score": 0.929608
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "return_electronics_ecb5e89c_03",
+            "stem": "return_electronics",
+            "rrf_score": 0.032522,
+            "ce_score": 0.999084
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_03",
+            "stem": "return_policy",
+            "rrf_score": 0.032266,
+            "ce_score": 0.999387
+          },
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_02",
+            "stem": "refund_timeline",
+            "rrf_score": 0.032002,
+            "ce_score": 0.997915
+          },
+          {
+            "chunk_id": "cross_border_60f6605a_02",
+            "stem": "cross_border",
+            "rrf_score": 0.03031,
+            "ce_score": 0.923542
+          },
+          {
+            "chunk_id": "exchange_size_216f0802_02",
+            "stem": "exchange_size",
+            "rrf_score": 0.015625,
+            "ce_score": 0.000924
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.015625,
+            "ce_score": 0.929608
+          },
+          {
+            "chunk_id": "cross_border_60f6605a_03",
+            "stem": "cross_border",
+            "rrf_score": 0.015385,
+            "ce_score": 0.02131
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_02",
+            "stem": "return_custom",
+            "rrf_score": 0.015152,
+            "ce_score": 0.017157
+          }
+        ]
+      },
+      "rrf_top1": 0.032522,
+      "rrf_top2": 0.032266,
+      "rrf_margin": 0.000256,
+      "latency_ms": {
+        "hybrid_only": 63.4,
+        "ce_depth5": 550.0,
+        "ce_depth8": 720.7,
+        "gate": 813.8
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r013",
+      "query": "超过7天又没有质量问题能退吗",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.032787,
+            "ce_score": 0.998566
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_03",
+            "stem": "return_electronics",
+            "rrf_score": 0.031258,
+            "ce_score": 0.975627
+          },
+          {
+            "chunk_id": "cross_border_60f6605a_02",
+            "stem": "cross_border",
+            "rrf_score": 0.03101,
+            "ce_score": 0.972838
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_02",
+            "stem": "return_custom",
+            "rrf_score": 0.016129,
+            "ce_score": 0.636407
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_02",
+            "stem": "return_policy",
+            "rrf_score": 0.016129,
+            "ce_score": 0.991439
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.032787,
+            "ce_score": 0.998566
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_03",
+            "stem": "return_electronics",
+            "rrf_score": 0.031258,
+            "ce_score": 0.975627
+          },
+          {
+            "chunk_id": "cross_border_60f6605a_02",
+            "stem": "cross_border",
+            "rrf_score": 0.03101,
+            "ce_score": 0.972838
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_03",
+            "stem": "warranty_battery",
+            "rrf_score": 0.030777,
+            "ce_score": 0.899985
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_02",
+            "stem": "return_custom",
+            "rrf_score": 0.016129,
+            "ce_score": 0.636407
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_02",
+            "stem": "return_policy",
+            "rrf_score": 0.016129,
+            "ce_score": 0.991439
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_03",
+            "stem": "shipping_cod",
+            "rrf_score": 0.015873,
+            "ce_score": 0.757457
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_03",
+            "stem": "return_policy",
+            "rrf_score": 0.015152,
+            "ce_score": 0.847638
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.031258,
+      "rrf_margin": 0.001529,
+      "latency_ms": {
+        "hybrid_only": 55.5,
+        "ce_depth5": 614.5,
+        "ce_depth8": 794.3,
+        "gate": 817.6
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r014",
+      "query": "贴身服饰洗了还能退吗",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "return_policy_2f2e66b9_05",
+            "stem": "return_policy",
+            "rrf_score": 0.032522,
+            "ce_score": 0.997989
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_01",
+            "stem": "return_apparel",
+            "rrf_score": 0.032266,
+            "ce_score": 0.818487
+          },
+          {
+            "chunk_id": "size_guide_d5cd5f47_02",
+            "stem": "size_guide",
+            "rrf_score": 0.03101,
+            "ce_score": 0.602198
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_03",
+            "stem": "packaging_gift",
+            "rrf_score": 0.016129,
+            "ce_score": 0.313124
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_02",
+            "stem": "return_apparel",
+            "rrf_score": 0.015873,
+            "ce_score": 0.455134
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "return_policy_2f2e66b9_05",
+            "stem": "return_policy",
+            "rrf_score": 0.032522,
+            "ce_score": 0.997989
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_01",
+            "stem": "return_apparel",
+            "rrf_score": 0.032266,
+            "ce_score": 0.818487
+          },
+          {
+            "chunk_id": "size_guide_d5cd5f47_02",
+            "stem": "size_guide",
+            "rrf_score": 0.03101,
+            "ce_score": 0.602198
+          },
+          {
+            "chunk_id": "return_food_287bf71d_02",
+            "stem": "return_food",
+            "rrf_score": 0.029857,
+            "ce_score": 0.157231
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_03",
+            "stem": "packaging_gift",
+            "rrf_score": 0.016129,
+            "ce_score": 0.313124
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_02",
+            "stem": "return_apparel",
+            "rrf_score": 0.015873,
+            "ce_score": 0.455134
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_01",
+            "stem": "live_presale",
+            "rrf_score": 0.015625,
+            "ce_score": 0.114617
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_03",
+            "stem": "warranty_battery",
+            "rrf_score": 0.015385,
+            "ce_score": 0.378502
+          }
+        ]
+      },
+      "rrf_top1": 0.032522,
+      "rrf_top2": 0.032266,
+      "rrf_margin": 0.000256,
+      "latency_ms": {
+        "hybrid_only": 23.4,
+        "ce_depth5": 316.7,
+        "ce_depth8": 416.9,
+        "gate": 418.2
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r015",
+      "query": "江浙沪多久发货",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "shipping_6c5f3232_00",
+            "stem": "shipping",
+            "rrf_score": 0.032787,
+            "ce_score": 0.99965
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_01",
+            "stem": "shipping_cod",
+            "rrf_score": 0.032258,
+            "ce_score": 0.582048
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_02",
+            "stem": "shipping",
+            "rrf_score": 0.031746,
+            "ce_score": 0.598082
+          },
+          {
+            "chunk_id": "shipping_split_5cae1477_02",
+            "stem": "shipping_split",
+            "rrf_score": 0.015625,
+            "ce_score": 0.001652
+          },
+          {
+            "chunk_id": "restock_notify_8fe4d981_01",
+            "stem": "restock_notify",
+            "rrf_score": 0.015625,
+            "ce_score": 0.257994
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "shipping_6c5f3232_00",
+            "stem": "shipping",
+            "rrf_score": 0.032787,
+            "ce_score": 0.99965
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_01",
+            "stem": "shipping_cod",
+            "rrf_score": 0.032258,
+            "ce_score": 0.582048
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_02",
+            "stem": "shipping",
+            "rrf_score": 0.031746,
+            "ce_score": 0.598082
+          },
+          {
+            "chunk_id": "cross_border_60f6605a_01",
+            "stem": "cross_border",
+            "rrf_score": 0.029857,
+            "ce_score": 0.371875
+          },
+          {
+            "chunk_id": "faq_1021b2da_03",
+            "stem": "faq",
+            "rrf_score": 0.029631,
+            "ce_score": 0.108512
+          },
+          {
+            "chunk_id": "shipping_split_5cae1477_02",
+            "stem": "shipping_split",
+            "rrf_score": 0.015625,
+            "ce_score": 0.001652
+          },
+          {
+            "chunk_id": "restock_notify_8fe4d981_01",
+            "stem": "restock_notify",
+            "rrf_score": 0.015625,
+            "ce_score": 0.257994
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_03",
+            "stem": "shipping_address",
+            "rrf_score": 0.015385,
+            "ce_score": 0.019155
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032258,
+      "rrf_margin": 0.000529,
+      "latency_ms": {
+        "hybrid_only": 22.6,
+        "ce_depth5": 245.9,
+        "ce_depth8": 342.3,
+        "gate": 352.5
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r016",
+      "query": "新疆要多久能到",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "shipping_6c5f3232_00",
+            "stem": "shipping",
+            "rrf_score": 0.032787,
+            "ce_score": 0.839014
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_01",
+            "stem": "shipping_address",
+            "rrf_score": 0.016129,
+            "ce_score": 0.006182
+          },
+          {
+            "chunk_id": "shipping_remote_104aa5d1_03",
+            "stem": "shipping_remote",
+            "rrf_score": 0.016129,
+            "ce_score": 0.711566
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_02",
+            "stem": "shipping_address",
+            "rrf_score": 0.015873,
+            "ce_score": 0.003396
+          },
+          {
+            "chunk_id": "restock_notify_8fe4d981_02",
+            "stem": "restock_notify",
+            "rrf_score": 0.015873,
+            "ce_score": 0.020609
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "shipping_6c5f3232_00",
+            "stem": "shipping",
+            "rrf_score": 0.032787,
+            "ce_score": 0.839014
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_01",
+            "stem": "shipping_address",
+            "rrf_score": 0.016129,
+            "ce_score": 0.006182
+          },
+          {
+            "chunk_id": "shipping_remote_104aa5d1_03",
+            "stem": "shipping_remote",
+            "rrf_score": 0.016129,
+            "ce_score": 0.711566
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_02",
+            "stem": "shipping_address",
+            "rrf_score": 0.015873,
+            "ce_score": 0.003396
+          },
+          {
+            "chunk_id": "restock_notify_8fe4d981_02",
+            "stem": "restock_notify",
+            "rrf_score": 0.015873,
+            "ce_score": 0.020609
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_01",
+            "stem": "warranty_battery",
+            "rrf_score": 0.015625,
+            "ce_score": 0.00055
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_02",
+            "stem": "shipping",
+            "rrf_score": 0.015625,
+            "ce_score": 0.143847
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_03",
+            "stem": "return_policy",
+            "rrf_score": 0.015385,
+            "ce_score": 0.22948
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.016129,
+      "rrf_margin": 0.016658,
+      "latency_ms": {
+        "hybrid_only": 21.2,
+        "ce_depth5": 246.3,
+        "ce_depth8": 345.8,
+        "gate": 340.1
+      },
+      "gate_skip": true
+    },
+    {
+      "id": "r017",
+      "query": "偏远附加费多少钱",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "shipping_6c5f3232_01",
+            "stem": "shipping",
+            "rrf_score": 0.032787,
+            "ce_score": 0.998891
+          },
+          {
+            "chunk_id": "coupons_2d68704d_01",
+            "stem": "coupons",
+            "rrf_score": 0.032258,
+            "ce_score": 0.974063
+          },
+          {
+            "chunk_id": "shipping_remote_104aa5d1_00",
+            "stem": "shipping_remote",
+            "rrf_score": 0.031498,
+            "ce_score": 0.998162
+          },
+          {
+            "chunk_id": "shipping_remote_104aa5d1_01",
+            "stem": "shipping_remote",
+            "rrf_score": 0.031258,
+            "ce_score": 0.743689
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_01",
+            "stem": "shipping_address",
+            "rrf_score": 0.015625,
+            "ce_score": 0.992006
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "shipping_6c5f3232_01",
+            "stem": "shipping",
+            "rrf_score": 0.032787,
+            "ce_score": 0.998891
+          },
+          {
+            "chunk_id": "coupons_2d68704d_01",
+            "stem": "coupons",
+            "rrf_score": 0.032258,
+            "ce_score": 0.974063
+          },
+          {
+            "chunk_id": "shipping_remote_104aa5d1_00",
+            "stem": "shipping_remote",
+            "rrf_score": 0.031498,
+            "ce_score": 0.998162
+          },
+          {
+            "chunk_id": "shipping_remote_104aa5d1_01",
+            "stem": "shipping_remote",
+            "rrf_score": 0.031258,
+            "ce_score": 0.743689
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_01",
+            "stem": "shipping_address",
+            "rrf_score": 0.030777,
+            "ce_score": 0.992006
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_01",
+            "stem": "membership_plus",
+            "rrf_score": 0.030077,
+            "ce_score": 0.963553
+          },
+          {
+            "chunk_id": "shipping_remote_104aa5d1_03",
+            "stem": "shipping_remote",
+            "rrf_score": 0.015385,
+            "ce_score": 0.039287
+          },
+          {
+            "chunk_id": "account_security_afb16737_00",
+            "stem": "account_security",
+            "rrf_score": 0.014925,
+            "ce_score": 0.000571
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032258,
+      "rrf_margin": 0.000529,
+      "latency_ms": {
+        "hybrid_only": 22.3,
+        "ce_depth5": 228.4,
+        "ce_depth8": 320.6,
+        "gate": 330.4
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r018",
+      "query": "支付后多久没发货可以催",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "shipping_6c5f3232_02",
+            "stem": "shipping",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999162
+          },
+          {
+            "chunk_id": "shipping_split_5cae1477_03",
+            "stem": "shipping_split",
+            "rrf_score": 0.032002,
+            "ce_score": 0.283881
+          },
+          {
+            "chunk_id": "faq_1021b2da_03",
+            "stem": "faq",
+            "rrf_score": 0.032002,
+            "ce_score": 0.172146
+          },
+          {
+            "chunk_id": "faq_1021b2da_00",
+            "stem": "faq",
+            "rrf_score": 0.015625,
+            "ce_score": 0.020388
+          },
+          {
+            "chunk_id": "restock_notify_8fe4d981_01",
+            "stem": "restock_notify",
+            "rrf_score": 0.015625,
+            "ce_score": 0.316947
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "shipping_6c5f3232_02",
+            "stem": "shipping",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999162
+          },
+          {
+            "chunk_id": "shipping_split_5cae1477_03",
+            "stem": "shipping_split",
+            "rrf_score": 0.032002,
+            "ce_score": 0.283881
+          },
+          {
+            "chunk_id": "faq_1021b2da_03",
+            "stem": "faq",
+            "rrf_score": 0.032002,
+            "ce_score": 0.172146
+          },
+          {
+            "chunk_id": "install_appliance_ff51ceed_01",
+            "stem": "install_appliance",
+            "rrf_score": 0.030536,
+            "ce_score": 0.510003
+          },
+          {
+            "chunk_id": "faq_1021b2da_00",
+            "stem": "faq",
+            "rrf_score": 0.015625,
+            "ce_score": 0.020388
+          },
+          {
+            "chunk_id": "restock_notify_8fe4d981_01",
+            "stem": "restock_notify",
+            "rrf_score": 0.015625,
+            "ce_score": 0.316947
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_03",
+            "stem": "promo_stacking",
+            "rrf_score": 0.015385,
+            "ce_score": 0.070721
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_02",
+            "stem": "live_presale",
+            "rrf_score": 0.015152,
+            "ce_score": 0.422179
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032002,
+      "rrf_margin": 0.000785,
+      "latency_ms": {
+        "hybrid_only": 24.4,
+        "ce_depth5": 242.2,
+        "ce_depth8": 332.6,
+        "gate": 329.5
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r019",
+      "query": "物流停滞多久可以找客服",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "shipping_6c5f3232_03",
+            "stem": "shipping",
+            "rrf_score": 0.032787,
+            "ce_score": 0.971857
+          },
+          {
+            "chunk_id": "logistics_exception_b97f65d5_00",
+            "stem": "logistics_exception",
+            "rrf_score": 0.032258,
+            "ce_score": 0.984004
+          },
+          {
+            "chunk_id": "faq_1021b2da_03",
+            "stem": "faq",
+            "rrf_score": 0.031746,
+            "ce_score": 0.529966
+          },
+          {
+            "chunk_id": "handoff_hours_2d7a34e9_01",
+            "stem": "handoff_hours",
+            "rrf_score": 0.015625,
+            "ce_score": 0.229158
+          },
+          {
+            "chunk_id": "restock_notify_8fe4d981_01",
+            "stem": "restock_notify",
+            "rrf_score": 0.015625,
+            "ce_score": 0.10367
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "shipping_6c5f3232_03",
+            "stem": "shipping",
+            "rrf_score": 0.032787,
+            "ce_score": 0.971857
+          },
+          {
+            "chunk_id": "logistics_exception_b97f65d5_00",
+            "stem": "logistics_exception",
+            "rrf_score": 0.032258,
+            "ce_score": 0.984004
+          },
+          {
+            "chunk_id": "faq_1021b2da_03",
+            "stem": "faq",
+            "rrf_score": 0.031746,
+            "ce_score": 0.529966
+          },
+          {
+            "chunk_id": "handoff_hours_2d7a34e9_01",
+            "stem": "handoff_hours",
+            "rrf_score": 0.03055,
+            "ce_score": 0.229158
+          },
+          {
+            "chunk_id": "shipping_split_5cae1477_03",
+            "stem": "shipping_split",
+            "rrf_score": 0.030536,
+            "ce_score": 0.020064
+          },
+          {
+            "chunk_id": "restock_notify_8fe4d981_01",
+            "stem": "restock_notify",
+            "rrf_score": 0.015625,
+            "ce_score": 0.10367
+          },
+          {
+            "chunk_id": "logistics_exception_b97f65d5_03",
+            "stem": "logistics_exception",
+            "rrf_score": 0.015385,
+            "ce_score": 0.297118
+          },
+          {
+            "chunk_id": "logistics_exception_b97f65d5_01",
+            "stem": "logistics_exception",
+            "rrf_score": 0.015152,
+            "ce_score": 0.092498
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032258,
+      "rrf_margin": 0.000529,
+      "latency_ms": {
+        "hybrid_only": 21.7,
+        "ce_depth5": 231.3,
+        "ce_depth8": 333.6,
+        "gate": 347.2
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r020",
+      "query": "家居百货保修几个月",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999651
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_01",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.032002,
+            "ce_score": 0.707405
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_01",
+            "stem": "repair_onsite",
+            "rrf_score": 0.031514,
+            "ce_score": 0.932564
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_01",
+            "stem": "warranty_battery",
+            "rrf_score": 0.015873,
+            "ce_score": 0.030628
+          },
+          {
+            "chunk_id": "points_expiry_52095870_01",
+            "stem": "points_expiry",
+            "rrf_score": 0.015625,
+            "ce_score": 0.07395
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999651
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_01",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.032002,
+            "ce_score": 0.707405
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_01",
+            "stem": "repair_onsite",
+            "rrf_score": 0.031514,
+            "ce_score": 0.932564
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_01",
+            "stem": "warranty_battery",
+            "rrf_score": 0.030579,
+            "ce_score": 0.030628
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.03031,
+            "ce_score": 0.121221
+          },
+          {
+            "chunk_id": "points_expiry_52095870_01",
+            "stem": "points_expiry",
+            "rrf_score": 0.015625,
+            "ce_score": 0.07395
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_02",
+            "stem": "warranty",
+            "rrf_score": 0.015625,
+            "ce_score": 0.055816
+          },
+          {
+            "chunk_id": "gift_card_25ceb666_01",
+            "stem": "gift_card",
+            "rrf_score": 0.015152,
+            "ce_score": 0.113045
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032002,
+      "rrf_margin": 0.000785,
+      "latency_ms": {
+        "hybrid_only": 25.5,
+        "ce_depth5": 258.6,
+        "ce_depth8": 370.7,
+        "gate": 371.4
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r021",
+      "query": "进水了能保修吗",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.032002,
+            "ce_score": 0.355384
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_03",
+            "stem": "return_electronics",
+            "rrf_score": 0.03101,
+            "ce_score": 0.227502
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.016393,
+            "ce_score": 0.077815
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_03",
+            "stem": "warranty_battery",
+            "rrf_score": 0.016393,
+            "ce_score": 0.399523
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_01",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.016129,
+            "ce_score": 0.026002
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.032002,
+            "ce_score": 0.355384
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_03",
+            "stem": "warranty_battery",
+            "rrf_score": 0.031545,
+            "ce_score": 0.399523
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_03",
+            "stem": "return_electronics",
+            "rrf_score": 0.03101,
+            "ce_score": 0.227502
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_01",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.030835,
+            "ce_score": 0.026002
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.016393,
+            "ce_score": 0.077815
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_01",
+            "stem": "warranty",
+            "rrf_score": 0.015873,
+            "ce_score": 0.834484
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_02",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.015625,
+            "ce_score": 0.021477
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_01",
+            "stem": "repair_onsite",
+            "rrf_score": 0.015385,
+            "ce_score": 0.147478
+          }
+        ]
+      },
+      "rrf_top1": 0.032002,
+      "rrf_top2": 0.031545,
+      "rrf_margin": 0.000457,
+      "latency_ms": {
+        "hybrid_only": 24.4,
+        "ce_depth5": 272.7,
+        "ce_depth8": 380.7,
+        "gate": 400.1
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r022",
+      "query": "保修检测要多久",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "warranty_1f88fd5f_02",
+            "stem": "warranty",
+            "rrf_score": 0.032787,
+            "ce_score": 0.996415
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_01",
+            "stem": "warranty_battery",
+            "rrf_score": 0.031754,
+            "ce_score": 0.535881
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.031746,
+            "ce_score": 0.26152
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_01",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.03101,
+            "ce_score": 0.175479
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_01",
+            "stem": "repair_onsite",
+            "rrf_score": 0.016129,
+            "ce_score": 0.96829
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "warranty_1f88fd5f_02",
+            "stem": "warranty",
+            "rrf_score": 0.032787,
+            "ce_score": 0.996415
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_01",
+            "stem": "warranty_battery",
+            "rrf_score": 0.031754,
+            "ce_score": 0.535881
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.031746,
+            "ce_score": 0.26152
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_01",
+            "stem": "repair_onsite",
+            "rrf_score": 0.031281,
+            "ce_score": 0.96829
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_01",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.03101,
+            "ce_score": 0.175479
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.029851,
+            "ce_score": 0.413104
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_02",
+            "stem": "warranty_battery",
+            "rrf_score": 0.015385,
+            "ce_score": 0.025227
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_02",
+            "stem": "repair_onsite",
+            "rrf_score": 0.015152,
+            "ce_score": 0.093573
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.031754,
+      "rrf_margin": 0.001033,
+      "latency_ms": {
+        "hybrid_only": 24.2,
+        "ce_depth5": 259.3,
+        "ce_depth8": 337.5,
+        "gate": 345.1
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r023",
+      "query": "NEW10满多少能用",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "promo_stacking_a3820716_02",
+            "stem": "promo_stacking",
+            "rrf_score": 0.032522,
+            "ce_score": 0.979043
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_03",
+            "stem": "membership_plus",
+            "rrf_score": 0.032522,
+            "ce_score": 0.080025
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_03",
+            "stem": "return_custom",
+            "rrf_score": 0.031746,
+            "ce_score": 0.440429
+          },
+          {
+            "chunk_id": "coupons_2d68704d_01",
+            "stem": "coupons",
+            "rrf_score": 0.015625,
+            "ce_score": 0.187636
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_01",
+            "stem": "promo_stacking",
+            "rrf_score": 0.015625,
+            "ce_score": 0.062241
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "promo_stacking_a3820716_02",
+            "stem": "promo_stacking",
+            "rrf_score": 0.032522,
+            "ce_score": 0.979043
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_03",
+            "stem": "membership_plus",
+            "rrf_score": 0.032522,
+            "ce_score": 0.080025
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_03",
+            "stem": "return_custom",
+            "rrf_score": 0.031746,
+            "ce_score": 0.440429
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_03",
+            "stem": "live_presale",
+            "rrf_score": 0.029857,
+            "ce_score": 0.148833
+          },
+          {
+            "chunk_id": "complaint_sla_f6fe97f8_03",
+            "stem": "complaint_sla",
+            "rrf_score": 0.029631,
+            "ce_score": 0.278054
+          },
+          {
+            "chunk_id": "coupons_2d68704d_01",
+            "stem": "coupons",
+            "rrf_score": 0.015625,
+            "ce_score": 0.187636
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_01",
+            "stem": "promo_stacking",
+            "rrf_score": 0.015625,
+            "ce_score": 0.062241
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_01",
+            "stem": "shipping",
+            "rrf_score": 0.015385,
+            "ce_score": 0.014169
+          }
+        ]
+      },
+      "rrf_top1": 0.032522,
+      "rrf_top2": 0.032522,
+      "rrf_margin": 0.0,
+      "latency_ms": {
+        "hybrid_only": 22.9,
+        "ce_depth5": 242.2,
+        "ce_depth8": 336.7,
+        "gate": 317.2
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r024",
+      "query": "新客券能和品类券叠加吗",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "coupons_2d68704d_00",
+            "stem": "coupons",
+            "rrf_score": 0.032018,
+            "ce_score": 0.997736
+          },
+          {
+            "chunk_id": "coupons_2d68704d_02",
+            "stem": "coupons",
+            "rrf_score": 0.032002,
+            "ce_score": 0.986463
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_03",
+            "stem": "return_custom",
+            "rrf_score": 0.031754,
+            "ce_score": 0.963936
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_01",
+            "stem": "promo_stacking",
+            "rrf_score": 0.031258,
+            "ce_score": 0.906805
+          },
+          {
+            "chunk_id": "gift_card_25ceb666_02",
+            "stem": "gift_card",
+            "rrf_score": 0.016393,
+            "ce_score": 0.950151
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "coupons_2d68704d_00",
+            "stem": "coupons",
+            "rrf_score": 0.032018,
+            "ce_score": 0.997736
+          },
+          {
+            "chunk_id": "coupons_2d68704d_02",
+            "stem": "coupons",
+            "rrf_score": 0.032002,
+            "ce_score": 0.986463
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_03",
+            "stem": "return_custom",
+            "rrf_score": 0.031754,
+            "ce_score": 0.963936
+          },
+          {
+            "chunk_id": "gift_card_25ceb666_02",
+            "stem": "gift_card",
+            "rrf_score": 0.031545,
+            "ce_score": 0.950151
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_01",
+            "stem": "promo_stacking",
+            "rrf_score": 0.031258,
+            "ce_score": 0.906805
+          },
+          {
+            "chunk_id": "payment_methods_82a85cb2_03",
+            "stem": "payment_methods",
+            "rrf_score": 0.015385,
+            "ce_score": 0.00026
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_03",
+            "stem": "membership_plus",
+            "rrf_score": 0.015152,
+            "ce_score": 0.04697
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_02",
+            "stem": "warranty",
+            "rrf_score": 0.014925,
+            "ce_score": 3.7e-05
+          }
+        ]
+      },
+      "rrf_top1": 0.032018,
+      "rrf_top2": 0.032002,
+      "rrf_margin": 1.6e-05,
+      "latency_ms": {
+        "hybrid_only": 25.7,
+        "ce_depth5": 312.3,
+        "ce_depth8": 461.1,
+        "gate": 487.5
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r025",
+      "query": "包邮券能抵偏远附加费吗",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "shipping_remote_104aa5d1_00",
+            "stem": "shipping_remote",
+            "rrf_score": 0.032522,
+            "ce_score": 0.999756
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_01",
+            "stem": "shipping",
+            "rrf_score": 0.032522,
+            "ce_score": 0.999911
+          },
+          {
+            "chunk_id": "coupons_2d68704d_01",
+            "stem": "coupons",
+            "rrf_score": 0.031746,
+            "ce_score": 0.996287
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_01",
+            "stem": "membership_plus",
+            "rrf_score": 0.015625,
+            "ce_score": 0.97463
+          },
+          {
+            "chunk_id": "shipping_remote_104aa5d1_03",
+            "stem": "shipping_remote",
+            "rrf_score": 0.015625,
+            "ce_score": 0.116526
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "shipping_remote_104aa5d1_00",
+            "stem": "shipping_remote",
+            "rrf_score": 0.032522,
+            "ce_score": 0.999756
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_01",
+            "stem": "shipping",
+            "rrf_score": 0.032522,
+            "ce_score": 0.999911
+          },
+          {
+            "chunk_id": "coupons_2d68704d_01",
+            "stem": "coupons",
+            "rrf_score": 0.031746,
+            "ce_score": 0.996287
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_01",
+            "stem": "membership_plus",
+            "rrf_score": 0.030777,
+            "ce_score": 0.97463
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_01",
+            "stem": "shipping_address",
+            "rrf_score": 0.029631,
+            "ce_score": 0.555469
+          },
+          {
+            "chunk_id": "shipping_remote_104aa5d1_03",
+            "stem": "shipping_remote",
+            "rrf_score": 0.015625,
+            "ce_score": 0.116526
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_03",
+            "stem": "membership_plus",
+            "rrf_score": 0.015385,
+            "ce_score": 0.581654
+          },
+          {
+            "chunk_id": "shipping_remote_104aa5d1_01",
+            "stem": "shipping_remote",
+            "rrf_score": 0.015385,
+            "ce_score": 0.042209
+          }
+        ]
+      },
+      "rrf_top1": 0.032522,
+      "rrf_top2": 0.032522,
+      "rrf_margin": 0.0,
+      "latency_ms": {
+        "hybrid_only": 28.2,
+        "ce_depth5": 314.0,
+        "ce_depth8": 379.6,
+        "gate": 361.8
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r026",
+      "query": "积分能不能抵运费",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "payment_methods_82a85cb2_02",
+            "stem": "payment_methods",
+            "rrf_score": 0.032266,
+            "ce_score": 0.990614
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_03",
+            "stem": "return_custom",
+            "rrf_score": 0.031514,
+            "ce_score": 0.982796
+          },
+          {
+            "chunk_id": "coupons_2d68704d_01",
+            "stem": "coupons",
+            "rrf_score": 0.03101,
+            "ce_score": 0.665887
+          },
+          {
+            "chunk_id": "coupons_2d68704d_02",
+            "stem": "coupons",
+            "rrf_score": 0.016393,
+            "ce_score": 0.992588
+          },
+          {
+            "chunk_id": "faq_1021b2da_02",
+            "stem": "faq",
+            "rrf_score": 0.016129,
+            "ce_score": 0.964422
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "payment_methods_82a85cb2_02",
+            "stem": "payment_methods",
+            "rrf_score": 0.032266,
+            "ce_score": 0.990614
+          },
+          {
+            "chunk_id": "coupons_2d68704d_02",
+            "stem": "coupons",
+            "rrf_score": 0.031545,
+            "ce_score": 0.992588
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_03",
+            "stem": "return_custom",
+            "rrf_score": 0.031514,
+            "ce_score": 0.982796
+          },
+          {
+            "chunk_id": "faq_1021b2da_02",
+            "stem": "faq",
+            "rrf_score": 0.031054,
+            "ce_score": 0.964422
+          },
+          {
+            "chunk_id": "coupons_2d68704d_01",
+            "stem": "coupons",
+            "rrf_score": 0.03101,
+            "ce_score": 0.665887
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_03",
+            "stem": "membership_plus",
+            "rrf_score": 0.015873,
+            "ce_score": 0.367471
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_01",
+            "stem": "membership_plus",
+            "rrf_score": 0.015625,
+            "ce_score": 0.508876
+          },
+          {
+            "chunk_id": "points_expiry_52095870_03",
+            "stem": "points_expiry",
+            "rrf_score": 0.015152,
+            "ce_score": 0.309842
+          }
+        ]
+      },
+      "rrf_top1": 0.032266,
+      "rrf_top2": 0.031545,
+      "rrf_margin": 0.000721,
+      "latency_ms": {
+        "hybrid_only": 22.1,
+        "ce_depth5": 209.2,
+        "ce_depth8": 334.1,
+        "gate": 341.8
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r027",
+      "query": "定制商品能用NEW10吗",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "return_custom_d31491b4_03",
+            "stem": "return_custom",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999543
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_03",
+            "stem": "membership_plus",
+            "rrf_score": 0.032002,
+            "ce_score": 0.183251
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_02",
+            "stem": "promo_stacking",
+            "rrf_score": 0.032002,
+            "ce_score": 0.977912
+          },
+          {
+            "chunk_id": "coupons_2d68704d_00",
+            "stem": "coupons",
+            "rrf_score": 0.03125,
+            "ce_score": 0.942435
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_01",
+            "stem": "shipping_cod",
+            "rrf_score": 0.015385,
+            "ce_score": 0.194312
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "return_custom_d31491b4_03",
+            "stem": "return_custom",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999543
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_03",
+            "stem": "membership_plus",
+            "rrf_score": 0.032002,
+            "ce_score": 0.183251
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_02",
+            "stem": "promo_stacking",
+            "rrf_score": 0.032002,
+            "ce_score": 0.977912
+          },
+          {
+            "chunk_id": "coupons_2d68704d_00",
+            "stem": "coupons",
+            "rrf_score": 0.03125,
+            "ce_score": 0.942435
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_02",
+            "stem": "price_protect",
+            "rrf_score": 0.03009,
+            "ce_score": 0.006573
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_01",
+            "stem": "shipping_cod",
+            "rrf_score": 0.015385,
+            "ce_score": 0.194312
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_01",
+            "stem": "return_policy",
+            "rrf_score": 0.015152,
+            "ce_score": 0.043265
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_01",
+            "stem": "return_electronics",
+            "rrf_score": 0.015152,
+            "ce_score": 0.001223
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032002,
+      "rrf_margin": 0.000785,
+      "latency_ms": {
+        "hybrid_only": 22.7,
+        "ce_depth5": 239.3,
+        "ce_depth8": 411.7,
+        "gate": 401.0
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r028",
+      "query": "退款原路返回多久到账",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "return_policy_2f2e66b9_03",
+            "stem": "return_policy",
+            "rrf_score": 0.032522,
+            "ce_score": 0.995879
+          },
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_01",
+            "stem": "refund_timeline",
+            "rrf_score": 0.032522,
+            "ce_score": 0.998871
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_03",
+            "stem": "price_protect",
+            "rrf_score": 0.03101,
+            "ce_score": 0.948937
+          },
+          {
+            "chunk_id": "exchange_size_216f0802_03",
+            "stem": "exchange_size",
+            "rrf_score": 0.015873,
+            "ce_score": 0.000641
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_03",
+            "stem": "repair_onsite",
+            "rrf_score": 0.015873,
+            "ce_score": 0.871542
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "return_policy_2f2e66b9_03",
+            "stem": "return_policy",
+            "rrf_score": 0.032522,
+            "ce_score": 0.995879
+          },
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_01",
+            "stem": "refund_timeline",
+            "rrf_score": 0.032522,
+            "ce_score": 0.998871
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_03",
+            "stem": "price_protect",
+            "rrf_score": 0.03101,
+            "ce_score": 0.948937
+          },
+          {
+            "chunk_id": "points_expiry_52095870_02",
+            "stem": "points_expiry",
+            "rrf_score": 0.03055,
+            "ce_score": 0.011023
+          },
+          {
+            "chunk_id": "exchange_size_216f0802_03",
+            "stem": "exchange_size",
+            "rrf_score": 0.015873,
+            "ce_score": 0.000641
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_03",
+            "stem": "repair_onsite",
+            "rrf_score": 0.015873,
+            "ce_score": 0.871542
+          },
+          {
+            "chunk_id": "pickup_return_d230b6de_02",
+            "stem": "pickup_return",
+            "rrf_score": 0.015385,
+            "ce_score": 0.003672
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_01",
+            "stem": "shipping_address",
+            "rrf_score": 0.015152,
+            "ce_score": 0.007494
+          }
+        ]
+      },
+      "rrf_top1": 0.032522,
+      "rrf_top2": 0.032522,
+      "rrf_margin": 0.0,
+      "latency_ms": {
+        "hybrid_only": 24.9,
+        "ce_depth5": 280.8,
+        "ce_depth8": 386.3,
+        "gate": 390.6
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r029",
+      "query": "签收后要不要检查包装",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "shipping_6c5f3232_03",
+            "stem": "shipping",
+            "rrf_score": 0.032787,
+            "ce_score": 0.985551
+          },
+          {
+            "chunk_id": "pickup_return_d230b6de_02",
+            "stem": "pickup_return",
+            "rrf_score": 0.032258,
+            "ce_score": 0.389069
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_03",
+            "stem": "packaging_gift",
+            "rrf_score": 0.031498,
+            "ce_score": 0.125435
+          },
+          {
+            "chunk_id": "complaint_sla_f6fe97f8_02",
+            "stem": "complaint_sla",
+            "rrf_score": 0.015873,
+            "ce_score": 0.030239
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_03",
+            "stem": "warranty_battery",
+            "rrf_score": 0.015625,
+            "ce_score": 0.083988
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "shipping_6c5f3232_03",
+            "stem": "shipping",
+            "rrf_score": 0.032787,
+            "ce_score": 0.985551
+          },
+          {
+            "chunk_id": "pickup_return_d230b6de_02",
+            "stem": "pickup_return",
+            "rrf_score": 0.032258,
+            "ce_score": 0.389069
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_03",
+            "stem": "packaging_gift",
+            "rrf_score": 0.031498,
+            "ce_score": 0.125435
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_03",
+            "stem": "return_electronics",
+            "rrf_score": 0.029412,
+            "ce_score": 0.33799
+          },
+          {
+            "chunk_id": "complaint_sla_f6fe97f8_02",
+            "stem": "complaint_sla",
+            "rrf_score": 0.015873,
+            "ce_score": 0.030239
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_03",
+            "stem": "warranty_battery",
+            "rrf_score": 0.015625,
+            "ce_score": 0.083988
+          },
+          {
+            "chunk_id": "return_food_287bf71d_01",
+            "stem": "return_food",
+            "rrf_score": 0.015385,
+            "ce_score": 0.571696
+          },
+          {
+            "chunk_id": "missing_wrong_item_3dcbac87_01",
+            "stem": "missing_wrong_item",
+            "rrf_score": 0.015385,
+            "ce_score": 0.693357
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032258,
+      "rrf_margin": 0.000529,
+      "latency_ms": {
+        "hybrid_only": 23.8,
+        "ce_depth5": 236.5,
+        "ce_depth8": 409.5,
+        "gate": 441.0
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r030",
+      "query": "电子发票能拆分开吗",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "faq_1021b2da_01",
+            "stem": "faq",
+            "rrf_score": 0.032266,
+            "ce_score": 0.999668
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_02",
+            "stem": "packaging_gift",
+            "rrf_score": 0.032002,
+            "ce_score": 0.429005
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_00",
+            "stem": "invoice_vat",
+            "rrf_score": 0.016393,
+            "ce_score": 0.325681
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_02",
+            "stem": "invoice_vat",
+            "rrf_score": 0.016129,
+            "ce_score": 0.086994
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_01",
+            "stem": "warranty",
+            "rrf_score": 0.015625,
+            "ce_score": 0.005986
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "faq_1021b2da_01",
+            "stem": "faq",
+            "rrf_score": 0.032266,
+            "ce_score": 0.999668
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_02",
+            "stem": "packaging_gift",
+            "rrf_score": 0.032002,
+            "ce_score": 0.429005
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_00",
+            "stem": "invoice_vat",
+            "rrf_score": 0.031545,
+            "ce_score": 0.325681
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_02",
+            "stem": "invoice_vat",
+            "rrf_score": 0.016129,
+            "ce_score": 0.086994
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_01",
+            "stem": "warranty",
+            "rrf_score": 0.015625,
+            "ce_score": 0.005986
+          },
+          {
+            "chunk_id": "shipping_split_5cae1477_01",
+            "stem": "shipping_split",
+            "rrf_score": 0.015625,
+            "ce_score": 0.146072
+          },
+          {
+            "chunk_id": "account_security_afb16737_00",
+            "stem": "account_security",
+            "rrf_score": 0.015385,
+            "ce_score": 0.00076
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_03",
+            "stem": "invoice_vat",
+            "rrf_score": 0.015385,
+            "ce_score": 0.159227
+          }
+        ]
+      },
+      "rrf_top1": 0.032266,
+      "rrf_top2": 0.032002,
+      "rrf_margin": 0.000264,
+      "latency_ms": {
+        "hybrid_only": 22.7,
+        "ce_depth5": 223.1,
+        "ce_depth8": 372.5,
+        "gate": 382.0
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r031",
+      "query": "私拆耳机还保修吗",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "warranty_1f88fd5f_01",
+            "stem": "warranty",
+            "rrf_score": 0.032018,
+            "ce_score": 0.952215
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_01",
+            "stem": "return_electronics",
+            "rrf_score": 0.031754,
+            "ce_score": 0.079144
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.030769,
+            "ce_score": 0.369105
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_02",
+            "stem": "return_electronics",
+            "rrf_score": 0.016393,
+            "ce_score": 0.448598
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.016129,
+            "ce_score": 0.235977
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "warranty_1f88fd5f_01",
+            "stem": "warranty",
+            "rrf_score": 0.032018,
+            "ce_score": 0.952215
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_01",
+            "stem": "return_electronics",
+            "rrf_score": 0.031754,
+            "ce_score": 0.079144
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.030769,
+            "ce_score": 0.369105
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_03",
+            "stem": "warranty_battery",
+            "rrf_score": 0.030579,
+            "ce_score": 0.514478
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_03",
+            "stem": "return_electronics",
+            "rrf_score": 0.030077,
+            "ce_score": 0.256126
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_02",
+            "stem": "return_electronics",
+            "rrf_score": 0.016393,
+            "ce_score": 0.448598
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.016129,
+            "ce_score": 0.235977
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_01",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.015873,
+            "ce_score": 0.089619
+          }
+        ]
+      },
+      "rrf_top1": 0.032018,
+      "rrf_top2": 0.031754,
+      "rrf_margin": 0.000264,
+      "latency_ms": {
+        "hybrid_only": 23.4,
+        "ce_depth5": 309.1,
+        "ce_depth8": 422.5,
+        "gate": 429.0
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r032",
+      "query": "预售商品按什么时间发货",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "shipping_6c5f3232_02",
+            "stem": "shipping",
+            "rrf_score": 0.032787,
+            "ce_score": 0.996611
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_01",
+            "stem": "live_presale",
+            "rrf_score": 0.031754,
+            "ce_score": 0.086632
+          },
+          {
+            "chunk_id": "restock_notify_8fe4d981_02",
+            "stem": "restock_notify",
+            "rrf_score": 0.016129,
+            "ce_score": 0.487092
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_01",
+            "stem": "shipping_cod",
+            "rrf_score": 0.015873,
+            "ce_score": 0.079573
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_00",
+            "stem": "invoice_vat",
+            "rrf_score": 0.015873,
+            "ce_score": 0.350913
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "shipping_6c5f3232_02",
+            "stem": "shipping",
+            "rrf_score": 0.032787,
+            "ce_score": 0.996611
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_01",
+            "stem": "live_presale",
+            "rrf_score": 0.031754,
+            "ce_score": 0.086632
+          },
+          {
+            "chunk_id": "restock_notify_8fe4d981_02",
+            "stem": "restock_notify",
+            "rrf_score": 0.016129,
+            "ce_score": 0.487092
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_01",
+            "stem": "shipping_cod",
+            "rrf_score": 0.015873,
+            "ce_score": 0.079573
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_00",
+            "stem": "invoice_vat",
+            "rrf_score": 0.015873,
+            "ce_score": 0.350913
+          },
+          {
+            "chunk_id": "shipping_split_5cae1477_02",
+            "stem": "shipping_split",
+            "rrf_score": 0.015625,
+            "ce_score": 0.047936
+          },
+          {
+            "chunk_id": "exchange_size_216f0802_03",
+            "stem": "exchange_size",
+            "rrf_score": 0.015385,
+            "ce_score": 0.003275
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_00",
+            "stem": "shipping",
+            "rrf_score": 0.015385,
+            "ce_score": 0.701111
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.031754,
+      "rrf_margin": 0.001033,
+      "latency_ms": {
+        "hybrid_only": 22.4,
+        "ce_depth5": 280.3,
+        "ce_depth8": 390.1,
+        "gate": 405.2
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r033",
+      "query": "耳机绑定序列号后还能七天无理由吗",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "return_electronics_ecb5e89c_01",
+            "stem": "return_electronics",
+            "rrf_score": 0.032787,
+            "ce_score": 0.997845
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_03",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.016129,
+            "ce_score": 0.004559
+          },
+          {
+            "chunk_id": "account_security_afb16737_02",
+            "stem": "account_security",
+            "rrf_score": 0.016129,
+            "ce_score": 0.090358
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_02",
+            "stem": "return_electronics",
+            "rrf_score": 0.015873,
+            "ce_score": 0.413576
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.015873,
+            "ce_score": 0.909706
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "return_electronics_ecb5e89c_01",
+            "stem": "return_electronics",
+            "rrf_score": 0.032787,
+            "ce_score": 0.997845
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_05",
+            "stem": "return_policy",
+            "rrf_score": 0.03031,
+            "ce_score": 0.020603
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_01",
+            "stem": "return_policy",
+            "rrf_score": 0.029857,
+            "ce_score": 0.367198
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_03",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.016129,
+            "ce_score": 0.004559
+          },
+          {
+            "chunk_id": "account_security_afb16737_02",
+            "stem": "account_security",
+            "rrf_score": 0.016129,
+            "ce_score": 0.090358
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_02",
+            "stem": "return_electronics",
+            "rrf_score": 0.015873,
+            "ce_score": 0.413576
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.015873,
+            "ce_score": 0.909706
+          },
+          {
+            "chunk_id": "return_food_287bf71d_01",
+            "stem": "return_food",
+            "rrf_score": 0.015625,
+            "ce_score": 0.002959
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.03031,
+      "rrf_margin": 0.002477,
+      "latency_ms": {
+        "hybrid_only": 24.6,
+        "ce_depth5": 330.2,
+        "ce_depth8": 531.0,
+        "gate": 560.9
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r034",
+      "query": "衣服洗了还能退吗尺码差多少算质量问题",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "return_apparel_bef262ac_02",
+            "stem": "return_apparel",
+            "rrf_score": 0.031514,
+            "ce_score": 0.948629
+          },
+          {
+            "chunk_id": "exchange_size_216f0802_02",
+            "stem": "exchange_size",
+            "rrf_score": 0.031258,
+            "ce_score": 0.984784
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_02",
+            "stem": "return_custom",
+            "rrf_score": 0.016393,
+            "ce_score": 0.242461
+          },
+          {
+            "chunk_id": "size_guide_d5cd5f47_02",
+            "stem": "size_guide",
+            "rrf_score": 0.016393,
+            "ce_score": 0.984408
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_03",
+            "stem": "shipping_cod",
+            "rrf_score": 0.016129,
+            "ce_score": 0.694202
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "return_apparel_bef262ac_02",
+            "stem": "return_apparel",
+            "rrf_score": 0.031514,
+            "ce_score": 0.948629
+          },
+          {
+            "chunk_id": "exchange_size_216f0802_02",
+            "stem": "exchange_size",
+            "rrf_score": 0.031258,
+            "ce_score": 0.984784
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_02",
+            "stem": "return_custom",
+            "rrf_score": 0.031099,
+            "ce_score": 0.242461
+          },
+          {
+            "chunk_id": "size_guide_d5cd5f47_02",
+            "stem": "size_guide",
+            "rrf_score": 0.031099,
+            "ce_score": 0.984408
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_03",
+            "stem": "shipping_cod",
+            "rrf_score": 0.016129,
+            "ce_score": 0.694202
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_03",
+            "stem": "return_apparel",
+            "rrf_score": 0.015873,
+            "ce_score": 0.771287
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_03",
+            "stem": "packaging_gift",
+            "rrf_score": 0.015625,
+            "ce_score": 0.462099
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.015625,
+            "ce_score": 0.711797
+          }
+        ]
+      },
+      "rrf_top1": 0.031514,
+      "rrf_top2": 0.031258,
+      "rrf_margin": 0.000256,
+      "latency_ms": {
+        "hybrid_only": 25.5,
+        "ce_depth5": 328.0,
+        "ce_depth8": 478.1,
+        "gate": 465.9
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r035",
+      "query": "生鲜拆封了能退吗变质怎么赔",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "return_food_287bf71d_02",
+            "stem": "return_food",
+            "rrf_score": 0.032787,
+            "ce_score": 0.986863
+          },
+          {
+            "chunk_id": "return_food_287bf71d_01",
+            "stem": "return_food",
+            "rrf_score": 0.031754,
+            "ce_score": 0.778456
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_03",
+            "stem": "packaging_gift",
+            "rrf_score": 0.031498,
+            "ce_score": 0.594814
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_05",
+            "stem": "return_policy",
+            "rrf_score": 0.030769,
+            "ce_score": 0.924094
+          },
+          {
+            "chunk_id": "return_food_287bf71d_03",
+            "stem": "return_food",
+            "rrf_score": 0.016129,
+            "ce_score": 0.952995
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "return_food_287bf71d_02",
+            "stem": "return_food",
+            "rrf_score": 0.032787,
+            "ce_score": 0.986863
+          },
+          {
+            "chunk_id": "return_food_287bf71d_01",
+            "stem": "return_food",
+            "rrf_score": 0.031754,
+            "ce_score": 0.778456
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_03",
+            "stem": "packaging_gift",
+            "rrf_score": 0.031498,
+            "ce_score": 0.594814
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_05",
+            "stem": "return_policy",
+            "rrf_score": 0.030769,
+            "ce_score": 0.924094
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_02",
+            "stem": "return_electronics",
+            "rrf_score": 0.029631,
+            "ce_score": 0.773683
+          },
+          {
+            "chunk_id": "return_food_287bf71d_03",
+            "stem": "return_food",
+            "rrf_score": 0.016129,
+            "ce_score": 0.952995
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.015873,
+            "ce_score": 0.426025
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_01",
+            "stem": "live_presale",
+            "rrf_score": 0.015152,
+            "ce_score": 0.121854
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.031754,
+      "rrf_margin": 0.001033,
+      "latency_ms": {
+        "hybrid_only": 23.3,
+        "ce_depth5": 304.8,
+        "ce_depth8": 463.6,
+        "gate": 454.9
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r036",
+      "query": "定制文案下单后还能改多久",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "return_custom_d31491b4_01",
+            "stem": "return_custom",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999479
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_03",
+            "stem": "promo_stacking",
+            "rrf_score": 0.031746,
+            "ce_score": 0.105089
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_01",
+            "stem": "shipping_address",
+            "rrf_score": 0.016129,
+            "ce_score": 0.093415
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_00",
+            "stem": "return_custom",
+            "rrf_score": 0.016129,
+            "ce_score": 0.435697
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_02",
+            "stem": "packaging_gift",
+            "rrf_score": 0.015625,
+            "ce_score": 0.010696
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "return_custom_d31491b4_01",
+            "stem": "return_custom",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999479
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_03",
+            "stem": "promo_stacking",
+            "rrf_score": 0.031746,
+            "ce_score": 0.105089
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_01",
+            "stem": "shipping_address",
+            "rrf_score": 0.016129,
+            "ce_score": 0.093415
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_00",
+            "stem": "return_custom",
+            "rrf_score": 0.016129,
+            "ce_score": 0.435697
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_02",
+            "stem": "packaging_gift",
+            "rrf_score": 0.015625,
+            "ce_score": 0.010696
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_02",
+            "stem": "return_policy",
+            "rrf_score": 0.015625,
+            "ce_score": 0.595849
+          },
+          {
+            "chunk_id": "shipping_remote_104aa5d1_02",
+            "stem": "shipping_remote",
+            "rrf_score": 0.015385,
+            "ce_score": 0.003471
+          },
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_02",
+            "stem": "refund_timeline",
+            "rrf_score": 0.015385,
+            "ce_score": 0.326835
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.031746,
+      "rrf_margin": 0.001041,
+      "latency_ms": {
+        "hybrid_only": 25.9,
+        "ce_depth5": 298.6,
+        "ce_depth8": 374.8,
+        "gate": 395.1
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r037",
+      "query": "同一件衣服最多能换几次",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "exchange_size_216f0802_01",
+            "stem": "exchange_size",
+            "rrf_score": 0.032522,
+            "ce_score": 0.993887
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_03",
+            "stem": "return_apparel",
+            "rrf_score": 0.016393,
+            "ce_score": 0.398964
+          },
+          {
+            "chunk_id": "exchange_size_216f0802_02",
+            "stem": "exchange_size",
+            "rrf_score": 0.016129,
+            "ce_score": 0.21066
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_01",
+            "stem": "warranty_battery",
+            "rrf_score": 0.015873,
+            "ce_score": 0.00024
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_01",
+            "stem": "return_apparel",
+            "rrf_score": 0.015873,
+            "ce_score": 0.134786
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "exchange_size_216f0802_01",
+            "stem": "exchange_size",
+            "rrf_score": 0.032522,
+            "ce_score": 0.993887
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_03",
+            "stem": "return_apparel",
+            "rrf_score": 0.031545,
+            "ce_score": 0.398964
+          },
+          {
+            "chunk_id": "exchange_size_216f0802_02",
+            "stem": "exchange_size",
+            "rrf_score": 0.016129,
+            "ce_score": 0.21066
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_01",
+            "stem": "warranty_battery",
+            "rrf_score": 0.015873,
+            "ce_score": 0.00024
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_01",
+            "stem": "return_apparel",
+            "rrf_score": 0.015873,
+            "ce_score": 0.134786
+          },
+          {
+            "chunk_id": "account_security_afb16737_02",
+            "stem": "account_security",
+            "rrf_score": 0.015625,
+            "ce_score": 0.002645
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_02",
+            "stem": "return_apparel",
+            "rrf_score": 0.015625,
+            "ce_score": 0.121054
+          },
+          {
+            "chunk_id": "account_security_afb16737_00",
+            "stem": "account_security",
+            "rrf_score": 0.015385,
+            "ce_score": 0.000111
+          }
+        ]
+      },
+      "rrf_top1": 0.032522,
+      "rrf_top2": 0.031545,
+      "rrf_margin": 0.000977,
+      "latency_ms": {
+        "hybrid_only": 25.7,
+        "ce_depth5": 280.7,
+        "ce_depth8": 540.3,
+        "gate": 497.2
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r038",
+      "query": "漏发了要多久补发",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "missing_wrong_item_3dcbac87_02",
+            "stem": "missing_wrong_item",
+            "rrf_score": 0.032787,
+            "ce_score": 0.99797
+          },
+          {
+            "chunk_id": "missing_wrong_item_3dcbac87_01",
+            "stem": "missing_wrong_item",
+            "rrf_score": 0.032258,
+            "ce_score": 0.935523
+          },
+          {
+            "chunk_id": "points_expiry_52095870_01",
+            "stem": "points_expiry",
+            "rrf_score": 0.031746,
+            "ce_score": 0.663645
+          },
+          {
+            "chunk_id": "missing_wrong_item_3dcbac87_03",
+            "stem": "missing_wrong_item",
+            "rrf_score": 0.03101,
+            "ce_score": 0.493167
+          },
+          {
+            "chunk_id": "logistics_exception_b97f65d5_02",
+            "stem": "logistics_exception",
+            "rrf_score": 0.015625,
+            "ce_score": 0.414917
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "missing_wrong_item_3dcbac87_02",
+            "stem": "missing_wrong_item",
+            "rrf_score": 0.032787,
+            "ce_score": 0.99797
+          },
+          {
+            "chunk_id": "missing_wrong_item_3dcbac87_01",
+            "stem": "missing_wrong_item",
+            "rrf_score": 0.032258,
+            "ce_score": 0.935523
+          },
+          {
+            "chunk_id": "points_expiry_52095870_01",
+            "stem": "points_expiry",
+            "rrf_score": 0.031746,
+            "ce_score": 0.663645
+          },
+          {
+            "chunk_id": "missing_wrong_item_3dcbac87_03",
+            "stem": "missing_wrong_item",
+            "rrf_score": 0.03101,
+            "ce_score": 0.493167
+          },
+          {
+            "chunk_id": "logistics_exception_b97f65d5_02",
+            "stem": "logistics_exception",
+            "rrf_score": 0.015625,
+            "ce_score": 0.414917
+          },
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_02",
+            "stem": "refund_timeline",
+            "rrf_score": 0.015385,
+            "ce_score": 0.913928
+          },
+          {
+            "chunk_id": "account_security_afb16737_00",
+            "stem": "account_security",
+            "rrf_score": 0.015152,
+            "ce_score": 7.1e-05
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_01",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.015152,
+            "ce_score": 0.103563
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032258,
+      "rrf_margin": 0.000529,
+      "latency_ms": {
+        "hybrid_only": 22.8,
+        "ce_depth5": 269.3,
+        "ce_depth8": 364.7,
+        "gate": 366.6
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r039",
+      "query": "花呗退款额度什么时候恢复",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_01",
+            "stem": "refund_timeline",
+            "rrf_score": 0.032787,
+            "ce_score": 0.998467
+          },
+          {
+            "chunk_id": "faq_1021b2da_00",
+            "stem": "faq",
+            "rrf_score": 0.031754,
+            "ce_score": 3.8e-05
+          },
+          {
+            "chunk_id": "points_expiry_52095870_02",
+            "stem": "points_expiry",
+            "rrf_score": 0.031514,
+            "ce_score": 0.00366
+          },
+          {
+            "chunk_id": "payment_methods_82a85cb2_02",
+            "stem": "payment_methods",
+            "rrf_score": 0.015873,
+            "ce_score": 3.7e-05
+          },
+          {
+            "chunk_id": "installment_huabei_55f3f6f1_03",
+            "stem": "installment_huabei",
+            "rrf_score": 0.015873,
+            "ce_score": 8.3e-05
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_01",
+            "stem": "refund_timeline",
+            "rrf_score": 0.032787,
+            "ce_score": 0.998467
+          },
+          {
+            "chunk_id": "faq_1021b2da_00",
+            "stem": "faq",
+            "rrf_score": 0.031754,
+            "ce_score": 3.8e-05
+          },
+          {
+            "chunk_id": "points_expiry_52095870_02",
+            "stem": "points_expiry",
+            "rrf_score": 0.031514,
+            "ce_score": 0.00366
+          },
+          {
+            "chunk_id": "installment_huabei_55f3f6f1_03",
+            "stem": "installment_huabei",
+            "rrf_score": 0.031025,
+            "ce_score": 8.3e-05
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_03",
+            "stem": "repair_onsite",
+            "rrf_score": 0.03031,
+            "ce_score": 0.033676
+          },
+          {
+            "chunk_id": "return_food_287bf71d_03",
+            "stem": "return_food",
+            "rrf_score": 0.029412,
+            "ce_score": 0.009373
+          },
+          {
+            "chunk_id": "payment_methods_82a85cb2_02",
+            "stem": "payment_methods",
+            "rrf_score": 0.015873,
+            "ce_score": 3.7e-05
+          },
+          {
+            "chunk_id": "cross_border_60f6605a_03",
+            "stem": "cross_border",
+            "rrf_score": 0.015625,
+            "ce_score": 0.00067
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.031754,
+      "rrf_margin": 0.001033,
+      "latency_ms": {
+        "hybrid_only": 23.4,
+        "ce_depth5": 281.6,
+        "ce_depth8": 402.2,
+        "gate": 410.5
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r040",
+      "query": "上门取件码是什么开头多少钱",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "pickup_return_d230b6de_01",
+            "stem": "pickup_return",
+            "rrf_score": 0.032787,
+            "ce_score": 0.933242
+          },
+          {
+            "chunk_id": "pickup_return_d230b6de_03",
+            "stem": "pickup_return",
+            "rrf_score": 0.032002,
+            "ce_score": 0.174984
+          },
+          {
+            "chunk_id": "missing_wrong_item_3dcbac87_03",
+            "stem": "missing_wrong_item",
+            "rrf_score": 0.031498,
+            "ce_score": 0.014511
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_02",
+            "stem": "repair_onsite",
+            "rrf_score": 0.03101,
+            "ce_score": 0.021732
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_01",
+            "stem": "repair_onsite",
+            "rrf_score": 0.016129,
+            "ce_score": 0.000651
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "pickup_return_d230b6de_01",
+            "stem": "pickup_return",
+            "rrf_score": 0.032787,
+            "ce_score": 0.933242
+          },
+          {
+            "chunk_id": "pickup_return_d230b6de_03",
+            "stem": "pickup_return",
+            "rrf_score": 0.032002,
+            "ce_score": 0.174984
+          },
+          {
+            "chunk_id": "missing_wrong_item_3dcbac87_03",
+            "stem": "missing_wrong_item",
+            "rrf_score": 0.031498,
+            "ce_score": 0.014511
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_02",
+            "stem": "repair_onsite",
+            "rrf_score": 0.03101,
+            "ce_score": 0.021732
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_01",
+            "stem": "repair_onsite",
+            "rrf_score": 0.016129,
+            "ce_score": 0.000651
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_01",
+            "stem": "packaging_gift",
+            "rrf_score": 0.015385,
+            "ce_score": 0.062851
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_03",
+            "stem": "price_protect",
+            "rrf_score": 0.015152,
+            "ce_score": 0.001201
+          },
+          {
+            "chunk_id": "shipping_split_5cae1477_01",
+            "stem": "shipping_split",
+            "rrf_score": 0.015152,
+            "ce_score": 0.007417
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032002,
+      "rrf_margin": 0.000785,
+      "latency_ms": {
+        "hybrid_only": 29.0,
+        "ce_depth5": 283.5,
+        "ce_depth8": 397.2,
+        "gate": 417.1
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r041",
+      "query": "舟山岛屿运费怎么算",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "shipping_remote_104aa5d1_01",
+            "stem": "shipping_remote",
+            "rrf_score": 0.032787,
+            "ce_score": 0.992829
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_01",
+            "stem": "membership_plus",
+            "rrf_score": 0.032258,
+            "ce_score": 0.218842
+          },
+          {
+            "chunk_id": "shipping_remote_104aa5d1_03",
+            "stem": "shipping_remote",
+            "rrf_score": 0.015873,
+            "ce_score": 0.00043
+          },
+          {
+            "chunk_id": "coupons_2d68704d_01",
+            "stem": "coupons",
+            "rrf_score": 0.015873,
+            "ce_score": 0.441352
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_03",
+            "stem": "membership_plus",
+            "rrf_score": 0.015625,
+            "ce_score": 0.000941
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "shipping_remote_104aa5d1_01",
+            "stem": "shipping_remote",
+            "rrf_score": 0.032787,
+            "ce_score": 0.992829
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_01",
+            "stem": "membership_plus",
+            "rrf_score": 0.032258,
+            "ce_score": 0.218842
+          },
+          {
+            "chunk_id": "coupons_2d68704d_01",
+            "stem": "coupons",
+            "rrf_score": 0.031025,
+            "ce_score": 0.441352
+          },
+          {
+            "chunk_id": "shipping_remote_104aa5d1_03",
+            "stem": "shipping_remote",
+            "rrf_score": 0.015873,
+            "ce_score": 0.00043
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_03",
+            "stem": "membership_plus",
+            "rrf_score": 0.015625,
+            "ce_score": 0.000941
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_01",
+            "stem": "shipping",
+            "rrf_score": 0.015625,
+            "ce_score": 0.062557
+          },
+          {
+            "chunk_id": "logistics_exception_b97f65d5_02",
+            "stem": "logistics_exception",
+            "rrf_score": 0.015385,
+            "ce_score": 0.049731
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_03",
+            "stem": "return_policy",
+            "rrf_score": 0.015385,
+            "ce_score": 0.061374
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032258,
+      "rrf_margin": 0.000529,
+      "latency_ms": {
+        "hybrid_only": 23.3,
+        "ce_depth5": 262.7,
+        "ce_depth8": 352.2,
+        "gate": 367.9
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r042",
+      "query": "拆单发货会不会收两次运费",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "shipping_split_5cae1477_03",
+            "stem": "shipping_split",
+            "rrf_score": 0.032522,
+            "ce_score": 0.634938
+          },
+          {
+            "chunk_id": "shipping_split_5cae1477_01",
+            "stem": "shipping_split",
+            "rrf_score": 0.032522,
+            "ce_score": 0.997503
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_03",
+            "stem": "shipping_address",
+            "rrf_score": 0.031258,
+            "ce_score": 0.850365
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_02",
+            "stem": "packaging_gift",
+            "rrf_score": 0.015873,
+            "ce_score": 0.089217
+          },
+          {
+            "chunk_id": "payment_methods_82a85cb2_03",
+            "stem": "payment_methods",
+            "rrf_score": 0.015625,
+            "ce_score": 0.001855
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "shipping_split_5cae1477_03",
+            "stem": "shipping_split",
+            "rrf_score": 0.032522,
+            "ce_score": 0.634938
+          },
+          {
+            "chunk_id": "shipping_split_5cae1477_01",
+            "stem": "shipping_split",
+            "rrf_score": 0.032522,
+            "ce_score": 0.997503
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_03",
+            "stem": "shipping_address",
+            "rrf_score": 0.031258,
+            "ce_score": 0.850365
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_02",
+            "stem": "packaging_gift",
+            "rrf_score": 0.015873,
+            "ce_score": 0.089217
+          },
+          {
+            "chunk_id": "payment_methods_82a85cb2_03",
+            "stem": "payment_methods",
+            "rrf_score": 0.015625,
+            "ce_score": 0.001855
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_01",
+            "stem": "shipping_address",
+            "rrf_score": 0.015625,
+            "ce_score": 0.367171
+          },
+          {
+            "chunk_id": "missing_wrong_item_3dcbac87_02",
+            "stem": "missing_wrong_item",
+            "rrf_score": 0.015385,
+            "ce_score": 0.859839
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_02",
+            "stem": "shipping",
+            "rrf_score": 0.015152,
+            "ce_score": 0.003545
+          }
+        ]
+      },
+      "rrf_top1": 0.032522,
+      "rrf_top2": 0.032522,
+      "rrf_margin": 0.0,
+      "latency_ms": {
+        "hybrid_only": 25.2,
+        "ce_depth5": 291.4,
+        "ce_depth8": 381.6,
+        "gate": 404.9
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r043",
+      "query": "货到付款手续费多少哪些地区支持",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "shipping_cod_9a3c8717_01",
+            "stem": "shipping_cod",
+            "rrf_score": 0.032258,
+            "ce_score": 0.977458
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_02",
+            "stem": "shipping_cod",
+            "rrf_score": 0.032018,
+            "ce_score": 0.91445
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_03",
+            "stem": "shipping_cod",
+            "rrf_score": 0.016393,
+            "ce_score": 0.057078
+          },
+          {
+            "chunk_id": "gift_card_25ceb666_02",
+            "stem": "gift_card",
+            "rrf_score": 0.015873,
+            "ce_score": 0.088125
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_01",
+            "stem": "shipping",
+            "rrf_score": 0.015873,
+            "ce_score": 0.202367
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "shipping_cod_9a3c8717_01",
+            "stem": "shipping_cod",
+            "rrf_score": 0.032258,
+            "ce_score": 0.977458
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_02",
+            "stem": "shipping_cod",
+            "rrf_score": 0.032018,
+            "ce_score": 0.91445
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_03",
+            "stem": "shipping_cod",
+            "rrf_score": 0.031545,
+            "ce_score": 0.057078
+          },
+          {
+            "chunk_id": "gift_card_25ceb666_02",
+            "stem": "gift_card",
+            "rrf_score": 0.015873,
+            "ce_score": 0.088125
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_01",
+            "stem": "shipping",
+            "rrf_score": 0.015873,
+            "ce_score": 0.202366
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_01",
+            "stem": "shipping_address",
+            "rrf_score": 0.015625,
+            "ce_score": 0.097553
+          },
+          {
+            "chunk_id": "installment_huabei_55f3f6f1_03",
+            "stem": "installment_huabei",
+            "rrf_score": 0.015385,
+            "ce_score": 0.000123
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_01",
+            "stem": "invoice_vat",
+            "rrf_score": 0.015385,
+            "ce_score": 0.005454
+          }
+        ]
+      },
+      "rrf_top1": 0.032258,
+      "rrf_top2": 0.032018,
+      "rrf_margin": 0.00024,
+      "latency_ms": {
+        "hybrid_only": 26.6,
+        "ce_depth5": 251.1,
+        "ce_depth8": 369.6,
+        "gate": 394.7
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r044",
+      "query": "显示已签收但没收到货怎么办",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "logistics_exception_b97f65d5_03",
+            "stem": "logistics_exception",
+            "rrf_score": 0.032787,
+            "ce_score": 0.994139
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_03",
+            "stem": "shipping",
+            "rrf_score": 0.032002,
+            "ce_score": 0.945216
+          },
+          {
+            "chunk_id": "restock_notify_8fe4d981_02",
+            "stem": "restock_notify",
+            "rrf_score": 0.031514,
+            "ce_score": 0.358517
+          },
+          {
+            "chunk_id": "restock_notify_8fe4d981_01",
+            "stem": "restock_notify",
+            "rrf_score": 0.015873,
+            "ce_score": 0.483728
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_02",
+            "stem": "live_presale",
+            "rrf_score": 0.015625,
+            "ce_score": 0.582672
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "logistics_exception_b97f65d5_03",
+            "stem": "logistics_exception",
+            "rrf_score": 0.032787,
+            "ce_score": 0.994139
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_03",
+            "stem": "shipping",
+            "rrf_score": 0.032002,
+            "ce_score": 0.945216
+          },
+          {
+            "chunk_id": "restock_notify_8fe4d981_02",
+            "stem": "restock_notify",
+            "rrf_score": 0.031514,
+            "ce_score": 0.358517
+          },
+          {
+            "chunk_id": "restock_notify_8fe4d981_01",
+            "stem": "restock_notify",
+            "rrf_score": 0.030579,
+            "ce_score": 0.483728
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_02",
+            "stem": "live_presale",
+            "rrf_score": 0.015625,
+            "ce_score": 0.582672
+          },
+          {
+            "chunk_id": "missing_wrong_item_3dcbac87_01",
+            "stem": "missing_wrong_item",
+            "rrf_score": 0.015625,
+            "ce_score": 0.78323
+          },
+          {
+            "chunk_id": "shipping_split_5cae1477_03",
+            "stem": "shipping_split",
+            "rrf_score": 0.015385,
+            "ce_score": 0.761893
+          },
+          {
+            "chunk_id": "account_security_afb16737_03",
+            "stem": "account_security",
+            "rrf_score": 0.015152,
+            "ce_score": 0.797437
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032002,
+      "rrf_margin": 0.000785,
+      "latency_ms": {
+        "hybrid_only": 23.4,
+        "ce_depth5": 255.6,
+        "ce_depth8": 349.1,
+        "gate": 337.7
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r045",
+      "query": "已经有运单号了还能改到外省吗",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "shipping_split_5cae1477_03",
+            "stem": "shipping_split",
+            "rrf_score": 0.016393,
+            "ce_score": 0.588746
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_02",
+            "stem": "shipping_address",
+            "rrf_score": 0.016393,
+            "ce_score": 0.999411
+          },
+          {
+            "chunk_id": "shipping_split_5cae1477_01",
+            "stem": "shipping_split",
+            "rrf_score": 0.016129,
+            "ce_score": 0.106248
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_01",
+            "stem": "shipping_address",
+            "rrf_score": 0.016129,
+            "ce_score": 0.564877
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_02",
+            "stem": "return_apparel",
+            "rrf_score": 0.015873,
+            "ce_score": 0.015054
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "shipping_split_5cae1477_01",
+            "stem": "shipping_split",
+            "rrf_score": 0.030835,
+            "ce_score": 0.106248
+          },
+          {
+            "chunk_id": "shipping_split_5cae1477_03",
+            "stem": "shipping_split",
+            "rrf_score": 0.016393,
+            "ce_score": 0.588746
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_02",
+            "stem": "shipping_address",
+            "rrf_score": 0.016393,
+            "ce_score": 0.999411
+          },
+          {
+            "chunk_id": "shipping_address_7242689a_01",
+            "stem": "shipping_address",
+            "rrf_score": 0.016129,
+            "ce_score": 0.564877
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_02",
+            "stem": "return_apparel",
+            "rrf_score": 0.015873,
+            "ce_score": 0.015054
+          },
+          {
+            "chunk_id": "account_security_afb16737_02",
+            "stem": "account_security",
+            "rrf_score": 0.015873,
+            "ce_score": 0.070315
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_03",
+            "stem": "price_protect",
+            "rrf_score": 0.015625,
+            "ce_score": 0.097198
+          },
+          {
+            "chunk_id": "privacy_cs_0c4fad81_01",
+            "stem": "privacy_cs",
+            "rrf_score": 0.015625,
+            "ce_score": 0.142554
+          }
+        ]
+      },
+      "rrf_top1": 0.030835,
+      "rrf_top2": 0.016393,
+      "rrf_margin": 0.014442,
+      "latency_ms": {
+        "hybrid_only": 24.9,
+        "ce_depth5": 311.4,
+        "ce_depth8": 463.5,
+        "gate": 445.4
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r046",
+      "query": "充电电池保修多久",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "warranty_battery_a9dec946_01",
+            "stem": "warranty_battery",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999549
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.032002,
+            "ce_score": 0.285289
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_01",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.031258,
+            "ce_score": 0.102035
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_01",
+            "stem": "repair_onsite",
+            "rrf_score": 0.016129,
+            "ce_score": 0.952027
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.015625,
+            "ce_score": 0.375744
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "warranty_battery_a9dec946_01",
+            "stem": "warranty_battery",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999549
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.032002,
+            "ce_score": 0.285289
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_01",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.031258,
+            "ce_score": 0.102035
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.03055,
+            "ce_score": 0.375744
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_02",
+            "stem": "warranty",
+            "rrf_score": 0.030331,
+            "ce_score": 0.332588
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_03",
+            "stem": "warranty_battery",
+            "rrf_score": 0.030077,
+            "ce_score": 0.507843
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_01",
+            "stem": "repair_onsite",
+            "rrf_score": 0.016129,
+            "ce_score": 0.952027
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_02",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.015385,
+            "ce_score": 0.000397
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032002,
+      "rrf_margin": 0.000785,
+      "latency_ms": {
+        "hybrid_only": 21.6,
+        "ce_depth5": 242.1,
+        "ce_depth8": 341.3,
+        "gate": 343.1
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r047",
+      "query": "空调安装打孔超过两个收费吗",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "install_appliance_ff51ceed_02",
+            "stem": "install_appliance",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999267
+          },
+          {
+            "chunk_id": "install_appliance_ff51ceed_01",
+            "stem": "install_appliance",
+            "rrf_score": 0.032258,
+            "ce_score": 0.089546
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_03",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.015873,
+            "ce_score": 0.00408
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_02",
+            "stem": "repair_onsite",
+            "rrf_score": 0.015873,
+            "ce_score": 0.197366
+          },
+          {
+            "chunk_id": "install_appliance_ff51ceed_03",
+            "stem": "install_appliance",
+            "rrf_score": 0.015625,
+            "ce_score": 0.002595
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "install_appliance_ff51ceed_02",
+            "stem": "install_appliance",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999267
+          },
+          {
+            "chunk_id": "install_appliance_ff51ceed_01",
+            "stem": "install_appliance",
+            "rrf_score": 0.032258,
+            "ce_score": 0.089546
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_03",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.015873,
+            "ce_score": 0.00408
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_02",
+            "stem": "repair_onsite",
+            "rrf_score": 0.015873,
+            "ce_score": 0.197366
+          },
+          {
+            "chunk_id": "install_appliance_ff51ceed_03",
+            "stem": "install_appliance",
+            "rrf_score": 0.015625,
+            "ce_score": 0.002595
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_03",
+            "stem": "packaging_gift",
+            "rrf_score": 0.015625,
+            "ce_score": 0.018481
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_02",
+            "stem": "shipping",
+            "rrf_score": 0.015385,
+            "ce_score": 5e-05
+          },
+          {
+            "chunk_id": "exchange_size_216f0802_02",
+            "stem": "exchange_size",
+            "rrf_score": 0.015385,
+            "ce_score": 0.00251
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032258,
+      "rrf_margin": 0.000529,
+      "latency_ms": {
+        "hybrid_only": 27.1,
+        "ce_depth5": 256.3,
+        "ce_depth8": 365.7,
+        "gate": 367.9
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r048",
+      "query": "过保上门检测费多少钱",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "repair_onsite_ede3d888_02",
+            "stem": "repair_onsite",
+            "rrf_score": 0.032787,
+            "ce_score": 0.99953
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_01",
+            "stem": "repair_onsite",
+            "rrf_score": 0.032258,
+            "ce_score": 0.067189
+          },
+          {
+            "chunk_id": "pickup_return_d230b6de_01",
+            "stem": "pickup_return",
+            "rrf_score": 0.015873,
+            "ce_score": 0.004631
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_03",
+            "stem": "price_protect",
+            "rrf_score": 0.015873,
+            "ce_score": 0.003111
+          },
+          {
+            "chunk_id": "account_security_afb16737_00",
+            "stem": "account_security",
+            "rrf_score": 0.015625,
+            "ce_score": 5.9e-05
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "repair_onsite_ede3d888_02",
+            "stem": "repair_onsite",
+            "rrf_score": 0.032787,
+            "ce_score": 0.99953
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_01",
+            "stem": "repair_onsite",
+            "rrf_score": 0.032258,
+            "ce_score": 0.067189
+          },
+          {
+            "chunk_id": "pickup_return_d230b6de_01",
+            "stem": "pickup_return",
+            "rrf_score": 0.030579,
+            "ce_score": 0.004631
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_03",
+            "stem": "price_protect",
+            "rrf_score": 0.015873,
+            "ce_score": 0.003111
+          },
+          {
+            "chunk_id": "account_security_afb16737_00",
+            "stem": "account_security",
+            "rrf_score": 0.015625,
+            "ce_score": 5.9e-05
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_02",
+            "stem": "shipping_cod",
+            "rrf_score": 0.015625,
+            "ce_score": 0.056307
+          },
+          {
+            "chunk_id": "account_security_afb16737_01",
+            "stem": "account_security",
+            "rrf_score": 0.015385,
+            "ce_score": 7.5e-05
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_03",
+            "stem": "return_policy",
+            "rrf_score": 0.015385,
+            "ce_score": 0.001357
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032258,
+      "rrf_margin": 0.000529,
+      "latency_ms": {
+        "hybrid_only": 31.3,
+        "ce_depth5": 451.9,
+        "ce_depth8": 681.4,
+        "gate": 625.7
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r049",
+      "query": "镀金饰品保修几天",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_01",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999788
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.032002,
+            "ce_score": 0.825045
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_02",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.016129,
+            "ce_score": 0.061882
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_02",
+            "stem": "warranty",
+            "rrf_score": 0.015873,
+            "ce_score": 0.068166
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.015625,
+            "ce_score": 0.263835
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_01",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999788
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.032002,
+            "ce_score": 0.825045
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_02",
+            "stem": "warranty",
+            "rrf_score": 0.030798,
+            "ce_score": 0.068166
+          },
+          {
+            "chunk_id": "warranty_battery_a9dec946_03",
+            "stem": "warranty_battery",
+            "rrf_score": 0.030536,
+            "ce_score": 0.413821
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.030331,
+            "ce_score": 0.263835
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_02",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.016129,
+            "ce_score": 0.061882
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_01",
+            "stem": "repair_onsite",
+            "rrf_score": 0.015625,
+            "ce_score": 0.261825
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_03",
+            "stem": "return_electronics",
+            "rrf_score": 0.015385,
+            "ce_score": 0.21822
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032002,
+      "rrf_margin": 0.000785,
+      "latency_ms": {
+        "hybrid_only": 31.8,
+        "ce_depth5": 454.4,
+        "ce_depth8": 604.9,
+        "gate": 593.2
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r050",
+      "query": "花呗12期大概费率多少",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "installment_huabei_55f3f6f1_02",
+            "stem": "installment_huabei",
+            "rrf_score": 0.032787,
+            "ce_score": 0.996954
+          },
+          {
+            "chunk_id": "installment_huabei_55f3f6f1_01",
+            "stem": "installment_huabei",
+            "rrf_score": 0.031514,
+            "ce_score": 0.091342
+          },
+          {
+            "chunk_id": "payment_methods_82a85cb2_02",
+            "stem": "payment_methods",
+            "rrf_score": 0.031498,
+            "ce_score": 3.8e-05
+          },
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_01",
+            "stem": "refund_timeline",
+            "rrf_score": 0.03101,
+            "ce_score": 3.7e-05
+          },
+          {
+            "chunk_id": "installment_huabei_55f3f6f1_03",
+            "stem": "installment_huabei",
+            "rrf_score": 0.016129,
+            "ce_score": 0.00018
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "installment_huabei_55f3f6f1_02",
+            "stem": "installment_huabei",
+            "rrf_score": 0.032787,
+            "ce_score": 0.996954
+          },
+          {
+            "chunk_id": "installment_huabei_55f3f6f1_01",
+            "stem": "installment_huabei",
+            "rrf_score": 0.031514,
+            "ce_score": 0.091342
+          },
+          {
+            "chunk_id": "payment_methods_82a85cb2_02",
+            "stem": "payment_methods",
+            "rrf_score": 0.031498,
+            "ce_score": 3.8e-05
+          },
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_01",
+            "stem": "refund_timeline",
+            "rrf_score": 0.03101,
+            "ce_score": 3.7e-05
+          },
+          {
+            "chunk_id": "installment_huabei_55f3f6f1_03",
+            "stem": "installment_huabei",
+            "rrf_score": 0.016129,
+            "ce_score": 0.00018
+          },
+          {
+            "chunk_id": "faq_1021b2da_00",
+            "stem": "faq",
+            "rrf_score": 0.015873,
+            "ce_score": 3.7e-05
+          },
+          {
+            "chunk_id": "account_security_afb16737_00",
+            "stem": "account_security",
+            "rrf_score": 0.015152,
+            "ce_score": 0.000336
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_01",
+            "stem": "price_protect",
+            "rrf_score": 0.015152,
+            "ce_score": 0.001178
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.031514,
+      "rrf_margin": 0.001273,
+      "latency_ms": {
+        "hybrid_only": 32.2,
+        "ce_depth5": 454.3,
+        "ce_depth8": 632.4,
+        "gate": 390.6
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r051",
+      "query": "专票要几个工作日能开",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "packaging_gift_89a65515_01",
+            "stem": "packaging_gift",
+            "rrf_score": 0.031754,
+            "ce_score": 0.042735
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_03",
+            "stem": "invoice_vat",
+            "rrf_score": 0.016393,
+            "ce_score": 0.104281
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_02",
+            "stem": "invoice_vat",
+            "rrf_score": 0.016393,
+            "ce_score": 0.32968
+          },
+          {
+            "chunk_id": "faq_1021b2da_01",
+            "stem": "faq",
+            "rrf_score": 0.016129,
+            "ce_score": 0.165565
+          },
+          {
+            "chunk_id": "privacy_cs_0c4fad81_03",
+            "stem": "privacy_cs",
+            "rrf_score": 0.015873,
+            "ce_score": 0.160689
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "packaging_gift_89a65515_01",
+            "stem": "packaging_gift",
+            "rrf_score": 0.031754,
+            "ce_score": 0.042735
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_03",
+            "stem": "invoice_vat",
+            "rrf_score": 0.031545,
+            "ce_score": 0.104281
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_01",
+            "stem": "invoice_vat",
+            "rrf_score": 0.030579,
+            "ce_score": 0.529676
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_01",
+            "stem": "repair_onsite",
+            "rrf_score": 0.03009,
+            "ce_score": 0.09342
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_02",
+            "stem": "invoice_vat",
+            "rrf_score": 0.016393,
+            "ce_score": 0.32968
+          },
+          {
+            "chunk_id": "faq_1021b2da_01",
+            "stem": "faq",
+            "rrf_score": 0.016129,
+            "ce_score": 0.165564
+          },
+          {
+            "chunk_id": "privacy_cs_0c4fad81_03",
+            "stem": "privacy_cs",
+            "rrf_score": 0.015873,
+            "ce_score": 0.160689
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_02",
+            "stem": "return_apparel",
+            "rrf_score": 0.015625,
+            "ce_score": 3.7e-05
+          }
+        ]
+      },
+      "rrf_top1": 0.031754,
+      "rrf_top2": 0.031545,
+      "rrf_margin": 0.000209,
+      "latency_ms": {
+        "hybrid_only": 27.9,
+        "ce_depth5": 274.1,
+        "ce_depth8": 501.9,
+        "gate": 485.5
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r052",
+      "query": "PLUS会员每月几张运费券",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "membership_plus_ab644d62_01",
+            "stem": "membership_plus",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999746
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_03",
+            "stem": "membership_plus",
+            "rrf_score": 0.032258,
+            "ce_score": 0.858526
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_01",
+            "stem": "promo_stacking",
+            "rrf_score": 0.031498,
+            "ce_score": 0.98717
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_02",
+            "stem": "membership_plus",
+            "rrf_score": 0.015873,
+            "ce_score": 0.468115
+          },
+          {
+            "chunk_id": "coupons_2d68704d_02",
+            "stem": "coupons",
+            "rrf_score": 0.015625,
+            "ce_score": 0.063806
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "membership_plus_ab644d62_01",
+            "stem": "membership_plus",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999746
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_03",
+            "stem": "membership_plus",
+            "rrf_score": 0.032258,
+            "ce_score": 0.858526
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_01",
+            "stem": "promo_stacking",
+            "rrf_score": 0.031498,
+            "ce_score": 0.98717
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_02",
+            "stem": "membership_plus",
+            "rrf_score": 0.030579,
+            "ce_score": 0.468115
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_02",
+            "stem": "price_protect",
+            "rrf_score": 0.03031,
+            "ce_score": 0.018739
+          },
+          {
+            "chunk_id": "coupons_2d68704d_02",
+            "stem": "coupons",
+            "rrf_score": 0.015625,
+            "ce_score": 0.063806
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_02",
+            "stem": "invoice_vat",
+            "rrf_score": 0.015385,
+            "ce_score": 0.0188
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_03",
+            "stem": "return_custom",
+            "rrf_score": 0.015152,
+            "ce_score": 0.091999
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032258,
+      "rrf_margin": 0.000529,
+      "latency_ms": {
+        "hybrid_only": 24.3,
+        "ce_depth5": 294.0,
+        "ce_depth8": 413.0,
+        "gate": 403.0
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r053",
+      "query": "积分过期是几个月",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "points_expiry_52095870_01",
+            "stem": "points_expiry",
+            "rrf_score": 0.032787,
+            "ce_score": 0.994301
+          },
+          {
+            "chunk_id": "payment_methods_82a85cb2_02",
+            "stem": "payment_methods",
+            "rrf_score": 0.03125,
+            "ce_score": 0.001308
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.016129,
+            "ce_score": 0.162075
+          },
+          {
+            "chunk_id": "points_expiry_52095870_03",
+            "stem": "points_expiry",
+            "rrf_score": 0.016129,
+            "ce_score": 0.11363
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_03",
+            "stem": "live_presale",
+            "rrf_score": 0.015873,
+            "ce_score": 0.001062
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "points_expiry_52095870_01",
+            "stem": "points_expiry",
+            "rrf_score": 0.032787,
+            "ce_score": 0.994301
+          },
+          {
+            "chunk_id": "payment_methods_82a85cb2_02",
+            "stem": "payment_methods",
+            "rrf_score": 0.03125,
+            "ce_score": 0.001308
+          },
+          {
+            "chunk_id": "coupons_2d68704d_02",
+            "stem": "coupons",
+            "rrf_score": 0.03009,
+            "ce_score": 0.001384
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.016129,
+            "ce_score": 0.162074
+          },
+          {
+            "chunk_id": "points_expiry_52095870_03",
+            "stem": "points_expiry",
+            "rrf_score": 0.016129,
+            "ce_score": 0.11363
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_03",
+            "stem": "live_presale",
+            "rrf_score": 0.015873,
+            "ce_score": 0.001062
+          },
+          {
+            "chunk_id": "installment_huabei_55f3f6f1_02",
+            "stem": "installment_huabei",
+            "rrf_score": 0.015873,
+            "ce_score": 0.132342
+          },
+          {
+            "chunk_id": "points_expiry_52095870_02",
+            "stem": "points_expiry",
+            "rrf_score": 0.015385,
+            "ce_score": 0.012548
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.03125,
+      "rrf_margin": 0.001537,
+      "latency_ms": {
+        "hybrid_only": 30.3,
+        "ce_depth5": 253.4,
+        "ce_depth8": 422.5,
+        "gate": 428.8
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r054",
+      "query": "客服能不能要我短信验证码",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "account_security_afb16737_01",
+            "stem": "account_security",
+            "rrf_score": 0.032787,
+            "ce_score": 0.996226
+          },
+          {
+            "chunk_id": "complaint_sla_f6fe97f8_02",
+            "stem": "complaint_sla",
+            "rrf_score": 0.031754,
+            "ce_score": 0.025223
+          },
+          {
+            "chunk_id": "privacy_cs_0c4fad81_01",
+            "stem": "privacy_cs",
+            "rrf_score": 0.016129,
+            "ce_score": 0.075574
+          },
+          {
+            "chunk_id": "points_expiry_52095870_01",
+            "stem": "points_expiry",
+            "rrf_score": 0.015873,
+            "ce_score": 0.000354
+          },
+          {
+            "chunk_id": "account_security_afb16737_02",
+            "stem": "account_security",
+            "rrf_score": 0.015873,
+            "ce_score": 0.129291
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "account_security_afb16737_01",
+            "stem": "account_security",
+            "rrf_score": 0.032787,
+            "ce_score": 0.996226
+          },
+          {
+            "chunk_id": "complaint_sla_f6fe97f8_02",
+            "stem": "complaint_sla",
+            "rrf_score": 0.031754,
+            "ce_score": 0.025223
+          },
+          {
+            "chunk_id": "privacy_cs_0c4fad81_01",
+            "stem": "privacy_cs",
+            "rrf_score": 0.016129,
+            "ce_score": 0.075574
+          },
+          {
+            "chunk_id": "points_expiry_52095870_01",
+            "stem": "points_expiry",
+            "rrf_score": 0.015873,
+            "ce_score": 0.000354
+          },
+          {
+            "chunk_id": "account_security_afb16737_02",
+            "stem": "account_security",
+            "rrf_score": 0.015873,
+            "ce_score": 0.129291
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_02",
+            "stem": "invoice_vat",
+            "rrf_score": 0.015625,
+            "ce_score": 3.7e-05
+          },
+          {
+            "chunk_id": "restock_notify_8fe4d981_01",
+            "stem": "restock_notify",
+            "rrf_score": 0.015385,
+            "ce_score": 0.003306
+          },
+          {
+            "chunk_id": "pickup_return_d230b6de_01",
+            "stem": "pickup_return",
+            "rrf_score": 0.015385,
+            "ce_score": 0.185036
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.031754,
+      "rrf_margin": 0.001033,
+      "latency_ms": {
+        "hybrid_only": 25.8,
+        "ce_depth5": 268.5,
+        "ce_depth8": 403.3,
+        "gate": 393.3
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r055",
+      "query": "礼品卡最小面值多少不能提现吗",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "gift_card_25ceb666_01",
+            "stem": "gift_card",
+            "rrf_score": 0.032787,
+            "ce_score": 0.994144
+          },
+          {
+            "chunk_id": "gift_card_25ceb666_02",
+            "stem": "gift_card",
+            "rrf_score": 0.032258,
+            "ce_score": 0.030732
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_02",
+            "stem": "packaging_gift",
+            "rrf_score": 0.031258,
+            "ce_score": 0.012552
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_03",
+            "stem": "invoice_vat",
+            "rrf_score": 0.015873,
+            "ce_score": 0.012821
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_02",
+            "stem": "price_protect",
+            "rrf_score": 0.015625,
+            "ce_score": 0.002745
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "gift_card_25ceb666_01",
+            "stem": "gift_card",
+            "rrf_score": 0.032787,
+            "ce_score": 0.994144
+          },
+          {
+            "chunk_id": "gift_card_25ceb666_02",
+            "stem": "gift_card",
+            "rrf_score": 0.032258,
+            "ce_score": 0.030732
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_02",
+            "stem": "packaging_gift",
+            "rrf_score": 0.031258,
+            "ce_score": 0.012552
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_03",
+            "stem": "invoice_vat",
+            "rrf_score": 0.015873,
+            "ce_score": 0.012821
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_02",
+            "stem": "price_protect",
+            "rrf_score": 0.015625,
+            "ce_score": 0.002745
+          },
+          {
+            "chunk_id": "coupons_2d68704d_00",
+            "stem": "coupons",
+            "rrf_score": 0.015625,
+            "ce_score": 0.19051
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_01",
+            "stem": "packaging_gift",
+            "rrf_score": 0.015385,
+            "ce_score": 0.12383
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_02",
+            "stem": "invoice_vat",
+            "rrf_score": 0.015152,
+            "ce_score": 3.7e-05
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032258,
+      "rrf_margin": 0.000529,
+      "latency_ms": {
+        "hybrid_only": 23.1,
+        "ce_depth5": 261.6,
+        "ce_depth8": 376.7,
+        "gate": 371.1
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r056",
+      "query": "T恤M码胸围是多少",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "size_guide_d5cd5f47_01",
+            "stem": "size_guide",
+            "rrf_score": 0.032787,
+            "ce_score": 0.996632
+          },
+          {
+            "chunk_id": "account_security_afb16737_00",
+            "stem": "account_security",
+            "rrf_score": 0.016129,
+            "ce_score": 3.7e-05
+          },
+          {
+            "chunk_id": "exchange_size_216f0802_02",
+            "stem": "exchange_size",
+            "rrf_score": 0.016129,
+            "ce_score": 0.141483
+          },
+          {
+            "chunk_id": "account_security_afb16737_01",
+            "stem": "account_security",
+            "rrf_score": 0.015873,
+            "ce_score": 3.7e-05
+          },
+          {
+            "chunk_id": "size_guide_d5cd5f47_03",
+            "stem": "size_guide",
+            "rrf_score": 0.015873,
+            "ce_score": 0.131145
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "size_guide_d5cd5f47_01",
+            "stem": "size_guide",
+            "rrf_score": 0.032787,
+            "ce_score": 0.996632
+          },
+          {
+            "chunk_id": "account_security_afb16737_00",
+            "stem": "account_security",
+            "rrf_score": 0.016129,
+            "ce_score": 3.7e-05
+          },
+          {
+            "chunk_id": "exchange_size_216f0802_02",
+            "stem": "exchange_size",
+            "rrf_score": 0.016129,
+            "ce_score": 0.141483
+          },
+          {
+            "chunk_id": "account_security_afb16737_01",
+            "stem": "account_security",
+            "rrf_score": 0.015873,
+            "ce_score": 3.7e-05
+          },
+          {
+            "chunk_id": "size_guide_d5cd5f47_03",
+            "stem": "size_guide",
+            "rrf_score": 0.015873,
+            "ce_score": 0.131145
+          },
+          {
+            "chunk_id": "account_security_afb16737_02",
+            "stem": "account_security",
+            "rrf_score": 0.015625,
+            "ce_score": 3.7e-05
+          },
+          {
+            "chunk_id": "size_guide_d5cd5f47_02",
+            "stem": "size_guide",
+            "rrf_score": 0.015625,
+            "ce_score": 0.031216
+          },
+          {
+            "chunk_id": "account_security_afb16737_03",
+            "stem": "account_security",
+            "rrf_score": 0.015385,
+            "ce_score": 3.7e-05
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.016129,
+      "rrf_margin": 0.016658,
+      "latency_ms": {
+        "hybrid_only": 33.0,
+        "ce_depth5": 307.4,
+        "ce_depth8": 481.4,
+        "gate": 501.5
+      },
+      "gate_skip": true
+    },
+    {
+      "id": "r057",
+      "query": "直播定金尾款开始后还能退吗",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "live_presale_2eba858e_01",
+            "stem": "live_presale",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999526
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_02",
+            "stem": "price_protect",
+            "rrf_score": 0.031746,
+            "ce_score": 0.033474
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_02",
+            "stem": "live_presale",
+            "rrf_score": 0.016129,
+            "ce_score": 0.695863
+          },
+          {
+            "chunk_id": "installment_huabei_55f3f6f1_03",
+            "stem": "installment_huabei",
+            "rrf_score": 0.016129,
+            "ce_score": 0.079908
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.015625,
+            "ce_score": 0.000942
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "live_presale_2eba858e_01",
+            "stem": "live_presale",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999526
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_02",
+            "stem": "price_protect",
+            "rrf_score": 0.031746,
+            "ce_score": 0.033474
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_02",
+            "stem": "live_presale",
+            "rrf_score": 0.031281,
+            "ce_score": 0.695863
+          },
+          {
+            "chunk_id": "missing_wrong_item_3dcbac87_02",
+            "stem": "missing_wrong_item",
+            "rrf_score": 0.03031,
+            "ce_score": 0.13136
+          },
+          {
+            "chunk_id": "installment_huabei_55f3f6f1_03",
+            "stem": "installment_huabei",
+            "rrf_score": 0.016129,
+            "ce_score": 0.079908
+          },
+          {
+            "chunk_id": "warranty_1f88fd5f_00",
+            "stem": "warranty",
+            "rrf_score": 0.015625,
+            "ce_score": 0.000942
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_03",
+            "stem": "promo_stacking",
+            "rrf_score": 0.015625,
+            "ce_score": 0.285914
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_03",
+            "stem": "live_presale",
+            "rrf_score": 0.015385,
+            "ce_score": 0.091515
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.031746,
+      "rrf_margin": 0.001041,
+      "latency_ms": {
+        "hybrid_only": 33.8,
+        "ce_depth5": 362.5,
+        "ce_depth8": 497.5,
+        "gate": 461.8
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r058",
+      "query": "跨境购能七天无理由吗清关多久",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "cross_border_60f6605a_02",
+            "stem": "cross_border",
+            "rrf_score": 0.032787,
+            "ce_score": 0.998314
+          },
+          {
+            "chunk_id": "cross_border_60f6605a_01",
+            "stem": "cross_border",
+            "rrf_score": 0.031514,
+            "ce_score": 0.7841
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_03",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.016129,
+            "ce_score": 0.0195
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_05",
+            "stem": "return_policy",
+            "rrf_score": 0.015873,
+            "ce_score": 0.503316
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_01",
+            "stem": "return_policy",
+            "rrf_score": 0.015873,
+            "ce_score": 0.85392
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "cross_border_60f6605a_02",
+            "stem": "cross_border",
+            "rrf_score": 0.032787,
+            "ce_score": 0.998314
+          },
+          {
+            "chunk_id": "cross_border_60f6605a_01",
+            "stem": "cross_border",
+            "rrf_score": 0.031514,
+            "ce_score": 0.7841
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_01",
+            "stem": "return_policy",
+            "rrf_score": 0.030579,
+            "ce_score": 0.85392
+          },
+          {
+            "chunk_id": "warranty_jewelry_579c96b6_03",
+            "stem": "warranty_jewelry",
+            "rrf_score": 0.016129,
+            "ce_score": 0.0195
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_05",
+            "stem": "return_policy",
+            "rrf_score": 0.015873,
+            "ce_score": 0.503316
+          },
+          {
+            "chunk_id": "shipping_cod_9a3c8717_03",
+            "stem": "shipping_cod",
+            "rrf_score": 0.015625,
+            "ce_score": 0.172762
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.015625,
+            "ce_score": 0.957916
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_03",
+            "stem": "return_electronics",
+            "rrf_score": 0.015385,
+            "ce_score": 0.115927
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.031514,
+      "rrf_margin": 0.001273,
+      "latency_ms": {
+        "hybrid_only": 32.1,
+        "ce_depth5": 306.2,
+        "ce_depth8": 430.5,
+        "gate": 440.8
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r059",
+      "query": "投诉一般多久必须回复",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "complaint_sla_f6fe97f8_01",
+            "stem": "complaint_sla",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999138
+          },
+          {
+            "chunk_id": "complaint_sla_f6fe97f8_02",
+            "stem": "complaint_sla",
+            "rrf_score": 0.031746,
+            "ce_score": 0.005465
+          },
+          {
+            "chunk_id": "handoff_hours_2d7a34e9_03",
+            "stem": "handoff_hours",
+            "rrf_score": 0.016129,
+            "ce_score": 0.015907
+          },
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_02",
+            "stem": "refund_timeline",
+            "rrf_score": 0.016129,
+            "ce_score": 0.822895
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_01",
+            "stem": "live_presale",
+            "rrf_score": 0.015625,
+            "ce_score": 4.4e-05
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "complaint_sla_f6fe97f8_01",
+            "stem": "complaint_sla",
+            "rrf_score": 0.032787,
+            "ce_score": 0.999138
+          },
+          {
+            "chunk_id": "complaint_sla_f6fe97f8_02",
+            "stem": "complaint_sla",
+            "rrf_score": 0.031746,
+            "ce_score": 0.005465
+          },
+          {
+            "chunk_id": "handoff_hours_2d7a34e9_03",
+            "stem": "handoff_hours",
+            "rrf_score": 0.016129,
+            "ce_score": 0.015907
+          },
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_02",
+            "stem": "refund_timeline",
+            "rrf_score": 0.016129,
+            "ce_score": 0.822895
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_01",
+            "stem": "live_presale",
+            "rrf_score": 0.015625,
+            "ce_score": 4.4e-05
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_03",
+            "stem": "shipping",
+            "rrf_score": 0.015625,
+            "ce_score": 0.115394
+          },
+          {
+            "chunk_id": "account_security_afb16737_00",
+            "stem": "account_security",
+            "rrf_score": 0.015385,
+            "ce_score": 4.7e-05
+          },
+          {
+            "chunk_id": "privacy_cs_0c4fad81_01",
+            "stem": "privacy_cs",
+            "rrf_score": 0.015385,
+            "ce_score": 0.007848
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.031746,
+      "rrf_margin": 0.001041,
+      "latency_ms": {
+        "hybrid_only": 29.6,
+        "ce_depth5": 326.9,
+        "ce_depth8": 403.9,
+        "gate": 433.8
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r060",
+      "query": "凌晨能转人工退款审核吗",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "handoff_hours_2d7a34e9_01",
+            "stem": "handoff_hours",
+            "rrf_score": 0.032018,
+            "ce_score": 0.905686
+          },
+          {
+            "chunk_id": "faq_1021b2da_03",
+            "stem": "faq",
+            "rrf_score": 0.032018,
+            "ce_score": 0.950992
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_03",
+            "stem": "return_policy",
+            "rrf_score": 0.031258,
+            "ce_score": 0.162151
+          },
+          {
+            "chunk_id": "account_security_afb16737_02",
+            "stem": "account_security",
+            "rrf_score": 0.016129,
+            "ce_score": 0.34353
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.016129,
+            "ce_score": 0.74831
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "handoff_hours_2d7a34e9_01",
+            "stem": "handoff_hours",
+            "rrf_score": 0.032018,
+            "ce_score": 0.905686
+          },
+          {
+            "chunk_id": "faq_1021b2da_03",
+            "stem": "faq",
+            "rrf_score": 0.032018,
+            "ce_score": 0.950992
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_04",
+            "stem": "return_policy",
+            "rrf_score": 0.031281,
+            "ce_score": 0.74831
+          },
+          {
+            "chunk_id": "return_policy_2f2e66b9_03",
+            "stem": "return_policy",
+            "rrf_score": 0.031258,
+            "ce_score": 0.162151
+          },
+          {
+            "chunk_id": "return_food_287bf71d_03",
+            "stem": "return_food",
+            "rrf_score": 0.031025,
+            "ce_score": 0.071124
+          },
+          {
+            "chunk_id": "account_security_afb16737_02",
+            "stem": "account_security",
+            "rrf_score": 0.016129,
+            "ce_score": 0.34353
+          },
+          {
+            "chunk_id": "return_electronics_ecb5e89c_03",
+            "stem": "return_electronics",
+            "rrf_score": 0.015385,
+            "ce_score": 0.091528
+          },
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_01",
+            "stem": "refund_timeline",
+            "rrf_score": 0.014925,
+            "ce_score": 0.108231
+          }
+        ]
+      },
+      "rrf_top1": 0.032018,
+      "rrf_top2": 0.032018,
+      "rrf_margin": 0.0,
+      "latency_ms": {
+        "hybrid_only": 31.8,
+        "ce_depth5": 301.3,
+        "ce_depth8": 447.5,
+        "gate": 445.6
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r061",
+      "query": "价保几天价差多少可以补",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "price_protect_f0bf249d_01",
+            "stem": "price_protect",
+            "rrf_score": 0.032787,
+            "ce_score": 0.998874
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_03",
+            "stem": "price_protect",
+            "rrf_score": 0.032002,
+            "ce_score": 0.983086
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_03",
+            "stem": "return_apparel",
+            "rrf_score": 0.016129,
+            "ce_score": 0.882042
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_02",
+            "stem": "price_protect",
+            "rrf_score": 0.015873,
+            "ce_score": 0.001347
+          },
+          {
+            "chunk_id": "account_security_afb16737_00",
+            "stem": "account_security",
+            "rrf_score": 0.015625,
+            "ce_score": 5.9e-05
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "price_protect_f0bf249d_01",
+            "stem": "price_protect",
+            "rrf_score": 0.032787,
+            "ce_score": 0.998874
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_03",
+            "stem": "price_protect",
+            "rrf_score": 0.032002,
+            "ce_score": 0.983086
+          },
+          {
+            "chunk_id": "return_apparel_bef262ac_03",
+            "stem": "return_apparel",
+            "rrf_score": 0.016129,
+            "ce_score": 0.882042
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_02",
+            "stem": "price_protect",
+            "rrf_score": 0.015873,
+            "ce_score": 0.001347
+          },
+          {
+            "chunk_id": "account_security_afb16737_00",
+            "stem": "account_security",
+            "rrf_score": 0.015625,
+            "ce_score": 5.9e-05
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_02",
+            "stem": "repair_onsite",
+            "rrf_score": 0.015625,
+            "ce_score": 0.041068
+          },
+          {
+            "chunk_id": "account_security_afb16737_01",
+            "stem": "account_security",
+            "rrf_score": 0.015385,
+            "ce_score": 3.7e-05
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_03",
+            "stem": "packaging_gift",
+            "rrf_score": 0.015385,
+            "ce_score": 0.046591
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032002,
+      "rrf_margin": 0.000785,
+      "latency_ms": {
+        "hybrid_only": 28.5,
+        "ce_depth5": 293.1,
+        "ce_depth8": 381.9,
+        "gate": 376.9
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r062",
+      "query": "到货通知保留多久",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "restock_notify_8fe4d981_01",
+            "stem": "restock_notify",
+            "rrf_score": 0.032787,
+            "ce_score": 0.997843
+          },
+          {
+            "chunk_id": "restock_notify_8fe4d981_02",
+            "stem": "restock_notify",
+            "rrf_score": 0.032258,
+            "ce_score": 0.793776
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_02",
+            "stem": "live_presale",
+            "rrf_score": 0.015873,
+            "ce_score": 0.691699
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_03",
+            "stem": "repair_onsite",
+            "rrf_score": 0.015873,
+            "ce_score": 0.372315
+          },
+          {
+            "chunk_id": "account_security_afb16737_00",
+            "stem": "account_security",
+            "rrf_score": 0.015625,
+            "ce_score": 0.000507
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "restock_notify_8fe4d981_01",
+            "stem": "restock_notify",
+            "rrf_score": 0.032787,
+            "ce_score": 0.997843
+          },
+          {
+            "chunk_id": "restock_notify_8fe4d981_02",
+            "stem": "restock_notify",
+            "rrf_score": 0.032258,
+            "ce_score": 0.793776
+          },
+          {
+            "chunk_id": "live_presale_2eba858e_02",
+            "stem": "live_presale",
+            "rrf_score": 0.015873,
+            "ce_score": 0.691699
+          },
+          {
+            "chunk_id": "repair_onsite_ede3d888_03",
+            "stem": "repair_onsite",
+            "rrf_score": 0.015873,
+            "ce_score": 0.372315
+          },
+          {
+            "chunk_id": "account_security_afb16737_00",
+            "stem": "account_security",
+            "rrf_score": 0.015625,
+            "ce_score": 0.000507
+          },
+          {
+            "chunk_id": "cross_border_60f6605a_01",
+            "stem": "cross_border",
+            "rrf_score": 0.015625,
+            "ce_score": 0.70987
+          },
+          {
+            "chunk_id": "account_security_afb16737_01",
+            "stem": "account_security",
+            "rrf_score": 0.015385,
+            "ce_score": 0.002811
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_00",
+            "stem": "shipping",
+            "rrf_score": 0.015385,
+            "ce_score": 0.456614
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032258,
+      "rrf_margin": 0.000529,
+      "latency_ms": {
+        "hybrid_only": 28.4,
+        "ce_depth5": 255.3,
+        "ce_depth8": 380.0,
+        "gate": 388.0
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r063",
+      "query": "礼品包装多少钱发票给谁",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "packaging_gift_89a65515_01",
+            "stem": "packaging_gift",
+            "rrf_score": 0.032787,
+            "ce_score": 0.972328
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_02",
+            "stem": "packaging_gift",
+            "rrf_score": 0.032002,
+            "ce_score": 0.837125
+          },
+          {
+            "chunk_id": "faq_1021b2da_01",
+            "stem": "faq",
+            "rrf_score": 0.03101,
+            "ce_score": 0.002283
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_00",
+            "stem": "invoice_vat",
+            "rrf_score": 0.016129,
+            "ce_score": 0.000949
+          },
+          {
+            "chunk_id": "gift_card_25ceb666_01",
+            "stem": "gift_card",
+            "rrf_score": 0.015873,
+            "ce_score": 0.681447
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "packaging_gift_89a65515_01",
+            "stem": "packaging_gift",
+            "rrf_score": 0.032787,
+            "ce_score": 0.972328
+          },
+          {
+            "chunk_id": "packaging_gift_89a65515_02",
+            "stem": "packaging_gift",
+            "rrf_score": 0.032002,
+            "ce_score": 0.837125
+          },
+          {
+            "chunk_id": "faq_1021b2da_01",
+            "stem": "faq",
+            "rrf_score": 0.03101,
+            "ce_score": 0.002283
+          },
+          {
+            "chunk_id": "invoice_vat_d600f1a3_00",
+            "stem": "invoice_vat",
+            "rrf_score": 0.016129,
+            "ce_score": 0.000949
+          },
+          {
+            "chunk_id": "gift_card_25ceb666_01",
+            "stem": "gift_card",
+            "rrf_score": 0.015873,
+            "ce_score": 0.681447
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_01",
+            "stem": "shipping",
+            "rrf_score": 0.015625,
+            "ce_score": 0.067729
+          },
+          {
+            "chunk_id": "account_security_afb16737_00",
+            "stem": "account_security",
+            "rrf_score": 0.015385,
+            "ce_score": 3.7e-05
+          },
+          {
+            "chunk_id": "account_security_afb16737_01",
+            "stem": "account_security",
+            "rrf_score": 0.015152,
+            "ce_score": 3.7e-05
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032002,
+      "rrf_margin": 0.000785,
+      "latency_ms": {
+        "hybrid_only": 28.7,
+        "ce_depth5": 285.8,
+        "ce_depth8": 455.4,
+        "gate": 589.0
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r064",
+      "query": "客服可以查看我完整手机号吗",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "privacy_cs_0c4fad81_01",
+            "stem": "privacy_cs",
+            "rrf_score": 0.032787,
+            "ce_score": 0.996931
+          },
+          {
+            "chunk_id": "complaint_sla_f6fe97f8_02",
+            "stem": "complaint_sla",
+            "rrf_score": 0.032002,
+            "ce_score": 0.462411
+          },
+          {
+            "chunk_id": "account_security_afb16737_02",
+            "stem": "account_security",
+            "rrf_score": 0.031754,
+            "ce_score": 0.168933
+          },
+          {
+            "chunk_id": "account_security_afb16737_01",
+            "stem": "account_security",
+            "rrf_score": 0.031258,
+            "ce_score": 0.827429
+          },
+          {
+            "chunk_id": "handoff_hours_2d7a34e9_01",
+            "stem": "handoff_hours",
+            "rrf_score": 0.015625,
+            "ce_score": 0.020731
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "privacy_cs_0c4fad81_01",
+            "stem": "privacy_cs",
+            "rrf_score": 0.032787,
+            "ce_score": 0.996931
+          },
+          {
+            "chunk_id": "complaint_sla_f6fe97f8_02",
+            "stem": "complaint_sla",
+            "rrf_score": 0.032002,
+            "ce_score": 0.462411
+          },
+          {
+            "chunk_id": "account_security_afb16737_02",
+            "stem": "account_security",
+            "rrf_score": 0.031754,
+            "ce_score": 0.168933
+          },
+          {
+            "chunk_id": "account_security_afb16737_01",
+            "stem": "account_security",
+            "rrf_score": 0.031258,
+            "ce_score": 0.827429
+          },
+          {
+            "chunk_id": "shipping_6c5f3232_03",
+            "stem": "shipping",
+            "rrf_score": 0.03009,
+            "ce_score": 0.121623
+          },
+          {
+            "chunk_id": "handoff_hours_2d7a34e9_01",
+            "stem": "handoff_hours",
+            "rrf_score": 0.015625,
+            "ce_score": 0.020731
+          },
+          {
+            "chunk_id": "logistics_exception_b97f65d5_00",
+            "stem": "logistics_exception",
+            "rrf_score": 0.015152,
+            "ce_score": 0.00509
+          },
+          {
+            "chunk_id": "refund_timeline_dbf0b0cb_03",
+            "stem": "refund_timeline",
+            "rrf_score": 0.015152,
+            "ce_score": 0.003376
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.032002,
+      "rrf_margin": 0.000785,
+      "latency_ms": {
+        "hybrid_only": 60.3,
+        "ce_depth5": 473.5,
+        "ce_depth8": 629.4,
+        "gate": 649.6
+      },
+      "gate_skip": false
+    },
+    {
+      "id": "r065",
+      "query": "秒杀能用NEW10吗能不能叠加PLUS运费券",
+      "pools": {
+        "5": [
+          {
+            "chunk_id": "membership_plus_ab644d62_03",
+            "stem": "membership_plus",
+            "rrf_score": 0.032787,
+            "ce_score": 0.993963
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_01",
+            "stem": "promo_stacking",
+            "rrf_score": 0.031754,
+            "ce_score": 0.96896
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_03",
+            "stem": "return_custom",
+            "rrf_score": 0.031498,
+            "ce_score": 0.965362
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_02",
+            "stem": "promo_stacking",
+            "rrf_score": 0.016129,
+            "ce_score": 0.983754
+          },
+          {
+            "chunk_id": "coupons_2d68704d_02",
+            "stem": "coupons",
+            "rrf_score": 0.015873,
+            "ce_score": 0.978507
+          }
+        ],
+        "8": [
+          {
+            "chunk_id": "membership_plus_ab644d62_03",
+            "stem": "membership_plus",
+            "rrf_score": 0.032787,
+            "ce_score": 0.993963
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_01",
+            "stem": "promo_stacking",
+            "rrf_score": 0.031754,
+            "ce_score": 0.96896
+          },
+          {
+            "chunk_id": "return_custom_d31491b4_03",
+            "stem": "return_custom",
+            "rrf_score": 0.031498,
+            "ce_score": 0.965362
+          },
+          {
+            "chunk_id": "coupons_2d68704d_00",
+            "stem": "coupons",
+            "rrf_score": 0.03031,
+            "ce_score": 0.939471
+          },
+          {
+            "chunk_id": "membership_plus_ab644d62_01",
+            "stem": "membership_plus",
+            "rrf_score": 0.030303,
+            "ce_score": 0.024752
+          },
+          {
+            "chunk_id": "promo_stacking_a3820716_02",
+            "stem": "promo_stacking",
+            "rrf_score": 0.016129,
+            "ce_score": 0.983754
+          },
+          {
+            "chunk_id": "coupons_2d68704d_02",
+            "stem": "coupons",
+            "rrf_score": 0.015873,
+            "ce_score": 0.978507
+          },
+          {
+            "chunk_id": "price_protect_f0bf249d_02",
+            "stem": "price_protect",
+            "rrf_score": 0.015385,
+            "ce_score": 0.419155
+          }
+        ]
+      },
+      "rrf_top1": 0.032787,
+      "rrf_top2": 0.031754,
+      "rrf_margin": 0.001033,
+      "latency_ms": {
+        "hybrid_only": 59.6,
+        "ce_depth5": 514.4,
+        "ce_depth8": 801.7,
+        "gate": 854.1
+      },
+      "gate_skip": false
+    }
+  ]
+}

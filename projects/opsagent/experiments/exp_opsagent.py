@@ -6,6 +6,7 @@ Run with the ops312 venv from the opsagent project root.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile

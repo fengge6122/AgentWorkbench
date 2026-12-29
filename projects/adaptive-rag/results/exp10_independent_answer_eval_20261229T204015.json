@@ -1,0 +1,4063 @@
+{
+  "experiment": "independent deterministic answer evaluation (numeric fact grounding + clause lexical support)",
+  "generated_at": "2026-12-29T20:40:15",
+  "embedding_backend": "d:\\resumearchive\\projects\\adaptive-rag\\source\\models\\bge-small-zh-v1.5",
+  "note": "No LLM is called. Numeric facts are extracted with regex after Chinese-numeral/spacing normalisation; evidence = chunks of cited documents, else chunk ids written inline in the answer, else all retrieved chunks. Clause support is character-bigram containment against that evidence text.",
+  "arms": {
+    "fixed": {
+      "summary": {
+        "n_answers": 65,
+        "evidence_basis_counts": {
+          "cited": 65
+        },
+        "answers_with_facts": 49,
+        "answers_all_facts_supported": 49,
+        "numeric_facts_total": 103,
+        "numeric_facts_supported": 103,
+        "numeric_fact_support_rate": 1.0,
+        "answers_with_unsupported_fact": [],
+        "clauses_total": 215,
+        "clauses_support_ge_0.5": 150,
+        "clause_support_rate": 0.6977,
+        "judge_faithful_answers": 64,
+        "judge_faithful_rate": 0.9846,
+        "judge_faithful_but_unsupported_fact": [],
+        "no_evidence_rows": []
+      },
+      "by_strategy": {
+        "single": {
+          "n": 65,
+          "facts": 103,
+          "facts_sup": 103,
+          "clauses": 215,
+          "clauses_sup": 150
+        }
+      },
+      "rows": [
+        {
+          "id": "r001",
+          "query": "定制商品能不能七天无理由退货",
+          "strategy": "single",
+          "answer_chars": 97,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "7天"
+          ],
+          "facts_supported": [
+            "7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.598,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中定制商品不适用七天无理由、质量问题可退货均与证据 return_policy_2f2e66b9_02 一致；请提供订单号转人工复核属于客服流程性表述，未与证据冲突。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "若您的商品属于定制类且存在上述质量问题，请提供订单号，我可协助转人工复核",
+              "score": 0.303
+            }
+          ]
+        },
+        {
+          "id": "r002",
+          "query": "满59包邮吗偏远地区呢",
+          "strategy": "single",
+          "answer_chars": 64,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "59元",
+            "8元",
+            "6元",
+            "59元"
+          ],
+          "facts_supported": [
+            "59元",
+            "8元",
+            "6元",
+            "59元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.81,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的每项事实均可在证据中找到：满59元免基础运费、偏远地区加收8元附加费且包邮券不可抵扣、货到付款手续费6元不计入包邮门槛。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r003",
+          "query": "质量问题运费谁承担",
+          "strategy": "single",
+          "answer_chars": 218,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "15天",
+            "1-3工作日",
+            "7天",
+            "12元"
+          ],
+          "facts_supported": [
+            "15天",
+            "1-3工作日",
+            "7天",
+            "12元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 7,
+          "clause_support_mean": 0.6284,
+          "clause_support_ge_0.5": 5,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均可在证据中找到对应：质量问题15日内提交凭证、审核通过后平台承担运费、退款原路返回1-3个工作日（return_policy_2f2e66b9_03）；质量问题取件免费、无理由退货取件费12元从退款扣除或自行寄出承担运费（pickup_return_d230b6de_03）；非质量问题运费由买家承担（return_policy_2f2e66b9_01）；跨境商品签收7日内申请、退"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "具体是否属于质量问题及适用时限，需结合商品类型和签收时间确认",
+              "score": 0.321
+            },
+            {
+              "clause": "如不确定，请补充订单号或转人工核实",
+              "score": 0.0
+            }
+          ]
+        },
+        {
+          "id": "r004",
+          "query": "电子发票多久能开",
+          "strategy": "single",
+          "answer_chars": 108,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "48小时",
+            "5工作日"
+          ],
+          "facts_supported": [
+            "48小时",
+            "5工作日"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.8478,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的普通电子发票48小时开具、订单详情下载、不支持拆分开票、专票需发货前填写公司名称/税号/地址电话/开户行账号、确认收货后5个工作日开具PDF+纸质且纸质到付，均可在证据中找到对应支持。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r005",
+          "query": "数码保修多长时间",
+          "strategy": "single",
+          "answer_chars": 71,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "12个月",
+            "15天",
+            "15天"
+          ],
+          "facts_supported": [
+            "12个月",
+            "15天",
+            "15天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.7913,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的三点均可在证据中找到对应：数码配件保修12个月、自订单签收日开始计算（warranty_1f88fd5f_00）；质量问题须在签收后15日内提交视频凭证（return_electronics_ecb5e89c_03）；超过15天转保修通道、不能原单退货（return_electronics_ecb5e89c_03）。无不被支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r006",
+          "query": "花呗可以分期吗",
+          "strategy": "single",
+          "answer_chars": 87,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "2.3%",
+            "4.5%",
+            "0.75%"
+          ],
+          "facts_supported": [
+            "2.3%",
+            "4.5%",
+            "0.75%"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.6322,
+          "clause_support_ge_0.5": 4,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“支持花呗分期”见证据 faq_1021b2da_00；“具体可选期数和费率以收银台展示为准”及3期约2.3%、6期约4.5%、12期约0.75%/期见 installment_huabei_55f3f6f1_02；“花呗分期订单不可再使用积分”见 payment_methods_82a85cb2_02。所有事实均有证据支持。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r007",
+          "query": "订单多久不支付会取消",
+          "strategy": "single",
+          "answer_chars": 147,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [
+            "faq_1021b2da_00",
+            "live_presale_2eba858e_02"
+          ],
+          "facts": [
+            "30分钟",
+            "48小时"
+          ],
+          "facts_supported": [
+            "30分钟",
+            "48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.2507,
+          "clause_support_ge_0.5": 0,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的事实均有证据支持：普通订单30分钟未支付自动取消并释放库存预占对应 faq_1021b2da_00；预售尾款支付窗口24–48小时、超时定金没收且不保留库存对应 live_presale_2eba858e_02；提示以订单页面为准及提供订单号或转人工属于合理引导，未引入无依据事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "具体以订单页面显示为准",
+              "score": 0.1
+            },
+            {
+              "clause": "如需确认某笔订单，请提供订单号或转人工",
+              "score": 0.062
+            }
+          ]
+        },
+        {
+          "id": "r008",
+          "query": "积分怎么抵钱",
+          "strategy": "single",
+          "answer_chars": 127,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "1元",
+            "1元",
+            "1分",
+            "50元"
+          ],
+          "facts_supported": [
+            "1元",
+            "1元",
+            "1分",
+            "50元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.7475,
+          "clause_support_ge_0.5": 4,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均可在证据中找到对应：100积分抵1元、实付1元积1分（points_expiry_52095870_00、faq_1021b2da_02）；积分可抵商品款、不可抵运费（return_custom_d31491b4_03）；不与优惠券同时抵扣运费（faq_1021b2da_02）；单日抵现上限50元、大促可能下调、以结算页为准（points_expiry_52095870_03）；"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r009",
+          "query": "客服工作时间到几点",
+          "strategy": "single",
+          "answer_chars": 67,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.625,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的服务时间 9:00-24:00、00:00-9:00 仅机器人处理物流查询、退款审核次日 10:00 起排队，均可在证据 handoff_hours_2d7a34e9_01 中直接找到，无不被支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r010",
+          "query": "夜间能不能审核退款",
+          "strategy": "single",
+          "answer_chars": 79,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.6789,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的服务时间、夜间仅机器人处理物流查询、退款审核次日10:00起排队等信息均可在证据 faq_1021b2da_03 与 handoff_hours_2d7a34e9_01 中找到对应支持。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r011",
+          "query": "拆封的数码产品能无理由退吗",
+          "strategy": "single",
+          "answer_chars": 125,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "2次"
+          ],
+          "facts_supported": [
+            "2次"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.4851,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": false,
+          "judge_faithfulness_raw": {
+            "supported": false,
+            "rationale": "证据仅说明“拆封激活的数码产品”不适用无理由退货，以及“未拆封影响二次销售”的商品可在7个自然日内申请无理由退货；回答将“未拆封且不影响二次销售”作为可退条件，与证据表述不一致，且“已拆封但未激活”可转人工确认的说法在证据中无依据。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "若您已拆封但未激活，建议提供订单号，我帮您转人工进一步确认是否符合退货条件",
+              "score": 0.118
+            }
+          ]
+        },
+        {
+          "id": "r012",
+          "query": "质量问题要在几天内提交凭证",
+          "strategy": "single",
+          "answer_chars": 105,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "15天",
+            "15天",
+            "7天"
+          ],
+          "facts_supported": [
+            "15天",
+            "15天",
+            "7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.4958,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均可在证据中找到对应：15日内提交凭证、电子类需视频凭证、超15天转保修且不能原单退货、跨境商品7日内申请，以及以订单商品类型为准的建议均与证据一致。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "具体以订单商品类型为准，建议提供订单号以便进一步确认",
+              "score": 0.043
+            }
+          ]
+        },
+        {
+          "id": "r013",
+          "query": "超过7天又没有质量问题能退吗",
+          "strategy": "single",
+          "answer_chars": 95,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "7天"
+          ],
+          "facts_supported": [
+            "7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.4096,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的核心结论“超过7天且无法证明质量问题不能按无理由退货处理，可转保修或人工复核”与证据 return_policy_2f2e66b9_04 一致；定制类、跨境类、电子类规则可能另有差异的说法分别有 return_policy_2f2e66b9_02、cross_border_60f6605a_02、return_electronics_ecb5e89c_03 支持；请提供订单号或转人工核实属"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "若商品属于定制类、跨境类或电子类，规则可能另有差异，需结合订单信息确认",
+              "score": 0.097
+            },
+            {
+              "clause": "请提供订单号，或转人工进一步核实",
+              "score": 0.071
+            }
+          ]
+        },
+        {
+          "id": "r014",
+          "query": "贴身服饰洗了还能退吗",
+          "strategy": "single",
+          "answer_chars": 165,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [
+            "return_policy_2f2e66b9_05",
+            "return_apparel_bef262ac_02",
+            "return_apparel_bef262ac_02"
+          ],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.2068,
+          "clause_support_ge_0.5": 0,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中“贴身服饰已洗涤不适用无理由退货”有 return_policy_2f2e66b9_05 和 return_apparel_bef262ac_02 支持；“质量问题（开线、色差严重、尺码与吊牌不符超过1.5cm）可换货”有 return_apparel_bef262ac_02 支持；提供订单号或转人工客服属于服务引导，不构成事实性断言。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "贴身服饰已洗涤的，不适用无理由退货（return_policy_2f2e66b9_05、return_apparel_bef262ac_02）",
+              "score": 0.245
+            },
+            {
+              "clause": "如需进一步核实，请提供订单号或转人工客服",
+              "score": 0.0
+            }
+          ]
+        },
+        {
+          "id": "r015",
+          "query": "江浙沪多久发货",
+          "strategy": "single",
+          "answer_chars": 75,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "48小时",
+            "1-3天",
+            "48小时"
+          ],
+          "facts_supported": [
+            "48小时",
+            "1-3天",
+            "48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.6989,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“江浙沪皖地区订单在支付后48小时内发货，签收通常1-3天”对应证据 shipping_6c5f3232_00；“支付后超过48小时仍未发货，可发起催发”和“预售商品以商品页面标明的发货时间为准”对应证据 shipping_6c5f3232_02。所有事实均有证据支持，无虚构内容。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r016",
+          "query": "新疆要多久能到",
+          "strategy": "single",
+          "answer_chars": 106,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "5-10天",
+            "10天",
+            "10天",
+            "10元"
+          ],
+          "facts_supported": [
+            "5-10天",
+            "10天",
+            "10天",
+            "10元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.3142,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的时效信息（偏远地区5-10天、承诺自揽收起10日内到达、超10日可申请10元延误券DELAY10）均可在证据中找到对应支持；提示以实际发货和物流信息为准、可提供订单号或转人工属于合理补充，未引入无依据的事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "具体时效以订单实际发货和物流信息为准",
+              "score": 0.118
+            },
+            {
+              "clause": "如需核实，请提供订单号或转人工",
+              "score": 0.0
+            }
+          ]
+        },
+        {
+          "id": "r017",
+          "query": "偏远附加费多少钱",
+          "strategy": "single",
+          "answer_chars": 94,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "8元",
+            "59元",
+            "8元",
+            "1次"
+          ],
+          "facts_supported": [
+            "8元",
+            "59元",
+            "8元",
+            "1次"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.7239,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的全部事实均有证据支持：偏远附加费 8 元、包邮券不可抵扣（shipping_6c5f3232_01、shipping_remote_104aa5d1_00）；满 59 元免基础运费但不含偏远附加费（shipping_6c5f3232_01、coupons_2d68704d_01）；支付后仓库未拣货前改地址到偏远地区需补 8 元且每单限改 1 次（shipping_address_72426"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r018",
+          "query": "支付后多久没发货可以催",
+          "strategy": "single",
+          "answer_chars": 75,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "48小时"
+          ],
+          "facts_supported": [
+            "48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.8012,
+          "clause_support_ge_0.5": 4,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的三点均可在证据中找到对应：48小时未发货可催发及预售以页面标明时间为准见 shipping_6c5f3232_02；拆单场景催发货针对未揽收子单、已有运单号走物流查询见 shipping_split_5cae1477_03。无不被支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r019",
+          "query": "物流停滞多久可以找客服",
+          "strategy": "single",
+          "answer_chars": 85,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "48小时"
+          ],
+          "facts_supported": [
+            "48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.5419,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的停滞超过48小时可申请客服介入、在线客服9:00-24:00、00:00-9:00仅机器人处理物流查询均有证据支持；提供订单号属于合理操作提示，未与证据冲突。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "若需人工进一步核查，请提供订单号",
+              "score": 0.143
+            }
+          ]
+        },
+        {
+          "id": "r020",
+          "query": "家居百货保修几个月",
+          "strategy": "single",
+          "answer_chars": 23,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "3个月"
+          ],
+          "facts_supported": [
+            "3个月"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 1,
+          "clause_support_mean": 0.8889,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "证据 warranty_1f88fd5f_00 明确写明“家居百货保修 3 个月。以订单签收日开始计算”，回答中的保修时长与起算方式均可在该证据中找到，无不被支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r021",
+          "query": "进水了能保修吗",
+          "strategy": "single",
+          "answer_chars": 79,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.2136,
+          "clause_support_ge_0.5": 0,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中“进液不在保修范围、通常不能按保修处理”与证据 warranty_1f88fd5f_01 一致；“可提供订单号转人工复核”与 return_policy_2f2e66b9_04 的“可转保修或人工复核”一致；“可转维修通道确认检测及费用”与 repair_onsite_ede3d888_02 的检测费规则相符。所有事实均有证据支持。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "按现有保修规则，进液属于不在保修范围的情形，通常不能按保修处理",
+              "score": 0.192
+            },
+            {
+              "clause": "若您认为属于质量问题，可提供订单号，我帮您转人工复核",
+              "score": 0.261
+            },
+            {
+              "clause": "如需维修，也可转维修通道确认检测及费用",
+              "score": 0.188
+            }
+          ]
+        },
+        {
+          "id": "r022",
+          "query": "保修检测要多久",
+          "strategy": "single",
+          "answer_chars": 110,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "3-7工作日",
+            "3-7工作日"
+          ],
+          "facts_supported": [
+            "3-7工作日",
+            "3-7工作日"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.5727,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的检测周期3-7个工作日、家居大家电上门检修检测周期3-7个工作日（含上门等待）、申请保修需提供订单号与故障照片，均可在证据中找到；具体时效以实际检测进度为准及查询进度需补充订单号或转人工核实属于合理提示，未发现不被支持的事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "具体时效以实际检测进度为准，如需查询进度，请补充订单号或转人工核实",
+              "score": 0.103
+            }
+          ]
+        },
+        {
+          "id": "r023",
+          "query": "NEW10满多少能用",
+          "strategy": "single",
+          "answer_chars": 123,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.3408,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中所有事实性陈述均可在证据中找到依据：NEW10 不适用于秒杀价商品（promo_stacking_a3820716_02）、不适用于定制商品（return_custom_d31491b4_03）；满 99 减 10 是另一张券（coupons_2d68704d_00）；证据确实未说明 NEW10 的使用门槛。建议提供订单号或转人工核实属于合理建议，非事实性断言。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "现有证据未明确说明 NEW10 的使用门槛",
+              "score": 0.278
+            },
+            {
+              "clause": "满 99 减 10 是另一张券，不能据此推断 NEW10 的门槛",
+              "score": 0.348
+            },
+            {
+              "clause": "建议提供订单号或券详情页截图，或转人工核实 NEW10 的具体满减条件",
+              "score": 0.129
+            }
+          ]
+        },
+        {
+          "id": "r024",
+          "query": "新客券能和品类券叠加吗",
+          "strategy": "single",
+          "answer_chars": 206,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [
+            "coupons_2d68704d_00",
+            "coupons_2d68704d_02",
+            "return_custom_d31491b4_03"
+          ],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 5,
+          "clause_support_mean": 0.2361,
+          "clause_support_ge_0.5": 0,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的每项事实均可在证据中找到对应：满99减10券不与品类券叠加且不适用于定制商品（coupons_2d68704d_00）；平台券与商品券默认不可叠加（coupons_2d68704d_02）；定制商品不可使用NEW10与品类券（return_custom_d31491b4_03）。回答也明确表示不确定具体券种、需以券面规则为准，未作无依据断言。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "不确定您说的“新客券”具体是哪一张券，需以券面规则为准",
+              "score": 0.0
+            },
+            {
+              "clause": "建议您提供券名称或券码，以便核对具体叠加规则",
+              "score": 0.05
+            }
+          ]
+        },
+        {
+          "id": "r025",
+          "query": "包邮券能抵偏远附加费吗",
+          "strategy": "single",
+          "answer_chars": 46,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "59元",
+            "8元"
+          ],
+          "facts_supported": [
+            "59元",
+            "8元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 1,
+          "clause_support_mean": 0.6875,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答称包邮券不能抵偏远附加费，且仅免基础运费、8元偏远附加费不可抵扣；证据 shipping_6c5f3232_01、shipping_remote_104aa5d1_00、coupons_2d68704d_01 均明确支持。回答将满59元免基础运费和PLUS运费券归为包邮券，证据 coupons_2d68704d_01 与 membership_plus_ab644d62_01 分别支持这两类券"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r026",
+          "query": "积分能不能抵运费",
+          "strategy": "single",
+          "answer_chars": 44,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.7683,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答称积分不能抵扣运费，证据 coupons_2d68704d_02 明确“积分抵扣不可用于运费”；称积分可用于抵扣商品款，证据 payment_methods_82a85cb2_02 与 return_custom_d31491b4_03 均支持；称积分与优惠券不能同时抵扣运费，证据 payment_methods_82a85cb2_02 与 faq_1021b2da_02 支持。所有事实均有证"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r027",
+          "query": "定制商品能用NEW10吗",
+          "strategy": "single",
+          "answer_chars": 42,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.8046,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的三点均可在证据 [return_custom_d31491b4_03] 中找到：定制商品不可使用 NEW10 与品类券、可用积分抵扣商品款、不可抵运费。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r028",
+          "query": "退款原路返回多久到账",
+          "strategy": "single",
+          "answer_chars": 160,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "0-2小时",
+            "1-3工作日",
+            "1-3工作日"
+          ],
+          "facts_supported": [
+            "0-2小时",
+            "1-3工作日",
+            "1-3工作日"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 6,
+          "clause_support_mean": 0.5539,
+          "clause_support_ge_0.5": 4,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的到账时效（微信/支付宝0-2小时、银行卡1-3个工作日、花呗额度实时恢复及账单以当月出账为准）与证据[refund_timeline_dbf0b0cb_01]一致；质量问题退货退款审核通过后运费由平台承担、原路返回、1-3个工作日到账与证据[return_policy_2f2e66b9_03]一致；其余为基于证据的合理提示，未发现无依据的事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "如已审核通过但超时未到账，请提供订单号转人工核查",
+              "score": 0.182
+            }
+          ]
+        },
+        {
+          "id": "r029",
+          "query": "签收后要不要检查包装",
+          "strategy": "single",
+          "answer_chars": 98,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "48小时"
+          ],
+          "facts_supported": [
+            "48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.6345,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的要点均有证据支持：当场检查外包装见 shipping_6c5f3232_03；48小时内在订单页提交开箱照片/视频见 missing_wrong_item_3dcbac87_01；冷链/生鲜当场开箱及离场后需提供开箱视频见 return_food_287bf71d_01。'便于后续错发漏发等售后审核'是对证据的合理概括，未引入无依据事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r030",
+          "query": "电子发票能拆分开吗",
+          "strategy": "single",
+          "answer_chars": 42,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "48小时"
+          ],
+          "facts_supported": [
+            "48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.8567,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的两点均可在证据中找到：faq_1021b2da_01 明确说明目前不支持拆分开票，且电子发票在确认收货后48小时内开具、可在订单详情下载。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r031",
+          "query": "私拆耳机还保修吗",
+          "strategy": "single",
+          "answer_chars": 89,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.3886,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的核心事实“私拆不在保修范围”“进液、摔损、私拆、非授权改装不在保”“材料与工艺缺陷在保”均可在 warranty_1f88fd5f_01 中找到；“可转保修或人工复核”对应 return_policy_2f2e66b9_04。要求提供订单号及签收时间属于客服流程性表述，未与证据冲突，也无捏造的具体规则。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "私拆耳机通常不在保修范围内",
+              "score": 0.25
+            },
+            {
+              "clause": "根据保修规则，进液、摔损、私拆、非授权改装均不属于保修情形",
+              "score": 0.304
+            },
+            {
+              "clause": "若您认为属于质量问题，可提供订单号及签收时间，我帮您转保修或人工复核",
+              "score": 0.0
+            }
+          ]
+        },
+        {
+          "id": "r032",
+          "query": "预售商品按什么时间发货",
+          "strategy": "single",
+          "answer_chars": 40,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "48小时"
+          ],
+          "facts_supported": [
+            "48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.7083,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的两点均可在证据 shipping_6c5f3232_02 中找到：预售商品以页面标明发货时间为准；支付后超过48小时未发货可催发。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r033",
+          "query": "耳机绑定序列号后还能七天无理由吗",
+          "strategy": "single",
+          "answer_chars": 95,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "7天"
+          ],
+          "facts_supported": [
+            "7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.4772,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的核心事实均有证据支持：绑定 SN/IMEI 视为激活、激活后不适用七天无理由、仅质量问题（无法开机、原厂功能失效）可退货，均来自 return_electronics_ecb5e89c_01；转人工复核也与 return_policy_2f2e66b9_04 一致。要求提供订单号属于客服流程性表述，不构成事实性幻觉。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "若您认为存在质量问题，请提供订单号，我可协助转人工复核",
+              "score": 0.125
+            }
+          ]
+        },
+        {
+          "id": "r034",
+          "query": "衣服洗了还能退吗尺码差多少算质量问题",
+          "strategy": "single",
+          "answer_chars": 162,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "7天",
+            "7天"
+          ],
+          "facts_supported": [
+            "7天",
+            "7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 6,
+          "clause_support_mean": 0.572,
+          "clause_support_ge_0.5": 4,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均可在证据中找到对应：已洗涤不适用7天无理由退货（return_apparel_bef262ac_02、return_policy_2f2e66b9_05）；质量问题可换货（return_apparel_bef262ac_02）；±1.5cm内合格、超过可免费换货且平台承担双向运费（exchange_size_216f0802_02）；测量方式不一致不支持质量退货、可走7天无理由且"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "但若属于质量问题，仍可按质量问题申请换货",
+              "score": 0.267
+            },
+            {
+              "clause": "建议您提供订单号和实测尺寸，以便进一步核实",
+              "score": 0.053
+            }
+          ]
+        },
+        {
+          "id": "r035",
+          "query": "生鲜拆封了能退吗变质怎么赔",
+          "strategy": "single",
+          "answer_chars": 151,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "7天"
+          ],
+          "facts_supported": [
+            "7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 6,
+          "clause_support_mean": 0.4668,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均可在证据中找到对应：拆封后除变质、异物、保质期已过不可退（return_food_287bf71d_02）；审核属实的变质退款外另赔付券 FRESH20（满20可用、7天有效）（return_food_287bf71d_03）；食品已开封不适用无理由退货（return_policy_2f2e66b9_05）；冷链/生鲜签收时须当场开箱、离场后质量问题需提供开箱视频（return_"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "请补充订单号并上传变质照片/视频，以便核实",
+              "score": 0.111
+            },
+            {
+              "clause": "是否退款及赔付需审核确认，暂不能直接承诺结果",
+              "score": 0.15
+            }
+          ]
+        },
+        {
+          "id": "r036",
+          "query": "定制文案下单后还能改多久",
+          "strategy": "single",
+          "answer_chars": 128,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "2小时",
+            "2小时",
+            "7天"
+          ],
+          "facts_supported": [
+            "2小时",
+            "2小时",
+            "7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.7163,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的全部事实均可在证据中找到对应：2 小时内可修改、超时进入生产且文案错误由买家承担（除非平台排版与确认稿不一致）来自 return_custom_d31491b4_01；定制商品不适用 7 天无理由、质量问题仍可退货来自 return_policy_2f2e66b9_02 及 return_custom_d31491b4_00。未发现无依据的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r037",
+          "query": "同一件衣服最多能换几次",
+          "strategy": "single",
+          "answer_chars": 48,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "2次",
+            "2次"
+          ],
+          "facts_supported": [
+            "2次",
+            "2次"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.6667,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答称同一订单同一 SKU 最多换货 2 次，与证据 exchange_size_216f0802_01 一致；第二次仍不适配建议退货而非继续换，也与该证据一致。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r038",
+          "query": "漏发了要多久补发",
+          "strategy": "single",
+          "answer_chars": 125,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "24小时",
+            "48小时",
+            "12小时"
+          ],
+          "facts_supported": [
+            "24小时",
+            "48小时",
+            "12小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.8532,
+          "clause_support_ge_0.5": 4,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均可在证据中找到对应：24小时内补发且不收运费、无货退款（missing_wrong_item_3dcbac87_02）；签收后48小时内提交开箱照片/视频、超时按普通售后审核（missing_wrong_item_3dcbac87_01）；资料不全12小时内驳回并说明缺件、重新提交后时效重新计算（refund_timeline_dbf0b0cb_02）。未发现无依据的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r039",
+          "query": "花呗退款额度什么时候恢复",
+          "strategy": "single",
+          "answer_chars": 54,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.6873,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中“退款审核通过后花呗额度实时恢复；账单以当月出账为准”与证据 refund_timeline_dbf0b0cb_01 完全一致；“若退款尚未审核通过，额度恢复时间需以审核结果为准”是对证据中“审核通过后”这一前提的合理推论，未引入证据外的事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "若退款尚未审核通过，额度恢复时间需以审核结果为准",
+              "score": 0.333
+            }
+          ]
+        },
+        {
+          "id": "r040",
+          "query": "上门取件码是什么开头多少钱",
+          "strategy": "single",
+          "answer_chars": 69,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "12元"
+          ],
+          "facts_supported": [
+            "12元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.7967,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的取件码以 QM 开头、短信下发、质量问题取件免费、无理由退货取件费 12 元从退款中扣除、可自行寄出并自行承担运费，均可在证据 pickup_return_d230b6de_01 和 pickup_return_d230b6de_03 中找到对应支持。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r041",
+          "query": "舟山岛屿运费怎么算",
+          "strategy": "single",
+          "answer_chars": 137,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "15元",
+            "8元",
+            "15元",
+            "59元"
+          ],
+          "facts_supported": [
+            "15元",
+            "8元",
+            "15元",
+            "59元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.5405,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均可在证据中找到对应：舟山部分岛屿加收15元岛屿费且与8元偏远费不叠加取较高者（shipping_remote_104aa5d1_01）；满59元免基础运费但偏远附加费不在包邮范围（coupons_2d68704d_01、shipping_6c5f3232_01）；PLUS运费券不可抵偏远/岛屿费（membership_plus_ab644d62_01）。关于具体岛屿范围未列明、建"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "具体哪些岛屿属于加收范围，现有证据未列明，建议提供收货地址或订单号进一步核实",
+              "score": 0.086
+            }
+          ]
+        },
+        {
+          "id": "r042",
+          "query": "拆单发货会不会收两次运费",
+          "strategy": "single",
+          "answer_chars": 68,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "59元"
+          ],
+          "facts_supported": [
+            "59元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.6922,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“不会重复收取”“商品分属2个及以上仓库时自动拆单”“拆单后每段物流有独立运单”“运费仍按主单实付金额是否满59元计算”均可在证据 shipping_split_5cae1477_01 中找到对应表述，无不被支持的短语。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r043",
+          "query": "货到付款手续费多少哪些地区支持",
+          "strategy": "single",
+          "answer_chars": 87,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "6元",
+            "59元",
+            "2000元"
+          ],
+          "facts_supported": [
+            "6元",
+            "59元",
+            "2000元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.6978,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的手续费6元、签收时支付、不计入满59元包邮门槛、仅江浙沪皖且订单实付≤2000元、定制/预售/跨境不支持货到付款，均可在证据 shipping_cod_9a3c8717_01 和 shipping_cod_9a3c8717_02 中直接找到。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r044",
+          "query": "显示已签收但没收到货怎么办",
+          "strategy": "single",
+          "answer_chars": 278,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "24小时",
+            "48小时",
+            "48小时",
+            "48小时"
+          ],
+          "facts_supported": [
+            "24小时",
+            "48小时",
+            "48小时",
+            "48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 7,
+          "clause_support_mean": 0.5575,
+          "clause_support_ge_0.5": 5,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各步骤均可在证据中找到对应依据：24小时内联系驿站、超时按丢件流程并提供门店/柜机编号；拆单场景下催发货针对未揽收子单、已有运单号走物流查询；签收后当场检查外包装、48小时内提交开箱照片/视频、超时按普通售后审核；物流停滞超48小时可申请客服介入；争议订单48小时内可申请止付、超时已签收按普通售后。未发现无依据的事实性表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "显示已签收但未收到货，建议按以下步骤处理：1）先核对签收信息，确认是否由驿站、快递柜或他人代收",
+              "score": 0.225
+            },
+            {
+              "clause": "请补充订单号，以便进一步核实或转人工",
+              "score": 0.125
+            }
+          ]
+        },
+        {
+          "id": "r045",
+          "query": "已经有运单号了还能改到外省吗",
+          "strategy": "single",
+          "answer_chars": 99,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.5512,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中“已有运单号只能改派到同城其他地址、不能跨省”“改派是否成功取决于承运商、平台无法保证”均直接来自证据 shipping_address_7242689a_02；建议联系承运商确认拦截或退回后重新寄送属于基于证据的合理建议，未引入证据外的事实性断言。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "若您希望改到外省，建议先联系承运商确认是否可拦截或退回后重新寄送，具体以承运商答复为准",
+              "score": 0.105
+            }
+          ]
+        },
+        {
+          "id": "r046",
+          "query": "充电电池保修多久",
+          "strategy": "single",
+          "answer_chars": 92,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "6个月",
+            "300次",
+            "60%",
+            "3-7工作日"
+          ],
+          "facts_supported": [
+            "6个月",
+            "300次",
+            "60%",
+            "3-7工作日"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.8991,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的保修期限、容量衰减条件、申请材料、检测周期及在保免费维修或换新均可在证据中找到对应表述，未发现不被支持的内容。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r047",
+          "query": "空调安装打孔超过两个收费吗",
+          "strategy": "single",
+          "answer_chars": 50,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 1,
+          "clause_support_mean": 0.5897,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“标准安装免费”“打孔超过2个按现场报价收费”“费用付给服务商、平台不代收”均可在证据 install_appliance_ff51ceed_02 中找到对应表述，无不被支持的短语。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r048",
+          "query": "过保上门检测费多少钱",
+          "strategy": "single",
+          "answer_chars": 42,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "60元"
+          ],
+          "facts_supported": [
+            "60元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.6063,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“过保上门检测费 60 元”“修好则抵维修款”“不修则收取检测费”均可在证据 repair_onsite_ede3d888_02 中找到对应表述，无不被支持的短语。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r049",
+          "query": "镀金饰品保修几天",
+          "strategy": "single",
+          "answer_chars": 40,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "30天"
+          ],
+          "facts_supported": [
+            "30天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.7061,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“镀金/合金饰品保修 30 天，保障范围为掉色、断裂”与证据 warranty_jewelry_579c96b6_01 一致；“保修期以订单签收日开始计算”与证据 warranty_1f88fd5f_00 中的“以订单签收日开始计算”一致，未发现不被支持的内容。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r050",
+          "query": "花呗12期大概费率多少",
+          "strategy": "single",
+          "answer_chars": 84,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "0.75%"
+          ],
+          "facts_supported": [
+            "0.75%"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.6609,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“无免息活动时12期参考费率约0.75%/期”“实际费率及是否免息以收银台展示为准”“支持3/6/12期”“3期免息活动以商品页‘免息’角标为准，默认并非全场免息”均可在证据 installment_huabei_55f3f6f1_02 和 installment_huabei_55f3f6f1_01 中找到对应表述，无不被支持的短语。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r051",
+          "query": "专票要几个工作日能开",
+          "strategy": "single",
+          "answer_chars": 68,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "5工作日"
+          ],
+          "facts_supported": [
+            "5工作日"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 1,
+          "clause_support_mean": 0.6471,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“发货前填写公司名称、税号、地址电话、开户行账号”“确认收货后5个工作日内开具PDF和纸质发票”“纸质发票需到付”均可在证据 invoice_vat_d600f1a3_01 中找到对应表述，未发现不被支持的内容。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r052",
+          "query": "PLUS会员每月几张运费券",
+          "strategy": "single",
+          "answer_chars": 47,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "1元"
+          ],
+          "facts_supported": [
+            "1元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 1,
+          "clause_support_mean": 0.6571,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答称每月发放3张运费券（PLUS_SHIP）、满1元可用、不可抵扣偏远地区/岛屿运费，均与证据 membership_plus_ab644d62_01 一致，无不被支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r053",
+          "query": "积分过期是几个月",
+          "strategy": "single",
+          "answer_chars": 32,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "24个月"
+          ],
+          "facts_supported": [
+            "24个月"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 1,
+          "clause_support_mean": 0.8462,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“积分自入账月起24个月有效”“到期当月短信提醒”“过期不补发”均可在证据 points_expiry_52095870_01 中找到，事实全部有支持。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r054",
+          "query": "客服能不能要我短信验证码",
+          "strategy": "single",
+          "answer_chars": 130,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.4622,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均有证据支持：客服不得索要短信验证码、支付密码、完整身份证号或完整银行卡号（account_security_afb16737_01）；用户主动发送后应提示删除并脱敏（同条证据）；客服核验身份可用收货人姓名、手机号后4位或最近订单号，且不得在聊天中复述完整手机号（privacy_cs_0c4fad81_01）。建议停止提供并转人工核实属于合理的安全提示，未引入无依据的事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "若您已主动发送，请尽快删除相关消息，避免信息泄露",
+              "score": 0.19
+            },
+            {
+              "clause": "如遇客服索要验证码，建议停止提供并转人工核实",
+              "score": 0.25
+            }
+          ]
+        },
+        {
+          "id": "r055",
+          "query": "礼品卡最小面值多少不能提现吗",
+          "strategy": "single",
+          "answer_chars": 61,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "500元",
+            "50元",
+            "12个月"
+          ],
+          "facts_supported": [
+            "500元",
+            "50元",
+            "12个月"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.6737,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的面值 50/100/200/500 元、最小面值 50 元、12 个月有效、不可提现、不可开专票均可在证据 gift_card_25ceb666_01 中找到，无不被支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r056",
+          "query": "T恤M码胸围是多少",
+          "strategy": "single",
+          "answer_chars": 81,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "1周"
+          ],
+          "facts_supported": [
+            "1周"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.6821,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中M码胸围96厘米、测量方式、±1.5cm合格标准及超差免费换货并承担双向运费，均可在证据中找到对应表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r057",
+          "query": "直播定金尾款开始后还能退吗",
+          "strategy": "single",
+          "answer_chars": 122,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "24-48小时"
+          ],
+          "facts_supported": [
+            "24-48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 5,
+          "clause_support_mean": 0.5432,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的事实均可在证据中找到对应：尾款开始后定金不退、平台无法发货为例外（live_presale_2eba858e_01）；商品页写明定金不退时尾款开始前仍可退（同条）；尾款支付窗口24-48小时、超时定金没收且不保留库存（live_presale_2eba858e_02）。结尾提示结合订单和商品页规则确认并请提供订单号或转人工，属于合理建议，不构成无依据的事实断言。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "只有平台无法发货等例外情形才可能退",
+              "score": 0.312
+            },
+            {
+              "clause": "具体能否退还需结合订单和商品页规则确认，请提供订单号或转人工核实",
+              "score": 0.103
+            }
+          ]
+        },
+        {
+          "id": "r058",
+          "query": "跨境购能七天无理由吗清关多久",
+          "strategy": "single",
+          "answer_chars": 134,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "7天",
+            "7天",
+            "3-7天"
+          ],
+          "facts_supported": [
+            "7天",
+            "7天",
+            "3-7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 5,
+          "clause_support_mean": 0.6595,
+          "clause_support_ge_0.5": 4,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均可在证据中找到对应：跨境商品不适用7天无理由、质量问题须签收7日内申请并退货至保税仓且国际段运费由平台承担（cross_border_60f6605a_02）；保税仓发货清关通常3-7天、需提供身份证信息用于海关、信息不符导致退关往返费用由买家承担（cross_border_60f6605a_01）。结尾提供订单号协助核对并转人工确认属于服务性表述，不构成事实性断言。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "若您要申请退货，请提供订单号，我可协助核对是否符合条件并转人工确认",
+              "score": 0.1
+            }
+          ]
+        },
+        {
+          "id": "r059",
+          "query": "投诉一般多久必须回复",
+          "strategy": "single",
+          "answer_chars": 122,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "24小时",
+            "4小时"
+          ],
+          "facts_supported": [
+            "24小时",
+            "4小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.3128,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的核心事实“一般投诉24小时内首次回复”“升级投诉4小时内由值班经理接入”均直接来自证据 complaint_sla_f6fe97f8_01；其余为基于该证据的合理引导与转人工建议，未引入证据外的事实性断言。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "若您的投诉属于上述范围，可按对应时限跟进",
+              "score": 0.056
+            },
+            {
+              "clause": "如需确认具体投诉类型或已超时，请提供订单号或投诉单号，我帮您核实或转人工处理",
+              "score": 0.03
+            }
+          ]
+        },
+        {
+          "id": "r060",
+          "query": "凌晨能转人工退款审核吗",
+          "strategy": "single",
+          "answer_chars": 108,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.4596,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的服务时间、夜间仅机器人处理物流查询、退款审核次日10:00起排队、建议9:00后联系人工客服均可在证据 handoff_hours_2d7a34e9_01 和 faq_1021b2da_03 中找到支持。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "凌晨无法转人工进行退款审核",
+              "score": 0.333
+            },
+            {
+              "clause": "建议您在 9:00 后联系人工客服发起退款审核确认",
+              "score": 0.286
+            }
+          ]
+        },
+        {
+          "id": "r061",
+          "query": "价保几天价差多少可以补",
+          "strategy": "single",
+          "answer_chars": 107,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "15天",
+            "10元",
+            "24小时"
+          ],
+          "facts_supported": [
+            "15天",
+            "10元",
+            "24小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.6188,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的事实均可在证据中找到：15天、自营同款降价且价差≥10元可申请价保补差（证据01）；补差以余额或原路返回、审核24小时、价保记录单号PP开头（证据03）。末尾“具体是否符合需以订单商品和降价情况为准，可提供订单号进一步核实”属于合理的核实提示，不构成无依据的事实断言。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "具体是否符合需以订单商品和降价情况为准，可提供订单号进一步核实",
+              "score": 0.107
+            }
+          ]
+        },
+        {
+          "id": "r062",
+          "query": "到货通知保留多久",
+          "strategy": "single",
+          "answer_chars": 74,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "30天",
+            "2小时"
+          ],
+          "facts_supported": [
+            "30天",
+            "2小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.6488,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的全部事实均可在证据中找到对应：保留30天、短信+站内信通知、库存锁2小时超时释放见 restock_notify_8fe4d981_01；到货通知不等同于库存预留、大促可能瞬时售罄见 restock_notify_8fe4d981_02。无不被支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r063",
+          "query": "礼品包装多少钱发票给谁",
+          "strategy": "single",
+          "answer_chars": 79,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "8元"
+          ],
+          "facts_supported": [
+            "8元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.7227,
+          "clause_support_ge_0.5": 4,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的全部事实均可在证据中找到对应：礼品包装 8 元/件含贺卡限 40 字、包装费不开专票且普票记为「服务费」见 packaging_gift_89a65515_01；礼品模式隐藏价格小票、电子发票发至下单账号不寄给收礼人见 packaging_gift_89a65515_02。无不被支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r064",
+          "query": "客服可以查看我完整手机号吗",
+          "strategy": "single",
+          "answer_chars": 109,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.4301,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的核验要素、不在聊天中复述完整手机号、不得索取敏感信息及主动发送后建议删除，均可在证据 privacy_cs_0c4fad81_01 和 account_security_afb16737_01 中找到支持。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "如您已主动发送，建议及时删除相关消息",
+              "score": 0.188
+            }
+          ]
+        },
+        {
+          "id": "r065",
+          "query": "秒杀能用NEW10吗能不能叠加PLUS运费券",
+          "strategy": "single",
+          "answer_chars": 129,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.7144,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的每项事实均可在证据中找到：秒杀价商品不可用 NEW10、可使用包邮券 SHIP0（满 59）见 promo_stacking_a3820716_02；PLUS 运费券可与 NEW10 同单使用且分别抵商品款与基础运费见 membership_plus_ab644d62_03。由秒杀不可用 NEW10 推出不存在与 PLUS 运费券叠加的问题属合理推论，无不被支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        }
+      ]
+    },
+    "adaptive": {
+      "summary": {
+        "n_answers": 65,
+        "evidence_basis_counts": {
+          "cited": 64,
+          "inline_chunk_ids": 1
+        },
+        "answers_with_facts": 52,
+        "answers_all_facts_supported": 52,
+        "numeric_facts_total": 106,
+        "numeric_facts_supported": 106,
+        "numeric_fact_support_rate": 1.0,
+        "answers_with_unsupported_fact": [],
+        "clauses_total": 228,
+        "clauses_support_ge_0.5": 152,
+        "clause_support_rate": 0.6667,
+        "judge_faithful_answers": 65,
+        "judge_faithful_rate": 1.0,
+        "judge_faithful_but_unsupported_fact": [],
+        "no_evidence_rows": []
+      },
+      "by_strategy": {
+        "single": {
+          "n": 56,
+          "facts": 88,
+          "facts_sup": 88,
+          "clauses": 180,
+          "clauses_sup": 128
+        },
+        "multi": {
+          "n": 8,
+          "facts": 13,
+          "facts_sup": 13,
+          "clauses": 39,
+          "clauses_sup": 23
+        },
+        "agent": {
+          "n": 1,
+          "facts": 5,
+          "facts_sup": 5,
+          "clauses": 9,
+          "clauses_sup": 1
+        }
+      },
+      "rows": [
+        {
+          "id": "r001",
+          "query": "定制商品能不能七天无理由退货",
+          "strategy": "single",
+          "answer_chars": 95,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "7天"
+          ],
+          "facts_supported": [
+            "7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.4331,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中关于定制商品不适用七天无理由退货、质量问题仍可退货的表述均可在证据 return_policy_2f2e66b9_02 中找到依据；请求订单号及建议提供照片或视频属于客服流程性建议，不构成与证据冲突的事实性断言。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "请提供订单号以便进一步核实",
+              "score": 0.0
+            },
+            {
+              "clause": "如涉及质量问题，建议同时提供商品照片或视频",
+              "score": 0.211
+            }
+          ]
+        },
+        {
+          "id": "r002",
+          "query": "满59包邮吗偏远地区呢",
+          "strategy": "multi",
+          "answer_chars": 63,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "59元",
+            "8元",
+            "6元",
+            "59元"
+          ],
+          "facts_supported": [
+            "59元",
+            "8元",
+            "6元",
+            "59元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.7883,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的每项事实均可在证据中找到：满59元免基础运费（shipping_6c5f3232_01、coupons_2d68704d_01）；偏远地区加收8元附加费且包邮券不可抵扣（shipping_6c5f3232_01、shipping_remote_104aa5d1_00）；货到付款手续费6元不计入满59元包邮门槛（shipping_cod_9a3c8717_02）。无不被支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r003",
+          "query": "质量问题运费谁承担",
+          "strategy": "single",
+          "answer_chars": 246,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "15天",
+            "1-3工作日",
+            "12元",
+            "7天",
+            "7天"
+          ],
+          "facts_supported": [
+            "15天",
+            "1-3工作日",
+            "12元",
+            "7天",
+            "7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 7,
+          "clause_support_mean": 0.7661,
+          "clause_support_ge_0.5": 6,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均可在证据中找到对应：15日内提交凭证、审核通过后平台承担运费、退款原路返回1-3个工作日、质量问题取件免费、无理由退货运费由买家承担及12元取件费、跨境商品不适用7天无理由且质量问题7日内申请、国际段运费平台承担、屏幕色差不属于质量问题、印刷错字等按质量问题全额退且运费平台承担。'具体是否属于质量问题需以审核结果为准，建议提交订单号及凭证以便核实'属于合理提示，不构成无依据的事实"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "具体是否属于质量问题需以审核结果为准，建议提交订单号及凭证以便核实",
+              "score": 0.29
+            }
+          ]
+        },
+        {
+          "id": "r004",
+          "query": "电子发票多久能开",
+          "strategy": "single",
+          "answer_chars": 124,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "48小时",
+            "5工作日"
+          ],
+          "facts_supported": [
+            "48小时",
+            "5工作日"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.6742,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的普通电子发票48小时内开具、订单详情下载、不支持拆分开票、专票需发货前填写公司名称/税号/地址电话/开户行账号、确认收货后5个工作日开具PDF+纸质（纸质到付）均可在证据中找到对应支持；结尾“具体以订单实际开票类型为准”为概括性提示，不构成无依据事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "具体以订单实际开票类型为准",
+              "score": 0.167
+            }
+          ]
+        },
+        {
+          "id": "r005",
+          "query": "数码保修多长时间",
+          "strategy": "single",
+          "answer_chars": 158,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [
+            "warranty_1f88fd5f_00",
+            "return_electronics_ecb5e89c_03"
+          ],
+          "facts": [
+            "12个月",
+            "15天",
+            "15天"
+          ],
+          "facts_supported": [
+            "12个月",
+            "15天",
+            "15天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.3678,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的保修期限、起算时间、15日内提交视频凭证及超期转保修通道不能原单退货等表述均可在证据 warranty_1f88fd5f_00 和 return_electronics_ecb5e89c_03 中找到依据；请提供订单号或商品名称、转人工核实属于合理的后续引导，未引入无依据的事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "超过 15 天将转保修通道，不能原单退货（return_electronics_ecb5e89c_03）",
+              "score": 0.31
+            },
+            {
+              "clause": "如需确认具体商品是否适用，请提供订单号或商品名称，也可转人工核实",
+              "score": 0.036
+            }
+          ]
+        },
+        {
+          "id": "r006",
+          "query": "花呗可以分期吗",
+          "strategy": "single",
+          "answer_chars": 87,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "2.3%",
+            "4.5%",
+            "0.75%"
+          ],
+          "facts_supported": [
+            "2.3%",
+            "4.5%",
+            "0.75%"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.6322,
+          "clause_support_ge_0.5": 4,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“支持花呗分期”见证据 faq_1021b2da_00；“具体可选期数和费率以收银台展示为准”及3期约2.3%、6期约4.5%、12期约0.75%/期见证据 installment_huabei_55f3f6f1_02；“花呗分期订单不可再使用积分”见证据 payment_methods_82a85cb2_02。所有事实均有证据支持。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r007",
+          "query": "订单多久不支付会取消",
+          "strategy": "single",
+          "answer_chars": 142,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [
+            "faq_1021b2da_00",
+            "live_presale_2eba858e_02"
+          ],
+          "facts": [
+            "30分钟",
+            "24-48小时"
+          ],
+          "facts_supported": [
+            "30分钟",
+            "24-48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.2773,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的事实均可在证据中找到：普通订单30分钟未支付自动取消并释放库存预占对应 faq_1021b2da_00；预售尾款支付窗口24-48小时、超时定金没收且不保留库存对应 live_presale_2eba858e_02。'具体以订单页面显示为准'及请提供订单号属于合理提示，不构成无依据的事实断言。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "具体以订单页面显示为准",
+              "score": 0.1
+            },
+            {
+              "clause": "如需确认某笔订单，请提供订单号",
+              "score": 0.083
+            }
+          ]
+        },
+        {
+          "id": "r008",
+          "query": "积分怎么抵钱",
+          "strategy": "single",
+          "answer_chars": 126,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "1元",
+            "1分",
+            "1元",
+            "50元"
+          ],
+          "facts_supported": [
+            "1元",
+            "1分",
+            "1元",
+            "50元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 5,
+          "clause_support_mean": 0.7917,
+          "clause_support_ge_0.5": 5,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的积分累积与抵现比例、不可抵运费、不与优惠券同时抵扣运费、单日上限50元及大促可能下调、退款时积分冻结扣除及已抵现金额扣回，均可在证据中找到对应表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r009",
+          "query": "客服工作时间到几点",
+          "strategy": "single",
+          "answer_chars": 67,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.625,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的服务时间 9:00-24:00、00:00-9:00 仅机器人处理物流查询、退款审核次日 10:00 起排队，均可在证据 handoff_hours_2d7a34e9_01 中直接找到，无不被支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r010",
+          "query": "夜间能不能审核退款",
+          "strategy": "single",
+          "answer_chars": 103,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.6312,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的要点均可在证据中找到：夜间不处理退款审核（faq_1021b2da_03）、在线客服与人工坐席均为9:00-24:00（faq_1021b2da_03、handoff_hours_2d7a34e9_01）、00:00-9:00仅机器人处理物流查询（handoff_hours_2d7a34e9_01）、退款审核次日10:00起排队（handoff_hours_2d7a34e9_01）、可转人"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r011",
+          "query": "拆封的数码产品能无理由退吗",
+          "strategy": "single",
+          "answer_chars": 110,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "2次"
+          ],
+          "facts_supported": [
+            "2次"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.6214,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的要点均有证据支持：拆封激活的数码产品不适用无理由退货（return_policy_2f2e66b9_05）；未拆封且不影响二次销售的商品可在签收次日起7个自然日内申请无理由退货，运费由买家承担，质量问题除外（return_policy_2f2e66b9_01）；质量问题可走质量售后或转人工复核（return_apparel_bef262ac_02、return_policy_2f2e66b"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r012",
+          "query": "质量问题要在几天内提交凭证",
+          "strategy": "single",
+          "answer_chars": 107,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "15天",
+            "15天",
+            "7天"
+          ],
+          "facts_supported": [
+            "15天",
+            "15天",
+            "7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 5,
+          "clause_support_mean": 0.7339,
+          "clause_support_ge_0.5": 5,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均可在证据中找到对应：15日内提交凭证、电子产品需视频凭证、超15天转保修不能原单退货、跨境商品7日内申请、资料不全驳回后重新提交时效重新计算且不占用首次提交时间。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r013",
+          "query": "超过7天又没有质量问题能退吗",
+          "strategy": "single",
+          "answer_chars": 129,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "7天"
+          ],
+          "facts_supported": [
+            "7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 5,
+          "clause_support_mean": 0.545,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的核心事实均有证据支持：超过7天且无法证明质量问题不能按无理由退货、可转保修或人工复核（return_policy_2f2e66b9_04）；质量问题如破损、错发、与描述严重不符仍可能符合退货条件（return_policy_2f2e66b9_02）；需按品类规则提交凭证（return_electronics_ecb5e89c_03、cross_border_60f6605a_02）；请补充"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "请补充订单号，以便确认商品类型和签收时间",
+              "score": 0.111
+            }
+          ]
+        },
+        {
+          "id": "r014",
+          "query": "贴身服饰洗了还能退吗",
+          "strategy": "single",
+          "answer_chars": 167,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [
+            "return_policy_2f2e66b9_05",
+            "return_apparel_bef262ac_02",
+            "return_apparel_bef262ac_02"
+          ],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.2068,
+          "clause_support_ge_0.5": 0,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的每项事实均可在证据中找到：已洗涤贴身服饰不适用无理由退货见 return_policy_2f2e66b9_05 与 return_apparel_bef262ac_02；质量问题（开线、色差严重、尺码与吊牌不符超过1.5cm）可换货见 return_apparel_bef262ac_02；提供订单号或转人工客服属于服务性建议，不构成事实性断言。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "贴身服饰已洗涤的，不适用无理由退货（return_policy_2f2e66b9_05、return_apparel_bef262ac_02）",
+              "score": 0.245
+            },
+            {
+              "clause": "如需进一步核实，请提供订单号或转人工客服确认",
+              "score": 0.0
+            }
+          ]
+        },
+        {
+          "id": "r015",
+          "query": "江浙沪多久发货",
+          "strategy": "single",
+          "answer_chars": 69,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "48小时",
+            "1-3天",
+            "48小时"
+          ],
+          "facts_supported": [
+            "48小时",
+            "1-3天",
+            "48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.6989,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“江浙沪皖地区订单在支付后48小时内发货，签收通常1-3天”对应证据 shipping_6c5f3232_00；“支付后超过48小时仍未发货，可申请催发”和“预售商品以商品页面标明的发货时间为准”对应证据 shipping_6c5f3232_02。所有事实均有证据支持。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r016",
+          "query": "新疆要多久能到",
+          "strategy": "single",
+          "answer_chars": 98,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "5-10天",
+            "10天",
+            "10天",
+            "10元"
+          ],
+          "facts_supported": [
+            "5-10天",
+            "10天",
+            "10天",
+            "10元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.3777,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的时效（偏远地区5-10天）、承诺10日内到达（自揽收起算）、超10日可申请10元延误券DELAY10，均可在证据 shipping_6c5f3232_00 与 shipping_remote_104aa5d1_03 中找到；以实际发货和揽收时间为准、提供订单号核实属于合理补充，无虚构事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "具体时效以订单实际发货和揽收时间为准",
+              "score": 0.294
+            },
+            {
+              "clause": "如需核实，请提供订单号",
+              "score": 0.0
+            }
+          ]
+        },
+        {
+          "id": "r017",
+          "query": "偏远附加费多少钱",
+          "strategy": "single",
+          "answer_chars": 64,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "8元",
+            "8元"
+          ],
+          "facts_supported": [
+            "8元",
+            "8元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.6865,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的三点均有证据支持：偏远附加费 8 元见 shipping_6c5f3232_01 与 shipping_remote_104aa5d1_00；包邮券不可抵见前两条，运费券不可抵见 membership_plus_ab644d62_01（PLUS_SHIP 不可抵偏远费）；支付后未拣货前改到偏远地区需补 8 元见 shipping_address_7242689a_01。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r018",
+          "query": "支付后多久没发货可以催",
+          "strategy": "single",
+          "answer_chars": 73,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "48小时"
+          ],
+          "facts_supported": [
+            "48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.8012,
+          "clause_support_ge_0.5": 4,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的三点均可在证据中找到对应：48小时未发货可催发及预售以页面标明时间为准见 shipping_6c5f3232_02；拆单后催发货针对未揽收子单、已有运单号走物流查询见 shipping_split_5cae1477_03。无不被支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r019",
+          "query": "物流停滞多久可以找客服",
+          "strategy": "single",
+          "answer_chars": 85,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "48小时"
+          ],
+          "facts_supported": [
+            "48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.5419,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的停滞超过48小时可申请客服介入、在线客服9:00-24:00、00:00-9:00仅机器人处理物流查询均有证据支持；提供订单号属于合理操作提示，未与证据冲突。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "若需人工进一步核实，请提供订单号",
+              "score": 0.143
+            }
+          ]
+        },
+        {
+          "id": "r020",
+          "query": "家居百货保修几个月",
+          "strategy": "single",
+          "answer_chars": 23,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "3个月"
+          ],
+          "facts_supported": [
+            "3个月"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 1,
+          "clause_support_mean": 0.8889,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "证据 warranty_1f88fd5f_00 明确写明“家居百货保修 3 个月。以订单签收日开始计算”，回答中的保修时长与起算方式均可在证据中找到依据。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r021",
+          "query": "进水了能保修吗",
+          "strategy": "single",
+          "answer_chars": 130,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "7天",
+            "7天"
+          ],
+          "facts_supported": [
+            "7天",
+            "7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 5,
+          "clause_support_mean": 0.3447,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中“进水属于进液情形，不在保修范围内”对应 warranty_1f88fd5f_01；“超过7天无理由且无法证明质量问题的，不能退货，可转保修或人工复核”对应 return_policy_2f2e66b9_04；“签收后7日内且能证明是质量问题，可走退货/保修复核”与 warranty_battery_a9dec946_03 的“质量问题(未开封即损坏)签收 7 日内可退”基本一致，属合理概括"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "进水属于进液情形，按保修政策不在保修范围内，因此通常不能保修",
+              "score": 0.2
+            },
+            {
+              "clause": "若设备仍在签收后7日内且能证明是质量问题，可走退货/保修复核",
+              "score": 0.259
+            },
+            {
+              "clause": "建议提供订单号，我帮您确认具体处理路径",
+              "score": 0.0
+            },
+            {
+              "clause": "如需进一步判断，可转人工复核",
+              "score": 0.333
+            }
+          ]
+        },
+        {
+          "id": "r022",
+          "query": "保修检测要多久",
+          "strategy": "single",
+          "answer_chars": 109,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "3-7工作日",
+            "3-7工作日"
+          ],
+          "facts_supported": [
+            "3-7工作日",
+            "3-7工作日"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.5727,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的检测周期3-7个工作日、家居大家电在保期内上门检修检测周期同为3-7个工作日（含上门等待）、申请保修需提供订单号与故障照片，均可在证据中找到直接支持；具体时效以实际检测情况为准及补充订单号或转人工属于合理提示，无不被支持的断言。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "具体时效以实际检测情况为准，如需进一步确认，请补充订单号或转人工",
+              "score": 0.103
+            }
+          ]
+        },
+        {
+          "id": "r023",
+          "query": "NEW10满多少能用",
+          "strategy": "single",
+          "answer_chars": 71,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.7445,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的全部事实均可在证据中找到：NEW10 满 99 减 10、每账号限领 1 张、不与品类券叠加、不适用于定制商品（coupons_2d68704d_00、return_custom_d31491b4_03），以及秒杀价商品不可用 NEW10（promo_stacking_a3820716_02）。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r024",
+          "query": "新客券能和品类券叠加吗",
+          "strategy": "single",
+          "answer_chars": 108,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 5,
+          "clause_support_mean": 0.445,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中关于 NEW10 与品类券不可用于定制商品、满 99 减 10 不与品类券叠加、平台券与商品券默认不可叠加，均可在证据中找到对应表述；其余为不确定说明和请求补充信息，未引入无依据事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "不确定您说的“新客券”具体是哪一张",
+              "score": 0.0
+            },
+            {
+              "clause": "请提供券名称或券码，以便进一步确认",
+              "score": 0.0
+            }
+          ]
+        },
+        {
+          "id": "r025",
+          "query": "包邮券能抵偏远附加费吗",
+          "strategy": "single",
+          "answer_chars": 56,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "8元"
+          ],
+          "facts_supported": [
+            "8元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.7129,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均有证据支持：包邮券不可抵偏远附加费（shipping_6c5f3232_01、shipping_remote_104aa5d1_00、coupons_2d68704d_01）；偏远附加费为 8 元（shipping_6c5f3232_01、shipping_remote_104aa5d1_00）；PLUS 运费券不可抵偏远/岛屿费（membership_plus_ab644d62"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r026",
+          "query": "积分能不能抵运费",
+          "strategy": "single",
+          "answer_chars": 82,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "1元",
+            "59元"
+          ],
+          "facts_supported": [
+            "1元",
+            "59元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.6396,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均可在证据中找到对应：积分不可抵运费（coupons_2d68704d_02、payment_methods_82a85cb2_02、return_custom_d31491b4_03、faq_1021b2da_02）；100 积分抵 1 元（faq_1021b2da_02）；不能与优惠券同时抵扣运费（payment_methods_82a85cb2_02、faq_1021b2da"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r027",
+          "query": "定制商品能用NEW10吗",
+          "strategy": "single",
+          "answer_chars": 42,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.8046,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的三点均可在证据 [return_custom_d31491b4_03] 中直接找到：定制商品不可使用 NEW10 与品类券、可用积分抵扣商品款、不可抵运费。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r028",
+          "query": "退款原路返回多久到账",
+          "strategy": "single",
+          "answer_chars": 161,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "0-2小时",
+            "1-3工作日",
+            "1-3工作日"
+          ],
+          "facts_supported": [
+            "0-2小时",
+            "1-3工作日",
+            "1-3工作日"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 6,
+          "clause_support_mean": 0.5238,
+          "clause_support_ge_0.5": 4,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的到账时间、花呗额度恢复、质量问题运费承担及1-3个工作日到账、以实际支付渠道为准等均可在证据中找到对应支持；提供订单号或转人工查询属于服务性引导，不构成事实性幻觉。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "如需核实某笔退款进度，请提供订单号，或转人工查询",
+              "score": 0.048
+            }
+          ]
+        },
+        {
+          "id": "r029",
+          "query": "签收后要不要检查包装",
+          "strategy": "single",
+          "answer_chars": 100,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "48小时"
+          ],
+          "facts_supported": [
+            "48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.8182,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均可在证据中找到对应：签收后当场检查外包装见 shipping_6c5f3232_03；冷链/生鲜签收时当场开箱、离场后质量问题需提供开箱视频见 return_food_287bf71d_01；错发漏发建议签收后48小时内在订单页提交开箱照片/视频、超时按普通售后审核见 missing_wrong_item_3dcbac87_01。回答仅将“建议”作为措辞，未引入证据外的事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r030",
+          "query": "电子发票能拆分开吗",
+          "strategy": "single",
+          "answer_chars": 37,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "48小时"
+          ],
+          "facts_supported": [
+            "48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.9792,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“目前不支持拆分开票”和“电子发票在确认收货后48小时内开具，可在订单详情下载”均可在证据 faq_1021b2da_01 中直接找到，事实均有支持。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r031",
+          "query": "私拆耳机还保修吗",
+          "strategy": "single",
+          "answer_chars": 76,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.0417,
+          "clause_support_ge_0.5": 0,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中“私拆属于不在保情形”直接对应证据 warranty_1f88fd5f_01 的“私拆……不在保”；“可补充订单号转人工复核、以人工复核结果为准”与证据 return_policy_2f2e66b9_04 中“可转保修或人工复核”一致，未出现无依据的事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "按保修政策，私拆属于不在保情形，因此私拆耳机通常不享受保修",
+              "score": 0.125
+            },
+            {
+              "clause": "若您认为存在质量问题，可补充订单号，我帮您转人工复核",
+              "score": 0.0
+            },
+            {
+              "clause": "是否受理及处理方式以人工复核结果为准",
+              "score": 0.0
+            }
+          ]
+        },
+        {
+          "id": "r032",
+          "query": "预售商品按什么时间发货",
+          "strategy": "single",
+          "answer_chars": 45,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "48小时"
+          ],
+          "facts_supported": [
+            "48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.6569,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的两点均可在证据 shipping_6c5f3232_02 中找到：预售商品以页面标明发货时间为准；支付后超过48小时未发货可催发。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r033",
+          "query": "耳机绑定序列号后还能七天无理由吗",
+          "strategy": "multi",
+          "answer_chars": 105,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "7天"
+          ],
+          "facts_supported": [
+            "7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.411,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的核心事实——绑定SN/IMEI视为激活、激活后不适用7天无理由、仅质量问题（无法开机、原厂功能失效）可退货——均直接来自证据 return_electronics_ecb5e89c_01；请求订单号和故障描述以转人工复核也与证据 return_policy_2f2e66b9_04 中“可转保修或人工复核”一致，未发现无依据的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "若您认为属于质量问题，请提供订单号和具体故障描述，我可协助转人工复核",
+              "score": 0.097
+            }
+          ]
+        },
+        {
+          "id": "r034",
+          "query": "衣服洗了还能退吗尺码差多少算质量问题",
+          "strategy": "multi",
+          "answer_chars": 430,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [
+            "return_apparel_bef262ac_02",
+            "return_policy_2f2e66b9_05",
+            "return_apparel_bef262ac_02",
+            "exchange_size_216f0802_02",
+            "size_guide_d5cd5f47_02",
+            "return_apparel_bef262ac_03"
+          ],
+          "facts": [
+            "7天",
+            "7天"
+          ],
+          "facts_supported": [
+            "7天",
+            "7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 8,
+          "clause_support_mean": 0.3182,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均可在证据中找到对应：已洗涤不适用7天无理由（return_apparel_bef262ac_02、return_policy_2f2e66b9_05）；质量问题可换货及开线、色差严重、尺码与吊牌不符超过1.5cm（return_apparel_bef262ac_02）；±1.5cm内合格、超过可免费换货且平台承担双向运费（exchange_size_216f0802_02）；测量"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "分两种情况看",
+              "score": 0.0
+            },
+            {
+              "clause": "1. 已洗涤的衣服：不适用7天无理由退货（[return_apparel_bef262ac_02]、[return_policy_2f2e66b9_05]）",
+              "score": 0.2
+            },
+            {
+              "clause": "建议您先按商品页图示方式重新测量，并保留吊牌、洗涤前照片",
+              "score": 0.2
+            },
+            {
+              "clause": "如确认超过1.5cm，请提供订单号和测量照片，我可帮您发起换货确认（同款换尺码不补差价，[return_apparel_bef262ac_03]）",
+              "score": 0.267
+            }
+          ]
+        },
+        {
+          "id": "r035",
+          "query": "生鲜拆封了能退吗变质怎么赔",
+          "strategy": "multi",
+          "answer_chars": 143,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "7天"
+          ],
+          "facts_supported": [
+            "7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 6,
+          "clause_support_mean": 0.4677,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均可在证据中找到对应：拆封后除变质、异物、保质期已过不可退（return_food_287bf71d_02）；变质经审核属实退款外另赔付券 FRESH20（满20可用、7天有效）（return_food_287bf71d_03）；生鲜签收须当场开箱、离场后质量问题需提供开箱视频（return_food_287bf71d_01）。要求补充订单号转人工审核、退款及赔付需审核确认后发起且"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "请补充订单号，以便核实并转人工审核",
+              "score": 0.067
+            },
+            {
+              "clause": "退款及赔付需审核确认后发起，当前尚未完成",
+              "score": 0.167
+            }
+          ]
+        },
+        {
+          "id": "r036",
+          "query": "定制文案下单后还能改多久",
+          "strategy": "single",
+          "answer_chars": 128,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "2小时",
+            "2小时",
+            "7天"
+          ],
+          "facts_supported": [
+            "2小时",
+            "2小时",
+            "7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.7163,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的全部事实均可在证据中找到对应：2 小时内可修改、超时进入生产且文案错误由买家承担（除非平台排版与确认稿不一致）见 return_custom_d31491b4_01；定制商品不适用 7 天无理由但质量问题仍可退货见 return_policy_2f2e66b9_02 及 return_custom_d31491b4_00。无不被支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r037",
+          "query": "同一件衣服最多能换几次",
+          "strategy": "single",
+          "answer_chars": 48,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "2次",
+            "2次"
+          ],
+          "facts_supported": [
+            "2次",
+            "2次"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.6667,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答称同一订单同一 SKU 最多换货 2 次，与证据 exchange_size_216f0802_01 一致；第二次仍不适配建议退货而非继续换，也与该证据一致。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r038",
+          "query": "漏发了要多久补发",
+          "strategy": "single",
+          "answer_chars": 91,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "24小时",
+            "48小时"
+          ],
+          "facts_supported": [
+            "24小时",
+            "48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.8396,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的全部事实均可在证据中找到对应：漏发配件或商品审核通过后24小时内补发且不收运费、无货退对应商品款（missing_wrong_item_3dcbac87_02）；签收后48小时内在订单页提交开箱照片/视频，超时无法证明漏发按普通售后审核（missing_wrong_item_3dcbac87_01）。无不被支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r039",
+          "query": "花呗退款额度什么时候恢复",
+          "strategy": "single",
+          "answer_chars": 70,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.7043,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中“退款审核通过后花呗额度实时恢复；账单以当月出账为准”直接对应证据 refund_timeline_dbf0b0cb_01；“若退款尚未审核通过，额度恢复时间需以审核结果为准”是对该证据的合理推论，未引入证据外事实；建议补充订单号或转人工核实属于服务性建议，不构成事实性断言。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "若退款尚未审核通过，额度恢复时间需以审核结果为准，建议补充订单号或转人工核实当前进度",
+              "score": 0.184
+            }
+          ]
+        },
+        {
+          "id": "r040",
+          "query": "上门取件码是什么开头多少钱",
+          "strategy": "single",
+          "answer_chars": 69,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "12元"
+          ],
+          "facts_supported": [
+            "12元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.7967,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的取件码以 QM 开头、短信下发、质量问题取件免费、无理由退货取件费 12 元从退款中扣除、可自行寄出并自行承担运费，均可在证据 pickup_return_d230b6de_01 和 pickup_return_d230b6de_03 中找到对应表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r041",
+          "query": "舟山岛屿运费怎么算",
+          "strategy": "single",
+          "answer_chars": 121,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "15元",
+            "8元",
+            "59元"
+          ],
+          "facts_supported": [
+            "15元",
+            "8元",
+            "59元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.5669,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的要点均有证据支持：舟山部分岛屿加收15元岛屿费且与8元偏远费不叠加取较高者（shipping_remote_104aa5d1_01）；满59元免基础运费、包邮券不可抵偏远附加费（coupons_2d68704d_01、shipping_6c5f3232_01）；PLUS运费券不可抵偏远/岛屿费（membership_plus_ab644d62_01）。请提供地址或订单号、转人工核实属于合理"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "若需确认具体地址是否属于加收范围，请提供收货地址或订单号，也可转人工核实",
+              "score": 0.062
+            }
+          ]
+        },
+        {
+          "id": "r042",
+          "query": "拆单发货会不会收两次运费",
+          "strategy": "single",
+          "answer_chars": 66,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "59元"
+          ],
+          "facts_supported": [
+            "59元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.7184,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“商品分属2个及以上仓库时自动拆单”“拆单后每段物流有独立运单”“运费仍按主单实付是否满59元计算”“不重复收取”均可在证据 shipping_split_5cae1477_01 中找到对应表述，无不被支持的短语。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r043",
+          "query": "货到付款手续费多少哪些地区支持",
+          "strategy": "single",
+          "answer_chars": 88,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "6元",
+            "59元",
+            "2000元"
+          ],
+          "facts_supported": [
+            "6元",
+            "59元",
+            "2000元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.6715,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的手续费6元、签收时支付、不计入满59元包邮门槛、仅江浙沪皖且实付≤2000元、定制/预售/跨境不支持货到付款，均可在证据 shipping_cod_9a3c8717_01 和 shipping_cod_9a3c8717_02 中找到对应表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r044",
+          "query": "显示已签收但没收到货怎么办",
+          "strategy": "agent",
+          "answer_chars": 426,
+          "evidence_basis": "inline_chunk_ids",
+          "inline_chunk_ids": [
+            "logistics_exception_b97f65d5_03",
+            "shipping_6c5f3232_03",
+            "faq_1021b2da_03"
+          ],
+          "facts": [
+            "24小时",
+            "24小时",
+            "24小时",
+            "48小时",
+            "24小时"
+          ],
+          "facts_supported": [
+            "24小时",
+            "24小时",
+            "24小时",
+            "48小时",
+            "24小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 9,
+          "clause_support_mean": 0.2746,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的处理步骤均可在工具结果中找到依据：24小时内联系驿站、超时按丢件流程并提供门店/柜机编号对应 logistics_exception_b97f65d5_03；停滞超过48小时申请客服介入对应 shipping_6c5f3232_03；在线客服9:00-24:00及夜间仅处理物流查询与催发货对应 faq_1021b2da_03；订单号格式校验未通过及格式要求与工具报错一致。核对签收信息、联系"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "1. 先核对签收信息：查看物流详情中的签收时间、签收人及签收地点（驿站/快递柜/门卫等），确认是否被代收或放错位置",
+              "score": 0.067
+            },
+            {
+              "clause": "2. 24 小时内联系驿站或快递柜核实：若为驿站或柜机代收，请在 24 小时内联系驿站查找",
+              "score": 0.321
+            },
+            {
+              "clause": "超过 24 小时仍未找到，可按丢件流程处理，届时需提供门店或柜机编号（见 logistics_exception_b97f65d5_03）",
+              "score": 0.281
+            },
+            {
+              "clause": "目前我这边未能成功调取您的订单物流信息（订单号格式校验未通过），因此无法确认具体签收状态",
+              "score": 0.051
+            },
+            {
+              "clause": "请提供有效的订单号（仅含字母、数字、下划线或短横线），我再帮您查询",
+              "score": 0.074
+            }
+          ]
+        },
+        {
+          "id": "r045",
+          "query": "已经有运单号了还能改到外省吗",
+          "strategy": "single",
+          "answer_chars": 161,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "1次",
+            "8元"
+          ],
+          "facts_supported": [
+            "1次",
+            "8元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 6,
+          "clause_support_mean": 0.4829,
+          "clause_support_ge_0.5": 4,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的关键事实均有证据支持：已有运单号只能改派到同城其他地址、不能跨省，改派成功取决于承运商且平台无法保证（shipping_address_7242689a_02）；支付后、仓库未拣货前可修改收货地址，每单限1次，改到偏远地区需补8元附加费（shipping_address_7242689a_01）。建议提供订单号核实状态、已揽收转人工属于合理服务引导，未引入无依据的事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "建议您提供订单号，我帮您核实当前订单状态",
+              "score": 0.118
+            },
+            {
+              "clause": "如已揽收，可转人工进一步确认",
+              "score": 0.0
+            }
+          ]
+        },
+        {
+          "id": "r046",
+          "query": "充电电池保修多久",
+          "strategy": "single",
+          "answer_chars": 92,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "6个月",
+            "300次",
+            "60%",
+            "3-7工作日"
+          ],
+          "facts_supported": [
+            "6个月",
+            "300次",
+            "60%",
+            "3-7工作日"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.8991,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的保修期限、容量衰减换新条件、申请材料、检测周期及在保免费维修或换新均可在证据中找到对应表述，未发现无依据内容。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r047",
+          "query": "空调安装打孔超过两个收费吗",
+          "strategy": "single",
+          "answer_chars": 64,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.4615,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“标准安装免费”“打孔超过2个按现场报价收费”“费用付给服务商、平台不代收”均直接来自证据 install_appliance_ff51ceed_02；“具体金额需由服务商现场确认”是对“按现场报价”的合理表述，无不被支持的断言。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "具体金额需由服务商现场确认",
+              "score": 0.333
+            }
+          ]
+        },
+        {
+          "id": "r048",
+          "query": "过保上门检测费多少钱",
+          "strategy": "single",
+          "answer_chars": 39,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "60元"
+          ],
+          "facts_supported": [
+            "60元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.6492,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的三点均可在证据 repair_onsite_ede3d888_02 中找到：过保上门检测费 60 元、修好则抵维修款、不修则收取检测费。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "如修好，该费用可抵扣维修款",
+              "score": 0.273
+            }
+          ]
+        },
+        {
+          "id": "r049",
+          "query": "镀金饰品保修几天",
+          "strategy": "single",
+          "answer_chars": 26,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "30天"
+          ],
+          "facts_supported": [
+            "30天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 1,
+          "clause_support_mean": 0.5789,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答称镀金/合金饰品保修30天，保障范围为掉色、断裂，与证据 warranty_jewelry_579c96b6_01 完全一致，无不被支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r050",
+          "query": "花呗12期大概费率多少",
+          "strategy": "single",
+          "answer_chars": 80,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "0.75%"
+          ],
+          "facts_supported": [
+            "0.75%"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.6743,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“12期约0.75%/期”“以收银台展示为准”“免息以商品页‘免息’角标为准，默认并非全场免息”均可在证据中找到对应表述；“总费率需按收银台展示计算”是对证据中“以收银台展示为准”的合理转述，未引入无依据事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r051",
+          "query": "专票要几个工作日能开",
+          "strategy": "single",
+          "answer_chars": 68,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "5工作日"
+          ],
+          "facts_supported": [
+            "5工作日"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 1,
+          "clause_support_mean": 0.6471,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“发货前填写公司名称、税号、地址电话、开户行账号”“确认收货后5个工作日内开具PDF和纸质发票”“纸质发票需到付”均可在证据 invoice_vat_d600f1a3_01 中找到对应表述，未发现不被支持的内容。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r052",
+          "query": "PLUS会员每月几张运费券",
+          "strategy": "single",
+          "answer_chars": 43,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "1元"
+          ],
+          "facts_supported": [
+            "1元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 1,
+          "clause_support_mean": 0.7812,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“每月发放3张运费券”“PLUS_SHIP”“满1元可用”“不可抵偏远/岛屿费”均可在证据 membership_plus_ab644d62_01 中找到，事实全部有据。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r053",
+          "query": "积分过期是几个月",
+          "strategy": "single",
+          "answer_chars": 32,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "24个月"
+          ],
+          "facts_supported": [
+            "24个月"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 1,
+          "clause_support_mean": 0.8462,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“积分自入账月起 24 个月有效”“到期当月短信提醒”“过期不补发”均可在证据 points_expiry_52095870_01 中找到，事实全部有支持。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r054",
+          "query": "客服能不能要我短信验证码",
+          "strategy": "single",
+          "answer_chars": 111,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.5251,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均可在证据中找到对应：客服不得要求短信验证码、支付密码、完整身份证号或完整银行卡号，以及用户主动发送后应删除并脱敏，见 account_security_afb16737_01；客服核验身份通常只需收货人姓名、手机号后4位或最近订单号，且不会在聊天中复述完整手机号，见 privacy_cs_0c4fad81_01。未发现无证据支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "若您已主动发送，请尽快删除相关消息，后续沟通中注意脱敏",
+              "score": 0.167
+            }
+          ]
+        },
+        {
+          "id": "r055",
+          "query": "礼品卡最小面值多少不能提现吗",
+          "strategy": "single",
+          "answer_chars": 68,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "500元",
+            "50元",
+            "12个月"
+          ],
+          "facts_supported": [
+            "500元",
+            "50元",
+            "12个月"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.639,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的面值、最小面值50元、12个月有效期、不可提现、不可开专票均可在证据 gift_card_25ceb666_01 中找到，无不被支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r056",
+          "query": "T恤M码胸围是多少",
+          "strategy": "single",
+          "answer_chars": 63,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "1周"
+          ],
+          "facts_supported": [
+            "1周"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.6315,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中M码胸围96厘米、单位厘米、测量胸部最丰满处水平一周、误差±1.5cm内视为合格，均可在证据中找到对应表述，无不被支持的短语。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r057",
+          "query": "直播定金尾款开始后还能退吗",
+          "strategy": "multi",
+          "answer_chars": 124,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "24-48小时"
+          ],
+          "facts_supported": [
+            "24-48小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 6,
+          "clause_support_mean": 0.4622,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的要点均可在证据中找到对应：尾款开始后定金不退、平台无法发货为例外（live_presale_2eba858e_01）；商品页写明定金不退时尾款开始前仍可退（同条）；尾款支付窗口24-48小时、超时没收且不保留库存（live_presale_2eba858e_02）。结尾提示结合订单状态与商品页规则确认并请提供订单号或转人工，属于合理的核实建议，未引入无依据的事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "只有平台无法发货等例外情形才可能退",
+              "score": 0.312
+            },
+            {
+              "clause": "具体能否退还需结合订单状态和商品页规则确认",
+              "score": 0.15
+            },
+            {
+              "clause": "请提供订单号，或转人工核实",
+              "score": 0.091
+            }
+          ]
+        },
+        {
+          "id": "r058",
+          "query": "跨境购能七天无理由吗清关多久",
+          "strategy": "multi",
+          "answer_chars": 131,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "7天",
+            "7天",
+            "3-7天"
+          ],
+          "facts_supported": [
+            "7天",
+            "7天",
+            "3-7天"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 5,
+          "clause_support_mean": 0.6378,
+          "clause_support_ge_0.5": 4,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的各项事实均可在证据中找到对应：跨境商品不适用7天无理由、质量问题须签收7日内申请并退货至保税仓且国际段运费由平台承担（cross_border_60f6605a_02）；保税仓发货清关通常3-7天、需提供身份证信息用于海关、信息不符导致退关往返费用由买家承担（cross_border_60f6605a_01）。转人工核实属于服务性表述，不构成事实性断言。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "若您要申请退货，请提供订单号，我可协助转人工进一步核实",
+              "score": 0.125
+            }
+          ]
+        },
+        {
+          "id": "r059",
+          "query": "投诉一般多久必须回复",
+          "strategy": "single",
+          "answer_chars": 107,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "24小时",
+            "4小时"
+          ],
+          "facts_supported": [
+            "24小时",
+            "4小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.4217,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的一般投诉24小时内首次回复、升级投诉4小时内由值班经理接入，均与证据 complaint_sla_f6fe97f8_01 一致；其余为引导用户提供订单号转人工核实的服务性表述，未引入与证据冲突的事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "若您的投诉属于其他类型，或已超过上述时限仍未收到回复，请提供订单号，我帮您转人工核实处理进度",
+              "score": 0.048
+            }
+          ]
+        },
+        {
+          "id": "r060",
+          "query": "凌晨能转人工退款审核吗",
+          "strategy": "single",
+          "answer_chars": 118,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.4667,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的服务时间（9:00-24:00）、凌晨仅机器人处理物流查询、退款审核次日10:00起排队、建议9:00后联系人工等均可在证据 handoff_hours_2d7a34e9_01 与 faq_1021b2da_03 中找到对应支持。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "在线客服与人工坐席服务时间均为 9:00-24:00，建议您在 9:00 后联系人工客服发起退款审核",
+              "score": 0.306
+            }
+          ]
+        },
+        {
+          "id": "r061",
+          "query": "价保几天价差多少可以补",
+          "strategy": "single",
+          "answer_chars": 114,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "15天",
+            "10元",
+            "24小时"
+          ],
+          "facts_supported": [
+            "15天",
+            "10元",
+            "24小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.4672,
+          "clause_support_ge_0.5": 2,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的价保期限15天、自营同款降价且价差≥10元、补差以余额或原路返回、审核24小时、价保记录单号PP开头，均可在证据中找到对应表述；结尾提示需结合商品类型和订单信息确认并请求订单号，属于合理的核实性说明，未引入无依据事实。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "具体是否符合需结合商品类型和订单信息确认",
+              "score": 0.053
+            },
+            {
+              "clause": "如方便，请提供订单号以便进一步核实",
+              "score": 0.067
+            }
+          ]
+        },
+        {
+          "id": "r062",
+          "query": "到货通知保留多久",
+          "strategy": "single",
+          "answer_chars": 75,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "30天",
+            "2小时"
+          ],
+          "facts_supported": [
+            "30天",
+            "2小时"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 3,
+          "clause_support_mean": 0.6472,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的全部事实均可在证据中找到：保留30天、短信+站内信通知、库存锁2小时超时释放（restock_notify_8fe4d981_01），以及到货通知不等于库存预留、大促可能瞬时售罄（restock_notify_8fe4d981_02）。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r063",
+          "query": "礼品包装多少钱发票给谁",
+          "strategy": "multi",
+          "answer_chars": 76,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [
+            "8元"
+          ],
+          "facts_supported": [
+            "8元"
+          ],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.7624,
+          "clause_support_ge_0.5": 4,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的全部事实均可在证据中找到对应：礼品包装 8 元/件含贺卡限 40 字、包装费不开专票且普票记为「服务费」见 packaging_gift_89a65515_01；礼品模式隐藏价格小票、电子发票发至下单账号不寄给收礼人见 packaging_gift_89a65515_02。无不被支持的表述。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r064",
+          "query": "客服可以查看我完整手机号吗",
+          "strategy": "single",
+          "answer_chars": 78,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 2,
+          "clause_support_mean": 0.4929,
+          "clause_support_ge_0.5": 1,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的“只能查看收货人姓名、手机号后4位和最近订单号”“不能在聊天中复述完整手机号”均与证据 privacy_cs_0c4fad81_01 一致；“若主动发送完整手机号，建议及时删除，客服也会提示脱敏处理”与证据 account_security_afb16737_01 中“用户主动发来须提示删除并脱敏”相符，未发现无依据内容。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": []
+        },
+        {
+          "id": "r065",
+          "query": "秒杀能用NEW10吗能不能叠加PLUS运费券",
+          "strategy": "multi",
+          "answer_chars": 110,
+          "evidence_basis": "cited",
+          "inline_chunk_ids": [],
+          "facts": [],
+          "facts_supported": [],
+          "facts_unsupported": [],
+          "fact_grounded": true,
+          "n_clauses": 4,
+          "clause_support_mean": 0.6201,
+          "clause_support_ge_0.5": 3,
+          "judge_faithful": true,
+          "judge_faithfulness_raw": {
+            "supported": true,
+            "rationale": "回答中的每项事实均有证据支持：秒杀价商品不可用 NEW10、可用 SHIP0（满 59）见 promo_stacking_a3820716_02；PLUS 运费券可与 NEW10 同单使用见 membership_plus_ab644d62_03；由此推出秒杀商品不存在与 PLUS 运费券叠加的问题，属于合理推论，无虚构内容。"
+          },
+          "self_corrected": false,
+          "unsupported_examples": [
+            {
+              "clause": "秒杀商品不满足该前提",
+              "score": 0.333
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "missing_chunk_ids": []
+}

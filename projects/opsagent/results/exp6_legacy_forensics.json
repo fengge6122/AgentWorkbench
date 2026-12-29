@@ -1,0 +1,305 @@
+{
+  "experiment": "legacy exp6 four-round forensics",
+  "generated_at": "2026-12-29T20:41:27",
+  "rounds": {
+    "round1": {
+      "file": "exp6_opsagent_llm_20261228T184355.json",
+      "rows": 14,
+      "reported_correct": 0,
+      "semantic_correct": 0,
+      "failures": [
+        {
+          "fixture": "dependency_version_error.log",
+          "expected": "dependency_version_error",
+          "stored_kind": "error",
+          "category": "infrastructure_exception",
+          "semantic_correct": null,
+          "note": "ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)",
+          "reclassify_stored_root_cause_with_current_classifier": "unknown",
+          "tokens_total_round": 0
+        },
+        {
+          "fixture": "docker_build_error.log",
+          "expected": "docker_build_error",
+          "stored_kind": "error",
+          "category": "infrastructure_exception",
+          "semantic_correct": null,
+          "note": "ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)",
+          "reclassify_stored_root_cause_with_current_classifier": "unknown",
+          "tokens_total_round": 0
+        },
+        {
+          "fixture": "health_check_failed.log",
+          "expected": "health_check_failed",
+          "stored_kind": "error",
+          "category": "infrastructure_exception",
+          "semantic_correct": null,
+          "note": "ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)",
+          "reclassify_stored_root_cause_with_current_classifier": "unknown",
+          "tokens_total_round": 0
+        },
+        {
+          "fixture": "helm_upgrade_failed.log",
+          "expected": "helm_error",
+          "stored_kind": "error",
+          "category": "infrastructure_exception",
+          "semantic_correct": null,
+          "note": "ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)",
+          "reclassify_stored_root_cause_with_current_classifier": "unknown",
+          "tokens_total_round": 0
+        },
+        {
+          "fixture": "k8s_crash_loop.log",
+          "expected": "kubernetes_error",
+          "stored_kind": "error",
+          "category": "infrastructure_exception",
+          "semantic_correct": null,
+          "note": "ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)",
+          "reclassify_stored_root_cause_with_current_classifier": "unknown",
+          "tokens_total_round": 0
+        },
+        {
+          "fixture": "k8s_image_pull_error.log",
+          "expected": "kubernetes_error",
+          "stored_kind": "error",
+          "category": "infrastructure_exception",
+          "semantic_correct": null,
+          "note": "ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)",
+          "reclassify_stored_root_cause_with_current_classifier": "unknown",
+          "tokens_total_round": 0
+        },
+        {
+          "fixture": "oom_killed.log",
+          "expected": "oom_killed",
+          "stored_kind": "error",
+          "category": "infrastructure_exception",
+          "semantic_correct": null,
+          "note": "ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)",
+          "reclassify_stored_root_cause_with_current_classifier": "unknown",
+          "tokens_total_round": 0
+        },
+        {
+          "fixture": "python_import_error.log",
+          "expected": "missing_dependency",
+          "stored_kind": "error",
+          "category": "infrastructure_exception",
+          "semantic_correct": null,
+          "note": "ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)",
+          "reclassify_stored_root_cause_with_current_classifier": "unknown",
+          "tokens_total_round": 0
+        },
+        {
+          "fixture": "registry_auth_error.log",
+          "expected": "registry_error",
+          "stored_kind": "error",
+          "category": "infrastructure_exception",
+          "semantic_correct": null,
+          "note": "ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)",
+          "reclassify_stored_root_cause_with_current_classifier": "unknown",
+          "tokens_total_round": 0
+        },
+        {
+          "fixture": "syntax_error.log",
+          "expected": "syntax_error",
+          "stored_kind": "error",
+          "category": "infrastructure_exception",
+          "semantic_correct": null,
+          "note": "ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)",
+          "reclassify_stored_root_cause_with_current_classifier": "unknown",
+          "tokens_total_round": 0
+        },
+        {
+          "fixture": "terraform_error.log",
+          "expected": "terraform_error",
+          "stored_kind": "error",
+          "category": "infrastructure_exception",
+          "semantic_correct": null,
+          "note": "ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)",
+          "reclassify_stored_root_cause_with_current_classifier": "unknown",
+          "tokens_total_round": 0
+        },
+        {
+          "fixture": "test_failure.log",
+          "expected": "test_failure",
+          "stored_kind": "error",
+          "category": "infrastructure_exception",
+          "semantic_correct": null,
+          "note": "ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)",
+          "reclassify_stored_root_cause_with_current_classifier": "unknown",
+          "tokens_total_round": 0
+        },
+        {
+          "fixture": "timeout.log",
+          "expected": "timeout",
+          "stored_kind": "error",
+          "category": "infrastructure_exception",
+          "semantic_correct": null,
+          "note": "ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)",
+          "reclassify_stored_root_cause_with_current_classifier": "unknown",
+          "tokens_total_round": 0
+        },
+        {
+          "fixture": "clean_build.log",
+          "expected": "clean",
+          "stored_kind": "error",
+          "category": "infrastructure_exception",
+          "semantic_correct": null,
+          "note": "ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)",
+          "reclassify_stored_root_cause_with_current_classifier": "unknown",
+          "tokens_total_round": 0
+        }
+      ]
+    },
+    "round2": {
+      "file": "exp6_opsagent_llm_20261228T184741.json",
+      "rows": 14,
+      "reported_correct": 7,
+      "semantic_correct": 14,
+      "failures": [
+        {
+          "fixture": "dependency_version_error.log",
+          "expected": "dependency_version_error",
+          "stored_kind": "kubernetes_error",
+          "category": "scoring_artifact",
+          "semantic_correct": true,
+          "note": "says fastapi==0.100.99 does not exist on PyPI",
+          "reclassify_stored_root_cause_with_current_classifier": "dependency_version_error",
+          "tokens_total_round": 22105
+        },
+        {
+          "fixture": "docker_build_error.log",
+          "expected": "docker_build_error",
+          "stored_kind": "registry_error",
+          "category": "scoring_artifact",
+          "semantic_correct": true,
+          "note": "says Docker build failed at pip step, exit code 1",
+          "reclassify_stored_root_cause_with_current_classifier": "docker_build_error",
+          "tokens_total_round": 25819
+        },
+        {
+          "fixture": "health_check_failed.log",
+          "expected": "health_check_failed",
+          "stored_kind": "oom_killed",
+          "category": "scoring_artifact",
+          "semantic_correct": true,
+          "note": "readiness/liveness probes refused, rollout exceeded deadline (borderline health vs k8s label)",
+          "reclassify_stored_root_cause_with_current_classifier": "health_check_failed",
+          "tokens_total_round": 53303
+        },
+        {
+          "fixture": "k8s_crash_loop.log",
+          "expected": "kubernetes_error",
+          "stored_kind": "oom_killed",
+          "category": "scoring_artifact",
+          "semantic_correct": true,
+          "note": "CrashLoopBackOff, exit code 1, rollout blocked",
+          "reclassify_stored_root_cause_with_current_classifier": "kubernetes_error",
+          "tokens_total_round": 23146
+        },
+        {
+          "fixture": "python_import_error.log",
+          "expected": "missing_dependency",
+          "stored_kind": "oom_killed",
+          "category": "scoring_artifact",
+          "semantic_correct": true,
+          "note": "redis not installed causes ModuleNotFoundError",
+          "reclassify_stored_root_cause_with_current_classifier": "missing_dependency",
+          "tokens_total_round": 30789
+        },
+        {
+          "fixture": "syntax_error.log",
+          "expected": "syntax_error",
+          "stored_kind": "oom_killed",
+          "category": "scoring_artifact",
+          "semantic_correct": true,
+          "note": "SyntaxError missing trailing colon",
+          "reclassify_stored_root_cause_with_current_classifier": "syntax_error",
+          "tokens_total_round": 18582
+        },
+        {
+          "fixture": "clean_build.log",
+          "expected": "clean",
+          "stored_kind": "oom_killed",
+          "category": "scoring_artifact",
+          "semantic_correct": true,
+          "note": "states no failure exists, clean passing build",
+          "reclassify_stored_root_cause_with_current_classifier": "clean",
+          "tokens_total_round": 12937
+        }
+      ]
+    },
+    "round3": {
+      "file": "exp6_opsagent_llm_20261228T185129.json",
+      "rows": 14,
+      "reported_correct": 9,
+      "semantic_correct": 13,
+      "failures": [
+        {
+          "fixture": "docker_build_error.log",
+          "expected": "docker_build_error",
+          "stored_kind": "kubernetes_error",
+          "category": "scoring_artifact",
+          "semantic_correct": true,
+          "note": "Docker build failed at pip install step",
+          "reclassify_stored_root_cause_with_current_classifier": "docker_build_error",
+          "tokens_total_round": 24968
+        },
+        {
+          "fixture": "health_check_failed.log",
+          "expected": "health_check_failed",
+          "stored_kind": "kubernetes_error",
+          "category": "scoring_artifact",
+          "semantic_correct": true,
+          "note": "container never became healthy, /health 503, rollout stalled",
+          "reclassify_stored_root_cause_with_current_classifier": "health_check_failed",
+          "tokens_total_round": 27916
+        },
+        {
+          "fixture": "k8s_crash_loop.log",
+          "expected": "kubernetes_error",
+          "stored_kind": "oom_killed",
+          "category": "scoring_artifact",
+          "semantic_correct": true,
+          "note": "container crash-looping, rollout timeout",
+          "reclassify_stored_root_cause_with_current_classifier": "kubernetes_error",
+          "tokens_total_round": 27868
+        },
+        {
+          "fixture": "test_failure.log",
+          "expected": "test_failure",
+          "stored_kind": "oom_killed",
+          "category": "model_error",
+          "semantic_correct": false,
+          "note": "claims the log is a static fixture, not a real failure (model judgement error)",
+          "reclassify_stored_root_cause_with_current_classifier": "test_failure",
+          "tokens_total_round": 27730
+        },
+        {
+          "fixture": "clean_build.log",
+          "expected": "clean",
+          "stored_kind": "test_failure",
+          "category": "scoring_artifact",
+          "semantic_correct": true,
+          "note": "states no failure exists, clean passing test run",
+          "reclassify_stored_root_cause_with_current_classifier": "clean",
+          "tokens_total_round": 13397
+        }
+      ]
+    },
+    "round4": {
+      "file": "exp6_opsagent_llm_20261228T185848.json",
+      "rows": 14,
+      "reported_correct": 14,
+      "semantic_correct": 14,
+      "failures": []
+    }
+  },
+  "totals": {
+    "runs": 56,
+    "correct": 30,
+    "infrastructure_exception": 14,
+    "scoring_artifact": 11,
+    "model_error": 1
+  },
+  "conclusion": "Of 12 legacy scored Agent failures: 11 were scoring artifacts (a correct RCA mapped to a wrong label by the keyword post-classifier) and 1 was a genuine model error; one further whole round (14 runs) aborted with graph exceptions before any RCA existed. The naive '0/7/9/13 fluctuation' therefore blends three different causes."
+}
