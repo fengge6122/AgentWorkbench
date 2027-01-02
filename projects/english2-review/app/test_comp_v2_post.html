@@ -1,0 +1,419 @@
+<script>
+/* 真浏览器验收：本轮新增能力
+ *  A 表格导入（核心论证词组 18 组等）
+ *  B 导出待校对 md
+ *  C DS 批量校验（pass / fix / drop / 漏条 / 非法值）
+ *  D 分类多级选择器
+ *  E 加入错题/模板后滚动位置不跳顶
+ *  F 双击查词
+ *  G 默写：历史错点 + AI 复核改判
+ */
+(async function () {
+  var T = [];
+  function t(ok, m) { T.push((ok ? "OK  " : "NG  ") + m); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function $(s) { return document.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function click(el) { if (el) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window })); }
+  function type(el, v) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }
+  function waitFor(fn, n) {
+    return (async function () {
+      for (var i = 0; i < (n || 200); i++) { if (fn()) return true; await sleep(50); }
+      return false;
+    })();
+  }
+  function done() {
+    var bad = T.filter(function (x) { return x.indexOf("NG") === 0; }).length;
+    document.documentElement.setAttribute("data-result",
+      JSON.stringify({ t: T, errs: window.__ERRS || [], fails: bad }));
+    document.title = "DONE fails=" + bad;
+  }
+  window.confirm = function () { return true; };
+
+  var ESSAY = "As is shown in the chart, more and more people likes to study abroad. "
+    + "Many student choose to go abroad every year. In my opion, this trend is good for us.";
+
+  var AI_REPLY = { ok: true, reason: "只差标点与大小写，算对", diffs: [] };
+  window.fetch = function (url, opt) {
+    var body = {};
+    try { body = JSON.parse((opt && opt.body) || "{}"); } catch (e) {}
+    var sys = ((body.messages || [])[0] || {}).content || "";
+    var payload = /默写校对员/.test(sys) ? AI_REPLY : { results: [] };
+    return Promise.resolve({
+      ok: true, status: 200,
+      json: function () {
+        return Promise.resolve({ choices: [{ message: { content: JSON.stringify(payload) } }], usage: {} });
+      },
+      text: function () { return Promise.resolve(""); }
+    });
+  };
+
+  try {
+    await waitFor(function () { return !!window.__booted; });
+    t(!!window.__booted, "boot 完成");
+    localStorage.setItem("ky2:settings", JSON.stringify({
+      apiKey: "sk-test-only", baseUrl: "https://api.deepseek.com", modelWord: "deepseek-chat"
+    }));
+    var C = window.KY.comp;
+    var bank = (window.__KY__ || {}).templates || {};
+    var items = bank.items || [];
+    var N = items.length;
+
+    /* ================= A. 表格导入 ================= */
+    t(N >= 147, "模板条目已包含表格（" + N + " 条）");
+    t(bank.ver >= 2, "题库版本号已升到 " + bank.ver + "（增量补入老用户 doc）");
+    var tbl = items.filter(function (x) { return /docx/.test(x.source || ""); });
+    t(tbl.length === 48, "六张表共导入 48 条（" + tbl.length + "）");
+    t(tbl.every(function (x) { return x.type === "phrase" || x.type === "sentence"; }), "表格条目带 type（词组/句子）");
+
+    function countUnder(prefix) {
+      return items.filter(function (x) {
+        return (x.category_path || []).join(" / ").indexOf(prefix) === 0;
+      }).length;
+    }
+    t(countUnder("大作文 / 核心论证词组：六大方面（18 组）") === 26,
+      "核心论证词组：18 组 + 已学复用 8 条 = 26（" +
+      countUnder("大作文 / 核心论证词组：六大方面（18 组）") + "）");
+    var g18 = items.filter(function (x) {
+      return (x.category_path || [])[0] === "大作文" &&
+        (x.category_path || []).indexOf("核心论证词组：六大方面（18 组）") === 1;
+    });
+    t(g18.length === 26, "落在「核心论证词组」下的条目数 26（" + g18.length + "）");
+    t(g18.some(function (x) { return x.english === "social progress" && x.cue_zh === "社会进步"; }),
+      "社会/社会进步 → social progress 已导入");
+    t(g18.some(function (x) { return x.english === "artificial intelligence"; }), "科技/人工智能 已导入");
+    t(g18.some(function (x) { return x.english === "broaden our horizons" && /已学复用/.test((x.category_path || []).join("/")); }),
+      "已学复用那 8 条挂在独立子分类下");
+    t(countUnder("大作文 / 第一段：总体描述＋细节描述＋社会现象 / 细节描述｜动态图 / 数据变化必背词") === 7,
+      "数据变化必背词 7 条（" + countUnder("大作文 / 第一段：总体描述＋细节描述＋社会现象 / 细节描述｜动态图 / 数据变化必背词") + "）");
+    t(items.some(function (x) { return x.english === "the authorities" && x.cue_zh === "有关部门"; }),
+      "措施实施者（政府/有关部门…）已导入");
+    t(items.some(function (x) { return x.english === "the figures for"; }), "静态图数据类型表已导入");
+
+    /* ================= B. 导出待校对 md ================= */
+    var md = C._exportMd("pending");
+    t(/^# 考研英语二作文 · 模板校对请求/m.test(md), "md 有标题");
+    t(/## 一、判定标准/.test(md) && /## 二、输出格式/.test(md) && /## 三、待校对条目/.test(md),
+      "md 含判定标准 / 输出格式 / 条目三段");
+    t(/"results":\[\{"id":"t_001"/.test(md.replace(/\s+/g, "")), "md 给了可直接回填的 JSON 结构");
+    t(/verdict/.test(md) && /pass/.test(md) && /drop/.test(md), "md 写清了 verdict 三值");
+    var heads = md.match(/^### t_\d+$/gm) || [];
+    t(heads.length === N, "md 逐条列出（" + heads.length + " / " + N + "）");
+    t(/- 分类：/.test(md) && /- 中文：/.test(md) && /- 英文：/.test(md), "每条都有分类/中文/英文三行");
+    t(/social progress/.test(md) && /开阔视野/.test(md), "md 里有表格导入的内容（不是旧的 99 条）");
+    t(/## 五、真题题干核对/.test(md) && /2024-english-two-b/.test(md), "md 后面附了真题题干，供一并核对");
+    t(/占位符/.test(md), "md 提醒了占位符不算错（避免把 ____ 判成错）");
+
+    /* ================= C. DS 批量校验 ================= */
+    var st0 = C.state();
+    var pool = st0.templates.filter(function (x) { return x.status !== "verified"; });
+    t(pool.length === N, "校验池 = 全部待校对（" + pool.length + "）");
+    var T1 = pool[0].id, T2 = pool[1].id, T3 = pool[2].id, T4 = pool[3].id;
+    var before2 = pool[1].english;
+    var r1 = C._verify({
+      results: [
+        { id: T1, verdict: "pass", corrected: "", reason: "搭配正确" },
+        { id: T2, verdict: "fix", corrected: before2 + " (fixed)", reason: "缺成分" },
+        { id: T3, verdict: "drop", corrected: "", reason: "中英不对应，是笔记碎片" },
+        { id: T4, verdict: "fix", corrected: "", reason: "忘了给改法" }
+      ]
+    });
+    t(r1.ok === 1, "pass 计入（" + r1.ok + "）");
+    t(r1.fix === 1, "有改法的 fix 计入（" + r1.fix + "）");
+    t(r1.drop === 1, "drop 计入（" + r1.drop + "）");
+    t(r1.skip >= 1, "fix 没给 corrected → 跳过，不写入（skip " + r1.skip + "）");
+
+    var st1 = C.state();
+    function byId(id) { return st1.templates.filter(function (x) { return x.id === id; })[0]; }
+    t(byId(T1).status === "verified" && byId(T1).verify.by === "ds", "pass → 已确认，并记下是 DS 判的");
+    t(byId(T2).status === "verified" && byId(T2).english === before2 + " (fixed)",
+      "fix → 用最小修改后的英文覆盖");
+    t(byId(T2).englishBeforeFix && byId(T2).englishBeforeFix[0].en === before2, "原句留存，可回滚");
+    t(byId(T3).status === "rejected", "drop → 标为已剔除");
+    t(byId(T3).verify.reason.indexOf("碎片") >= 0, "剔除原因留档");
+    t(byId(T4).status === "pending" && byId(T4).english === pool[3].english, "缺 corrected 的那条原样不动");
+
+    /* 非法值 / 不存在的 id / 漏掉的 id */
+    var T5 = st1.templates.filter(function (x) { return x.status === "pending"; })[0].id;
+    var r2 = C._verify({
+      results: [
+        { id: T5, verdict: "maybe", corrected: "", reason: "乱写" },
+        { id: "t_9999", verdict: "pass", corrected: "", reason: "不存在" }
+      ]
+    });
+    t(r2.ok === 0 && r2.drop === 0, "非法 verdict 与未知 id 都不落库");
+    t(C.state().templates.filter(function (x) { return x.id === T5; })[0].status === "pending",
+      "非法值不改变状态（漏掉的 id 也不会被当成 pass）");
+
+    /* UI：筛选与回滚 */
+    click(document.getElementById("btn-comp"));
+    await sleep(150);
+    click($('#comp [data-c="more"]'));
+    await sleep(150);
+    click($('#comp [data-c="tpl"]'));
+    await sleep(250);
+    t(!!$("#comp .cw-tpl-body"), "模板库已打开");
+    click($('#comp [data-c="tpl-scope"][data-v="rejected"]'));
+    await sleep(150);
+    var rej = $$("#comp .cw-tpl-i");
+    t(rej.length === 1 && /已剔除/.test(rej[0].textContent), "「已剔除」筛选只剩 1 条（" + rej.length + "）");
+    click($('#comp [data-c="tpl-scope"][data-v="verified"]'));
+    await sleep(150);
+    t(/DS 判过/.test($("#comp").textContent), "已确认的条目显示「DS 判过」");
+    /* V1.11：原句默认隐藏，点开关才显示 */
+    click($('#comp [data-c="tpl-old"]'));
+    await sleep(150);
+    t(/原句：/.test($("#comp").textContent), "点【原句】开关后被改过的条目显示原句");
+    click($('#comp [data-c="tpl-old"]'));
+    await sleep(150);
+    click($('#comp [data-c="tpl-rollback"][data-id="' + T2 + '"]'));
+    await sleep(180);
+    t(byId(T2) && C.state().templates.filter(function (x) { return x.id === T2; })[0].english === before2,
+      "点「用回原句」→ 英文恢复");
+    click($('#comp [data-c="tpl-scope"][data-v="all"]'));
+    await sleep(150);
+
+    /* ================= D. 分类多级选择器 ================= */
+    click($('#comp [data-c="tpl-new"]'));
+    await sleep(200);
+    t(!!$("#tf-cat"), "新增表单打开");
+    click($('#comp [data-c="cat-open"]'));
+    await sleep(200);
+    t(!!$("#cw-cat") && !$("#cw-cat").hidden, "点「选择」打开多级选择器");
+    /* 表单里预填了分类，选择器应当就地停在那条路径上，而不是从根开始 */
+    t(C._pick().path.join("|") === "小作文|书信", "选择器停在当前分类：" + C._pick().path.join(" / "));
+    click($('#comp [data-c="cat-go"][data-i="0"]'));
+    await sleep(150);
+    t($$("#cw-cat .cw-cat-i").length >= 2, "根层列出顶层分类（" + $$("#cw-cat .cw-cat-i").length + " 个）");
+    var names = $$("#cw-cat .cw-cat-i").map(function (x) { return x.querySelector(".nm").textContent; });
+    t(names.indexOf("大作文") >= 0 && names.indexOf("小作文") >= 0, "根层含大作文/小作文（" + names.join(" / ") + "）");
+    t(/条/.test($("#cw-cat .cw-cat-i").textContent), "每一项显示条数，方便判断该往哪走");
+
+    function clickCat(name) {
+      var b = $$("#cw-cat .cw-cat-i").filter(function (x) { return x.querySelector(".nm").textContent === name; })[0];
+      click(b);
+    }
+    clickCat("大作文");
+    await sleep(150);
+    t(C._pick().path.join("/") === "大作文", "点进大作文 → 路径变成 1 级");
+    t(/大作文/.test($("#cw-cat .cw-cat-crumb").textContent), "面包屑跟着更新");
+    clickCat("核心论证词组：六大方面（18 组）");
+    await sleep(150);
+    t(C._pick().path.length === 2, "再进一级 → 2 级");
+    t($$("#cw-cat .cw-cat-i").length === 7, "第三层是 6 个方面 + 已学复用（" + $$("#cw-cat .cw-cat-i").length + "）");
+    click($('#comp [data-c="cat-go"][data-i="0"]'));
+    await sleep(150);
+    t(C._pick().path.length === 0, "点面包屑「全部分类」→ 回到根");
+
+    /* 搜索跨层 */
+    type($("#cat-q"), "18 组");
+    await sleep(150);
+    var hits = $$("#cw-cat .cw-cat-i.hit");
+    t(hits.length >= 1, "搜「18 组」有命中（" + hits.length + "）");
+    t(/大作文/.test(hits[0].querySelector(".pa").textContent), "命中项显示上级路径，不用一级级点");
+    click(hits[0]);
+    await sleep(150);
+    t($("#tf-cat").value.indexOf("核心论证词组") >= 0, "点命中 → 完整路径写进分类框");
+    t(!$("#cw-cat") || $("#cw-cat").hidden, "选完自动关闭");
+
+    /* 新建子分类 */
+    click($('#comp [data-c="cat-open"]'));
+    await sleep(200);
+    click($('#comp [data-c="cat-new"]'));
+    await sleep(150);
+    t(!!$("#cat-new-in"), "「新建子分类」出现输入框");
+    type($("#cat-new-in"), "自建测试层");
+    click($('#comp [data-c="cat-new-ok"]'));
+    await sleep(200);
+    t($("#tf-cat").value.indexOf("自建测试层") > 0, "新分类名追加到路径末尾（" + $("#tf-cat").value + "）");
+    t(/新分类/.test($("#tf-cat-hint").textContent), "提示这是模板库里还没有的新分类");
+
+    /* 就选这一层 + Esc */
+    click($('#comp [data-c="cat-open"]'));
+    await sleep(200);
+    click($('#comp [data-c="cat-go"][data-i="0"]'));
+    await sleep(120);
+    clickCat("小作文");
+    await sleep(120);
+    click($('#comp [data-c="cat-ok"]'));
+    await sleep(180);
+    t($("#tf-cat").value === "小作文", "「就选这一层」写入当前层（" + $("#tf-cat").value + "）");
+    click($('#comp [data-c="cat-open"]'));
+    await sleep(180);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await sleep(150);
+    t($("#cw-cat").hidden, "Esc 关闭选择器（不会顺手把表单也关掉）");
+    t(!!$("#tf-en"), "表单仍在");
+    click($('#comp [data-c="sheet-close"]'));
+    await sleep(120);
+
+    /* ================= E. 滚动不跳顶 ================= */
+    /* E1 模板库：滚到中间点「确认」 */
+    var wrap = $("#comp .cw-wrap");
+    wrap.scrollTop = 900;
+    await sleep(80);
+    var okBtn = $$('#comp [data-c="tpl-ok"]')[0];
+    var keep0 = wrap.scrollTop;
+    click(okBtn);
+    await sleep(220);
+    var w2 = $("#comp .cw-wrap");
+    t(w2.scrollTop >= keep0 - 40, "模板库点确认后滚动位置没跳回顶部（" + keep0 + " → " + w2.scrollTop + "）");
+
+    /* E2 报告页：导入两条语法错，再点「加入错题本」 */
+    click($('#comp [data-c="back"]'));
+    await sleep(120);
+    click($('#comp [data-c="pick"][data-qid="2023-english-two-b"]'));
+    await sleep(150);
+    type($("#cw-text"), ESSAY);
+    await sleep(120);
+    click($('#comp [data-c="submit"]'));
+    await sleep(250);
+    var at = C.state().attempts.filter(function (x) { return x.status === "submitted"; }).slice(-1)[0];
+    var imp = C._import(JSON.stringify({
+      schema_version: "1.0", source: "gpt", attempt_id: at.id, question_id: at.qid,
+      estimated_score: { min: 8, max: 9, max_score: 15, note: "AI估分，仅供参考" },
+      dimensions: { content_completion: { score: 7, note: "" } },
+      grammar_corrections: [
+        { id: "X1", original: "people likes", corrected: "people like", error_type: "grammar",
+          explanation_zh: "people 是复数。", severity: "major" },
+        { id: "X2", original: "Many student", corrected: "Many students", error_type: "grammar",
+          explanation_zh: "Many 后面用复数。", severity: "major" }
+      ],
+      content_review: { requirements: [], missing_points: [] },
+      content_improvements: [], minimal_corrected_essay: ESSAY, polished_reference_essay: ESSAY,
+      template_candidates: [], vocabulary_candidates: [], summary: ""
+    }), at.id);
+    t(imp.ok && imp.counts.corr === 2, "导入 2 条语法错（" + JSON.stringify(imp.counts) + "）");
+    C._render();
+    await sleep(200);
+    var wrap2 = $("#comp .cw-wrap");
+    wrap2.scrollTop = 700;
+    await sleep(80);
+    var keep2 = wrap2.scrollTop;
+    t(keep2 > 100, "先滚到 " + keep2 + "（内容够长才有意义）");
+    var take = $('#comp [data-c="err-take"]');
+    click(take);
+    await sleep(250);
+    var w3 = $("#comp .cw-wrap");
+    t(w3.scrollTop >= keep2 - 40, "点「加入错题本」后滚动位置保持（" + keep2 + " → " + w3.scrollTop + "）");
+    t(C.state().errors.length === 1, "错题确实进了错题本（" + C.state().errors.length + "）");
+
+    /* ================= F. 双击查词 ================= */
+    var spy = [];
+    var realDict = window.KY.dict;
+    window.KY.dict = {
+      pop: function (info, x, y, anchor, opt) { spy.push({ w: info.text, ctx: info.ctx, top: !!(opt && opt.top) }); },
+      close: function () {}, lookup: realDict.lookup, card: realDict.card
+    };
+    var essayEl = $("#comp .cw-essay");
+    t(!!essayEl, "报告页有作文正文");
+    var tn = null;
+    (function walk(n) {
+      for (var c = n.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 3 && /people/.test(c.nodeValue)) { tn = c; return; }
+        if (c.nodeType === 1) walk(c);
+      }
+    })(essayEl);
+    if (tn) {
+      var i = tn.nodeValue.indexOf("people");
+      var rg = document.createRange();
+      rg.setStart(tn, i); rg.setEnd(tn, i + 6);
+      var sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(rg);
+      essayEl.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+      await sleep(120);
+    }
+    t(spy.length === 1 && spy[0].w === "people", "双击英文单词 → 弹词卡（" + JSON.stringify(spy[0] || null) + "）");
+    t(spy[0] && spy[0].top === true, "词卡盖在作文面板之上（top=true）");
+    t(spy[0] && /people/.test(spy[0].ctx || ""), "带上了所在句当语境");
+
+    spy.length = 0;
+    try { window.getSelection().removeAllRanges(); } catch (e) {}
+    essayEl.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+    await sleep(100);
+    t(spy.length === 0, "没有选中单词时不乱弹");
+    window.KY.dict = realDict;
+
+    /* ================= G. 默写：历史错点 + AI 复核 ================= */
+    click($('#comp [data-c="back"]'));
+    await sleep(120);
+    click($('#comp [data-c="more"]'));
+    await sleep(120);
+    click($('#comp [data-c="tpl"]'));
+    await sleep(200);
+    var tpl = C.state().templates.filter(function (x) { return x.id === "t_122"; })[0] ||
+      C.state().templates.filter(function (x) { return x.status === "verified"; })[0];
+    C._verify({ results: [{ id: tpl.id, verdict: "pass", corrected: "", reason: "ok" }] });
+    C._render();
+    await sleep(180);
+    click($('#comp [data-c="tpl-scope"][data-v="verified"]'));
+    await sleep(150);
+    click($('#comp [data-c="memo-one"][data-id="' + tpl.id + '"]'));
+    await sleep(250);
+    var m0 = C._memo();
+    t(!!m0 && m0.mode === "all", "单句默写进入默写视图");
+    t(!!$("#memo-in"), "有默写输入框");
+    type($("#memo-in"), "social progrez");
+    click($('#comp [data-c="memo-check"]'));
+    await sleep(200);
+    var m1 = C._memo();
+    t(m1.checked === true, "提交后出校对结果");
+    t(m1.prev === "wrong", "规则判错（prev=wrong）");
+    t(m1.mistakes.length >= 1, "记下历史错点（" + m1.mistakes.length + " 条）");
+    t(m1.mistakes.some(function (x) { return x.std === "progress" || x.std === "progrez"; }),
+      "错点记的是词本身：" + JSON.stringify(m1.mistakes[0] || null));
+
+    /* 同一处再错一次 → 计数累加，不新建条目 */
+    var n0 = m1.mistakes.length;
+    C._memoCheck("social progrez");
+    await sleep(200);
+    var m2 = C._memo();
+    t(m2.mistakes.length === n0, "同一处再错不新增条目（" + m2.mistakes.length + "）");
+    t(m2.mistakes.some(function (x) { return (x.n || 1) >= 2; }), "而是累计次数（×" +
+      (m2.mistakes.filter(function (x) { return (x.n || 1) >= 2; })[0] || {}).n + "）");
+    t(/以前错过/.test($("#comp").textContent), "界面上有「以前错过」入口");
+    t(!!$('#comp .cw-memo-line.cw-mine') && !!$("#comp .cw-memo-line.cw-std"), "两句并显：我的在上、标准在下");
+
+    /* AI 复核改判 */
+    var wrongBefore = C.state().templates.filter(function (x) { return x.id === tpl.id; })[0].wrong;
+    t(!!$('#comp [data-c="memo-ai"]'), "有「让 AI 看一遍」入口");
+    click($('#comp [data-c="memo-ai"]'));
+    await sleep(600);
+    var m3 = C._memo();
+    t(m3.ai && m3.ai.done === true, "AI 返回结果（" + JSON.stringify(m3.ai) + "）");
+    t(m3.ai.ok === true && m3.checked === true, "AI 判对 → 结果标为正确");
+    var after = C.state().templates.filter(function (x) { return x.id === tpl.id; })[0];
+    t(after.wrong === Math.max(0, wrongBefore - 1), "改判时把刚才记的错撤销（wrong " + wrongBefore + " → " + after.wrong + "）");
+    t(/AI 复核/.test($("#comp").textContent) && /算对/.test($("#comp").textContent), "界面显示 AI 的理由");
+
+    /* 换一条：AI 判错则不改判 */
+    AI_REPLY = { ok: false, reason: "progress 拼错了", diffs: [{ user: "progrez", std: "progress", kind: "spelling" }] };
+    click($('#comp [data-c="memo-end"]'));
+    await sleep(220);
+    var tpl2 = C.state().templates.filter(function (x) { return x.id === "t_123"; })[0];
+    if (!tpl2) tpl2 = C.state().templates.filter(function (x) { return x.id !== tpl.id; })[0];
+    C._verify({ results: [{ id: tpl2.id, verdict: "pass", corrected: "", reason: "ok" }] });
+    C._render();
+    await sleep(220);
+    var b2 = $('#comp [data-c="memo-one"][data-id="' + tpl2.id + '"]');
+    t(!!b2, "第二条已确认，可以单句默写");
+    click(b2);
+    await sleep(280);
+    t(C._memo() && C._memo().cur === tpl2.id, "已切到第二条");
+    type($("#memo-in"), "zzz qqq");
+    click($('#comp [data-c="memo-check"]'));
+    await sleep(200);
+    click($('#comp [data-c="memo-ai"]'));
+    await sleep(550);
+    var m4 = C._memo();
+    t(m4.ai && m4.ai.ok === false, "AI 判错时保持判错");
+    t(m4.prev === "wrong", "保持 wrong，不白送分");
+    t(/仍然算错/.test($("#comp").textContent), "界面显示「仍然算错」并给理由");
+
+    t((window.__ERRS || []).length === 0, "全程没有 JS 报错");
+  } catch (e) {
+    t(false, "脚本异常：" + (e && e.message));
+  }
+  done();
+})();
+</script>

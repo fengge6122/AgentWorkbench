@@ -1,0 +1,177 @@
+<script>
+/* 真浏览器验收：V1.11 批 2（R11 校对屏版式 + R2 为什么错）
+ * 1) 只有三块：结论 / 我的原句（划线）+ 标准句（紧贴下方）/ 词条
+ * 2) 原句字符与你写的一模一样（大小写、拼写都不改），划线只落在错词上
+ * 3) 漏写插 ⌄、多写划删除线、判不了的用点线下划线
+ * 4) 词条给正确词 + 原因（带来源）+ 例句；没例句不留空位
+ * 5) 「以前错过」「练这几处」默认收起
+ */
+(async function () {
+  var T = [];
+  function t(ok, m) { T.push((ok ? "OK  " : "NG  ") + m); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function $(s) { return document.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function click(el) { if (el) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window })); }
+  function type(el, v) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }
+  function waitFor(fn, n) {
+    return (async function () {
+      for (var i = 0; i < (n || 200); i++) { if (fn()) return true; await sleep(50); }
+      return false;
+    })();
+  }
+  function done() {
+    var bad = T.filter(function (x) { return x.indexOf("NG") === 0; }).length;
+    document.documentElement.setAttribute("data-result",
+      JSON.stringify({ t: T, errs: window.__ERRS || [], fails: bad }));
+    document.title = "DONE fails=" + bad;
+  }
+  window.confirm = function () { return true; };
+
+  try {
+    await waitFor(function () { return !!window.__booted; });
+    var C = window.KY.comp;
+
+    click(document.getElementById("btn-comp"));
+    await sleep(150);
+    click($('#comp [data-c="more"]'));
+    await sleep(120);
+    click($('.cw-book-b[data-c="tpl"]'));
+    await sleep(250);
+
+    function newTpl(cue, en) {
+      click($('#comp [data-c="tpl-new"]'));
+    }
+    async function addTpl(cue, en) {
+      click($('#comp [data-c="tpl-new"]'));
+      await sleep(120);
+      type($("#tf-cat"), "V11B / 校对屏");
+      type($("#tf-cue"), cue);
+      type($("#tf-en"), en);
+      click($('#comp [data-c="tpl-save"]'));
+      await sleep(220);
+      return C.state().templates.filter(function (x) { return x.english === en; })[0];
+    }
+    var A = await addTpl("我们必须适应新环境。", "We must adapt to the new environment.");
+    var B = await addTpl("我期待收到你的来信。", "I look forward to hearing from you.");
+    var Ct = await addTpl("这能解释这个变化。", "This will account for the change.");
+    t(!!A && !!B && !!Ct, "造好三条校对用模板");
+
+    async function openMemo(tpl) {
+      /* 已经在默写页就先返回模板库，否则点不到下面列表里的按钮 */
+      if (!$('#comp [data-c="memo-one"]')) {
+        click($('#comp .cw-head [data-c="back"]'));
+        await sleep(220);
+      }
+      click($('#comp [data-c="memo-one"][data-id="' + tpl.id + '"]'));
+      await sleep(250);
+    }
+    async function checkText(txt) {
+      type($("#memo-in"), txt);
+      click($('#comp [data-c="memo-check"]'));
+      await sleep(220);
+    }
+
+    /* ---------- 1. 版式：结论 / 两句紧贴 ---------- */
+    await openMemo(A);
+    await checkText("We must adopt to the New Environment.");
+    var res = $("#comp .cw-memo-res");
+    t(!!res && /1 处要改/.test(res.textContent), "结论一行说完（" + (res && res.textContent.trim()) + "）");
+    t(!$("#comp .cw-memo-diff"), "不再有逐 token 的红绿 diff 串");
+    var mine = $("#comp .cw-memo-line.cw-mine"), std = $("#comp .cw-memo-line.cw-std");
+    t(!!mine && !!std, "我的原句与标准句各一行");
+    t(!!mine && mine.nextElementSibling === std, "标准句紧贴在我的原句正下方");
+    t(mine && mine.textContent.trim() === "We must adopt to the New Environment.",
+      "原句原样保留（大小写、拼写都没改）");
+    var fs1 = mine && getComputedStyle(mine).fontSize, fs2 = std && getComputedStyle(std).fontSize;
+    var lh1 = mine && getComputedStyle(mine).lineHeight, lh2 = std && getComputedStyle(std).lineHeight;
+    t(fs1 === fs2 && lh1 === lh2, "两句同字号同行高（" + fs1 + "/" + lh1 + " vs " + fs2 + "/" + lh2 + "）");
+    var marks = $$("#comp .cw-memo-line.cw-mine mark.memo-bad");
+    t(marks.length === 1 && marks[0].textContent === "adopt", "只划错的那个词（" + (marks[0] && marks[0].textContent) + "）");
+    t(!$$("#comp .cw-memo-line.cw-std mark").length, "标准句不划线、不着色");
+
+    /* ---------- 2. 词条：正确词 + 原因来源 + 例句 ---------- */
+    var lex = $$("#comp .cw-lex");
+    t(lex.length === 1, "词条数与错处一致（" + lex.length + "）");
+    t(lex.length && lex[0].querySelector("b").textContent === "adapt", "词条左边给正确词");
+    t(lex.length && /adopt → adapt/.test(lex[0].textContent), "中间给「你写的 → 正确的」");
+    t(lex.length && /adapt 是/.test(lex[0].textContent), "给了为什么错（不是只说不一样）");
+    t(lex.length && /\[规则\]/.test(lex[0].textContent), "标明原因来源");
+    var ex = $("#comp .cw-lex-ex .en");
+    t(!!ex && /adapt/i.test(ex.textContent), "给 1 条真题例句");
+
+    /* ---------- 3. 例句多 → 更多例句；没例句 → 不占位 ---------- */
+    await openMemo(Ct);
+    await checkText("This will accounts for the change.");
+    t(!!$("#comp .cw-lex-more"), "例句多于 1 条时给「更多例句」");
+    var beforeN = $$("#comp .cw-lex-ex .en").length;
+    click($('#comp [data-c="memo-ex"]'));
+    await sleep(150);
+    t($$("#comp .cw-lex-ex .en").length > beforeN, "点「更多例句」展开更多");
+
+    await openMemo(B);
+    await checkText("I look forward to hear from you.");
+    t($$("#comp .cw-lex").length === 1, "hear → hearing 只有一处（" + $$("#comp .cw-lex").length + "）");
+    t(!$("#comp .cw-lex-ex"), "这个词不在真题例句库 → 不显示空例句位");
+    t(/动名词|介词/.test($("#comp .cw-lex").textContent), "规则库命中，给的是具体原因");
+
+    /* ---------- 4. 漏写 / 多写 / 判不了 ---------- */
+    click($('#comp [data-c="memo-retry"]'));
+    await sleep(150);
+    await checkText("I look forward.");
+    t($$("#comp .cw-memo-line.cw-mine .memo-miss").length >= 2, "漏写处在原句里插 ⌄（" +
+      $$("#comp .cw-memo-line.cw-mine .memo-miss").length + " 处）");
+    t($$("#comp .cw-lex").length >= 2, "每一处漏写都有词条");
+
+    click($('#comp [data-c="memo-retry"]'));
+    await sleep(150);
+    await checkText("I look forward to hearing from you today.");
+    t($$("#comp .cw-memo-line.cw-mine mark.memo-del").length === 1, "多写的词划删除线");
+
+    click($('#comp [data-c="memo-retry"]'));
+    await sleep(150);
+    await checkText("I look forward to listen from you.");
+    var pend = $$("#comp .cw-lex.pend");
+    t(pend.length === 1, "规则判不了的单独标出来（" + pend.length + "）");
+    t(pend.length && /自己确认/.test(pend[0].textContent), "判不了就明说，不用「待复核」糊过去");
+    t($$("#comp .cw-memo-line.cw-mine mark.memo-pend").length === 1, "判不了的位置用点线下划线");
+
+    /* ---------- 5. 默认收起：以前错过 / 练这几处 ---------- */
+    t(!$("#comp .cw-memo-mis"), "「以前错过」默认收起");
+    var quiet = $('.cw-quiet[data-c="memo-mis"]');
+    t(!!quiet, "有一行「以前错过 N 次 · 查看」");
+    click(quiet);
+    await sleep(150);
+    t(!!$("#comp .cw-memo-mis"), "点了才展开历史错点");
+    t(!$("#comp .cw-mdl"), "「练哪几处」清单默认收起");
+    t(!!$('#comp [data-c="memo-drill-open"]'), "只有「练这 N 处」一个按钮");
+    click($('#comp [data-c="memo-drill-open"]'));
+    await sleep(150);
+    t(!!$("#comp .cw-mdl"), "点开才出现勾选清单");
+
+    /* ---------- 6. 点划线词 / 点词条互相定位 ---------- */
+    var mk = $$("#comp .cw-memo-line.cw-mine mark")[0];
+    click(mk);
+    await sleep(120);
+    t(!!$("#comp .cw-lex.hl"), "点原句划线词 → 对应词条高亮");
+    t(mk.classList.contains("hl"), "原句那一处同时反显（画线词自己也亮）");
+    click($("#comp .cw-lex.hl"));
+    await sleep(120);
+    t(!$("#comp .cw-lex.hl") && !mk.classList.contains("hl"), "再点一次取消反显（不粘住）");
+
+    /* ---------- 7. 直接看答案：只给标准句，不伪造错点 ---------- */
+    click($('#comp [data-c="memo-retry"]'));
+    await sleep(150);
+    click($('#comp [data-c="memo-show"]'));
+    await sleep(200);
+    t(!!$("#comp .cw-memo-line.cw-std"), "直接看答案时给标准句");
+    t(!$("#comp .cw-lex"), "直接看答案不列出「漏写」词条");
+    t(!$("#comp .cw-memo-line.cw-mine"), "没有原文就不显示「我的原句」空行");
+
+    done();
+  } catch (e) {
+    t(false, "脚本异常：" + (e && e.message));
+    done();
+  }
+})();
+</script>
